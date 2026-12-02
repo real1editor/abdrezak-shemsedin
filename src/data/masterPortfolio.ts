@@ -382,6 +382,50 @@ export const pillars: Pillar[] = [
 
 export const projects: Project[] = [
   {
+    slug: "enough",
+    title: "Enough",
+    category: "Android Wellbeing App",
+    year: "2026",
+    role: "Solo Android Engineer",
+    status: "Live",
+    summary:
+      "A privacy-first Android app that tracks per-app foreground time, warns at 80% of a daily budget, and optionally blocks a tracked app once the budget is spent.",
+    problem:
+      "Short-form video is designed to dissolve time, and screen-time reports arrive after the binge. The challenge was to give users a calm, opt-in stop signal before “one more” becomes an hour — without an account, cloud profile, or punitive defaults.",
+    architecture: [
+      "Kotlin and Jetpack Compose UI with an app picker that reads real launcher icons, a daily-budget dashboard, a permission onboarding flow, and an adaptive icon with Android 13+ themed support.",
+      "Foreground service polls UsageStatsManager.queryEvents() once per second and accumulates active foreground seconds per tracked app, resetting at local midnight.",
+      "Room persists budgets, usage and notification de-duplication flags; Preferences DataStore holds settings. Dependencies are wired manually through AppContainer — no DI framework.",
+      "Optional Kick-Out Mode covers the target app with a full-screen BlockerActivity and a single Exit to Home action, guarded by a cooldown friction lock; BootReceiver restores monitoring after reboot.",
+      "GitHub Actions compiles, tests, lints and packages the debug APK; tagged releases build, sign, verify and publish the APK with a SHA-256 checksum. A static Vercel landing page serves the product site and release links.",
+    ],
+    solution:
+      "Pick an app, set a daily budget, and get a quiet 80% heads-up followed by a high-priority limit alert. Users who opt in can also let a full-screen blocker cover the app at the limit. Usage never leaves the device, and notification-only mode works without overlay permission.",
+    impact: [
+      "Delivers a stop signal before the budget ends instead of a post-binge report.",
+      "Keeps budgets, usage and lock state local — no account, cloud profile, ads or tracking SDKs.",
+      "Ships a signed v1.1.0 APK with a verified SHA-256 checksum and an automated release workflow.",
+      "Backed by 25 JVM unit tests across budget evaluation, cooldown policy, elapsed-time formatting and repository state, with a clean Android lint run.",
+    ],
+    stack: [
+      "Kotlin",
+      "Jetpack Compose",
+      "Android SDK",
+      "Room",
+      "Preferences DataStore",
+      "UsageStatsManager",
+      "Foreground Service",
+      "GitHub Actions",
+      "Vercel",
+    ],
+    pillars: [],
+    featuredOnHub: true,
+    links: [
+      { label: "Live website", href: "https://enough-delta-wine.vercel.app/" },
+      { label: "Source", href: "https://github.com/real1editor/enough" },
+    ],
+  },
+  {
     slug: "nurotewedede",
     title: "NuroTewedede",
     category: "Civic Commerce Platform",

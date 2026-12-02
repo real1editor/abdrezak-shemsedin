@@ -170,6 +170,11 @@ function fromLegacy(
 }
 
 export const siteProjects: SiteProject[] = [
+  fromMaster("enough", {
+    category: "mobile",
+    thumb: "/projects/enough.svg",
+    featured: true,
+  }),
   fromMaster("nurotewedede", {
     category: "web",
     thumb: "/projects/nurotewedede.jpg",

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Enough Android digital wellbeing app cover">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12100e"/>
+      <stop offset="0.55" stop-color="#181512"/>
+      <stop offset="1" stop-color="#241b13"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.35" r="0.55">
+      <stop offset="0" stop-color="#c5a880" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#c5a880" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="phone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a221c"/>
+      <stop offset="1" stop-color="#1c1815"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e2bd98"/>
+      <stop offset="1" stop-color="#8a6f50"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <circle cx="592" cy="250" r="188" fill="none" stroke="#c5a880" stroke-opacity="0.08" stroke-width="1"/>
+  <circle cx="592" cy="250" r="148" fill="none" stroke="#c5a880" stroke-opacity="0.1" stroke-width="1"/>
+
+  <!-- Phone -->
+  <g transform="translate(500 78)">
+    <rect x="0" y="0" width="184" height="344" rx="28" fill="url(#phone)" stroke="#d4c5b9" stroke-opacity="0.18" stroke-width="2"/>
+    <rect x="10" y="10" width="164" height="324" rx="20" fill="#12100e"/>
+    <rect x="70" y="22" width="44" height="6" rx="3" fill="#4a3b31"/>
+    <!-- App UI -->
+    <text x="26" y="64" fill="#94806f" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10" letter-spacing="1.5">ENOUGH</text>
+    <text x="26" y="92" fill="#f3ece5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700">Daily budget</text>
+    <rect x="26" y="112" width="132" height="56" rx="12" fill="#1c1815" stroke="#d4c5b9" stroke-opacity="0.12"/>
+    <text x="38" y="134" fill="#b4a294" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">Short videos</text>
+    <text x="38" y="154" fill="#c5a880" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">18:40 / 30:00</text>
+    <!-- Progress ring -->
+    <circle cx="92" cy="236" r="44" fill="none" stroke="#2a221c" stroke-width="10"/>
+    <circle cx="92" cy="236" r="44" fill="none" stroke="url(#ring)" stroke-width="10" stroke-linecap="round" stroke-dasharray="276" stroke-dashoffset="104" transform="rotate(-90 92 236)"/>
+    <text x="92" y="232" text-anchor="middle" fill="#f3ece5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="700">62%</text>
+    <text x="92" y="248" text-anchor="middle" fill="#94806f" font-family="ui-sans-serif, system-ui, sans-serif" font-size="8" letter-spacing="1">USED</text>
+    <rect x="26" y="294" width="132" height="28" rx="14" fill="#c5a880" fill-opacity="0.14" stroke="#c5a880" stroke-opacity="0.35"/>
+    <text x="92" y="312" text-anchor="middle" fill="#e2bd98" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="600">Kick-Out Mode</text>
+  </g>
+
+  <!-- Copy -->
+  <g font-family="ui-sans-serif, system-ui, sans-serif">
+    <rect x="64" y="72" width="44" height="3" fill="#c5a880"/>
+    <text x="64" y="108" fill="#c5a880" font-size="12" font-weight="700" letter-spacing="4">ANDROID APP</text>
+    <text x="64" y="168" fill="#f3ece5" font-size="52" font-weight="700" letter-spacing="-1.5">Enough</text>
+    <text x="64" y="206" fill="#b4a294" font-size="18">Digital wellbeing, built with calm friction.</text>
+    <text x="64" y="250" fill="#94806f" font-size="13">Kotlin · Jetpack Compose · UsageStatsManager · Room</text>
+    <g fill="#1c1815" stroke="#d4c5b9" stroke-opacity="0.16">
+      <rect x="64" y="286" width="120" height="34" rx="17"/>
+      <rect x="194" y="286" width="132" height="34" rx="17"/>
+      <rect x="336" y="286" width="92" height="34" rx="17"/>
+    </g>
+    <g fill="#d4c5b9" font-size="12" font-weight="500">
+      <text x="124" y="307" text-anchor="middle">Usage limits</text>
+      <text x="260" y="307" text-anchor="middle">80% heads-up</text>
+      <text x="382" y="307" text-anchor="middle">Privacy-first</text>
+    </g>
+  </g>
+
+  <text x="736" y="468" text-anchor="end" fill="#94806f" font-family="ui-monospace, monospace" font-size="10" letter-spacing="2">MOBILE / 2026</text>
+</svg>
