@@ -418,7 +418,7 @@ export const projects: Project[] = [
       "GitHub Actions",
       "Vercel",
     ],
-    pillars: [],
+    pillars: ["fullstack"],
     featuredOnHub: true,
     links: [
       { label: "Live website", href: "https://enough-delta-wine.vercel.app/" },
