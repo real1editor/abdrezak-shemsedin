@@ -1,7 +1,6 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { credentials } from "@/data/masterPortfolio";
-import { masterMeta, masterSiteData, siteUrl } from "@/data/site";
+import { masterSiteData, siteUrl } from "@/data/site";
 import AmbientSpotlight from "@/components/ambient-spotlight";
 import "./globals.css";
 
@@ -32,53 +31,43 @@ const geistMono = localFont({
   ],
 });
 
-const fullTitle = `${masterSiteData.name} — Full-Stack Developer & AI`;
-const fullDescription =
-  "Abdrezak Shemsedin — Computer Engineering Student @ Wolaita Sodo University building high-performance web applications, AI-powered platforms, and data-driven products with Next.js, Supabase, Python, and modern AI/ML tooling.";
+const personName = "Abdrezak Shemsedin Hakimo";
+const shortName = "Abdrezak Shemsedin";
+const titleDefault = `${shortName} — Electrical & Computer Engineering Candidate, INSA Cyber Talent Graduate`;
+const titleTemplate = `%s | ${shortName}`;
+const description =
+  "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) — 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and INSA Cyber Talent 5th Round graduate (Nov 2026). Building full-stack, AI, data, and secure digital systems.";
+
+const gscVerification = process.env.NEXT_PUBLIC_GSC_VERIFICATION;
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
-    default: fullTitle,
-    template: `%s — ${masterSiteData.name}`,
+    default: titleDefault,
+    template: titleTemplate,
   },
-  description: fullDescription,
+  description,
   keywords: [
-    "Abdrezak Shemsedin",
     "Abdrezak Shemsedin Hakimo",
+    "Abdrezak Shemsedin",
+    "Abdurazak Shemsedin",
     "real1editor",
-    "Full-Stack Developer",
-    "Web Developer Ethiopia",
-    "Ethiopian Developer",
-    "Computer Engineering",
     "Electrical and Computer Engineering",
+    "ECE",
+    "Wolaita Sodo University",
+    "INSA Cyber Talent",
+    "INSA Cyber Talent Graduate",
+    "Full-Stack Developer",
     "AI Systems Engineer",
-    "AI Agents",
-    "Machine Learning",
-    "Computer Vision",
-    "Data Analyst",
-    "React",
+    "Ethiopia",
     "Next.js",
     "TypeScript",
-    "Supabase",
-    "PostgreSQL",
     "Python",
-    "FastAPI",
-    "TensorFlow",
-    "OpenCV",
-    "NumPy",
-    "Pandas",
-    "Telegram Bot",
-    "Portfolio",
   ],
-  authors: [
-    {
-      name: masterSiteData.name,
-      url: "https://github.com/real1editor",
-    },
-  ],
-  creator: masterSiteData.name,
-  publisher: masterSiteData.name,
-  applicationName: "Abdrezak Shemsedin — Master Portfolio",
+  authors: [{ name: personName, url: siteUrl }],
+  creator: personName,
+  publisher: personName,
+  applicationName: `${shortName} Portfolio`,
   generator: "Next.js",
   referrer: "origin-when-cross-origin",
   formatDetection: {
@@ -86,15 +75,14 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL(siteUrl),
   alternates: {
     canonical: "/",
   },
   openGraph: {
-    title: fullTitle,
-    description: fullDescription,
+    title: titleDefault,
+    description,
     url: siteUrl,
-    siteName: masterSiteData.name,
+    siteName: shortName,
     type: "profile",
     locale: "en_US",
     images: [
@@ -102,14 +90,14 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: fullTitle,
+        alt: `${shortName} — Electrical & Computer Engineering Candidate, INSA Cyber Talent Graduate`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: fullTitle,
-    description: fullDescription,
+    title: titleDefault,
+    description,
     images: ["/opengraph-image"],
     creator: "@real1editor",
   },
@@ -123,6 +111,9 @@ export const metadata: Metadata = {
       "max-image-preview": "large",
       "max-snippet": -1,
     },
+  },
+  verification: {
+    ...(gscVerification ? { google: gscVerification } : {}),
   },
 };
 
@@ -139,59 +130,47 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const knowsAbout = Array.from(
-    new Set([
-      ...masterSiteData.skills.primary,
-      ...masterSiteData.skills.ai,
-      ...masterSiteData.skills.data,
-      ...masterSiteData.skills.locked,
-      ...masterSiteData.tools,
-    ].map((item) => item.name)),
-  );
-
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: masterSiteData.name,
-    alternateName: "real1editor",
-    url: siteUrl,
-    image: masterSiteData.profilePhoto,
-    jobTitle: masterMeta.role,
-    description: masterSiteData.bio,
-    email: `mailto:${masterSiteData.socials.email}`,
-    telephone: masterSiteData.socials.phone,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Wolaita Sodo / Butajira",
-      addressCountry: "Ethiopia",
-    },
-    alumniOf: {
-      "@type": "CollegeOrUniversity",
-      name: "Wolaita Sodo University",
-    },
-    knowsAbout,
-    sameAs: [
-      masterSiteData.socials.github,
-      masterSiteData.socials.linkedin,
-      masterSiteData.socials.upwork,
-      masterSiteData.socials.telegram,
-      masterSiteData.socials.facebook,
-      masterSiteData.socials.instagram,
-      masterSiteData.socials.tiktok,
-      masterSiteData.socials.x,
-    ],
-    hasCredential: credentials
-      .filter((credential) => credential.verificationUrl?.startsWith("http"))
-      .map((credential) => ({
-        "@type": "EducationalOccupationalCredential",
-        name: credential.title,
-        credentialCategory: "certificate",
-        recognizedBy: {
-          "@type": "Organization",
-          name: credential.issuer,
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": `${siteUrl}/#person`,
+        name: "Abdrezak Shemsedin Hakimo",
+        givenName: "Abdrezak",
+        alternateName: ["Abdrezak Shemsedin", "Abdurazak Shemsedin", "real1editor"],
+        jobTitle:
+          "Electrical & Computer Engineering Candidate (Computer Stream) & INSA Cyber Talent Graduate",
+        url: "https://abdrezak-shemsedin.vercel.app",
+        image: masterSiteData.profilePhoto,
+        description,
+        alumniOf: {
+          "@type": "CollegeOrUniversity",
+          name: "Wolaita Sodo University",
         },
-        url: credential.verificationUrl,
-      })),
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Wolaita Sodo",
+          addressCountry: "ET",
+        },
+        sameAs: [
+          "https://github.com/real1editor",
+          "https://www.linkedin.com/in/abdrezak-shemsedin",
+          "https://www.credly.com/users/abdrezak-shemsedin",
+          "https://real1editor.vercel.app",
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: shortName,
+        description,
+        inLanguage: "en",
+        publisher: { "@id": `${siteUrl}/#person` },
+        about: { "@id": `${siteUrl}/#person` },
+      },
+    ],
   };
 
   return (

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ABDREZAK SHEMSEDIN — MASTER PORTFOLIO DATA CORE
+   ABDREZAK SHEMSEDIN ΓÇö MASTER PORTFOLIO DATA CORE
    Single source of truth for the 6-pillar ecosystem, flagship systems, and
    the Credentials Vault. UI components must read from this file only.
    ========================================================================== */
@@ -123,16 +123,16 @@ export const profile: Profile = {
   alias: "real1editor",
   initials: "ASH",
   headline:
-    "Electrical & Computer Engineering Candidate (2027) | Full-Stack, AI Systems & Data Engineer",
-  shortHeadline: "ECE '27 · Full-Stack · AI Systems · Data",
+    "Electrical & Computer Engineering Candidate (Computer Stream, Class of 2027) & INSA Cyber Talent Graduate",
+  shortHeadline: "ECE '27 ┬╖ Full-Stack ┬╖ AI Systems ┬╖ Data",
   philosophy:
     "Relentless execution, grounded humility, and engineering excellence (Itqan). Building scalable software, intelligent agents, and visual stories that solve real-world problems.",
   philosophyPrinciples: [
     "Relentless execution over performative productivity.",
     "Grounded humility: measure the result, not the narrative.",
-    "Itqan — finish the work to the standard it deserves.",
+    "Itqan ΓÇö finish the work to the standard it deserves.",
   ],
-  bio: "Fifth-year Electrical & Computer Engineering candidate at Wolaita Sodo University, graduating in 2027. I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem.",
+  bio: "Abdrezak Shemsedin Hakimo is a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem. See /education and /experience/insa for the full record.",
   location: "Wolaita Sodo / Butajira, Ethiopia",
   availability: "Open to high-impact engineering roles, collaborations, and select freelance work.",
   siteUrl: "https://abdrezak-shemsedin.vercel.app",
@@ -142,7 +142,7 @@ export const profile: Profile = {
     degree: "BSc in Electrical & Computer Engineering",
     stream: "Computer Stream",
     institution: "Wolaita Sodo University",
-    standing: "5th Year Candidate",
+    standing: "5th Year Candidate (Class of 2027)",
     expectedGraduation: "2027",
   },
   socials: [
@@ -188,7 +188,7 @@ export const profile: Profile = {
       id: "chess",
       title: "Tactical Chess",
       description:
-        "Pattern recognition, calculation, and calm decision-making under a ticking clock — practiced on Lichess.",
+        "Pattern recognition, calculation, and calm decision-making under a ticking clock ΓÇö practiced on Lichess.",
       metric: "Lichess",
       metricLabel: "Active board",
       href: "https://lichess.org",
@@ -271,7 +271,7 @@ export const pillars: Pillar[] = [
     shortTitle: "Full-Stack",
     tagline: "From database schema to shipped interface.",
     description:
-      "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo — it is a system people can rely on.",
+      "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo ΓÇö it is a system people can rely on.",
     coreCompetencies: [
       "Next.js",
       "TypeScript",
@@ -391,11 +391,11 @@ export const projects: Project[] = [
     summary:
       "A privacy-first Android app that tracks per-app foreground time, warns at 80% of a daily budget, and optionally blocks a tracked app once the budget is spent.",
     problem:
-      "Short-form video is designed to dissolve time, and screen-time reports arrive after the binge. The challenge was to give users a calm, opt-in stop signal before “one more” becomes an hour — without an account, cloud profile, or punitive defaults.",
+      "Short-form video is designed to dissolve time, and screen-time reports arrive after the binge. The challenge was to give users a calm, opt-in stop signal before ΓÇ£one moreΓÇ¥ becomes an hour ΓÇö without an account, cloud profile, or punitive defaults.",
     architecture: [
       "Kotlin and Jetpack Compose UI with an app picker that reads real launcher icons, a daily-budget dashboard, a permission onboarding flow, and an adaptive icon with Android 13+ themed support.",
       "Foreground service polls UsageStatsManager.queryEvents() once per second and accumulates active foreground seconds per tracked app, resetting at local midnight.",
-      "Room persists budgets, usage and notification de-duplication flags; Preferences DataStore holds settings. Dependencies are wired manually through AppContainer — no DI framework.",
+      "Room persists budgets, usage and notification de-duplication flags; Preferences DataStore holds settings. Dependencies are wired manually through AppContainer ΓÇö no DI framework.",
       "Optional Kick-Out Mode covers the target app with a full-screen BlockerActivity and a single Exit to Home action, guarded by a cooldown friction lock; BootReceiver restores monitoring after reboot.",
       "GitHub Actions compiles, tests, lints and packages the debug APK; tagged releases build, sign, verify and publish the APK with a SHA-256 checksum. A static Vercel landing page serves the product site and release links.",
     ],
@@ -403,7 +403,7 @@ export const projects: Project[] = [
       "Pick an app, set a daily budget, and get a quiet 80% heads-up followed by a high-priority limit alert. Users who opt in can also let a full-screen blocker cover the app at the limit. Usage never leaves the device, and notification-only mode works without overlay permission.",
     impact: [
       "Delivers a stop signal before the budget ends instead of a post-binge report.",
-      "Keeps budgets, usage and lock state local — no account, cloud profile, ads or tracking SDKs.",
+      "Keeps budgets, usage and lock state local ΓÇö no account, cloud profile, ads or tracking SDKs.",
       "Ships a signed v1.1.0 APK with a verified SHA-256 checksum and an automated release workflow.",
       "Backed by 25 JVM unit tests across budget evaluation, cooldown policy, elapsed-time formatting and repository state, with a clean Android lint run.",
     ],
@@ -442,7 +442,7 @@ export const projects: Project[] = [
       "Role-aware dashboards for producers and hall coordinators, with server-side validation and realtime inventory updates.",
     ],
     solution:
-      "A direct producer-to-hall marketplace that replaces the informal chain with a transparent digital procurement flow — from woreda listing to hall order.",
+      "A direct producer-to-hall marketplace that replaces the informal chain with a transparent digital procurement flow ΓÇö from woreda listing to hall order.",
     impact: [
       "Establishes a direct trade channel between woreda producers and neighborhood Iddir halls.",
       "Reduces intermediary markup and makes local food pricing more legible.",
@@ -460,7 +460,7 @@ export const projects: Project[] = [
     title: "Butajira Polytechnic Net Management",
     category: "ICT Operations System",
     year: "2025",
-    role: "Solo Developer — 3-Month ICT & Networking Internship",
+    role: "Solo Developer ΓÇö 3-Month ICT & Networking Internship",
     status: "Live",
     summary:
       "Enterprise web app built during a solo 3-month ICT & Networking internship to track and audit campus switches, cables, and ports.",
@@ -468,7 +468,7 @@ export const projects: Project[] = [
       "Campus network assets were tracked across disconnected spreadsheets and memory. Port ownership, cable runs, switch inventory, and audit history were slow to verify and easy to lose.",
     architecture: [
       "Next.js and TypeScript operations console backed by Supabase / PostgreSQL.",
-      "Relational asset graph: campus → building → rack → switch → port → cable → endpoint.",
+      "Relational asset graph: campus ΓåÆ building ΓåÆ rack ΓåÆ switch ΓåÆ port ΓåÆ cable ΓåÆ endpoint.",
       "Audit-ready records for port status, switch inventory, cable runs, and asset ownership.",
     ],
     solution:
@@ -512,7 +512,7 @@ export const projects: Project[] = [
       "Attendance ledger with timestamped match events, confidence thresholds, and reviewable records.",
     ],
     solution:
-      "A real-time recognition pipeline that turns a camera stream into a clean attendance event — with explicit confidence handling instead of silent guesses.",
+      "A real-time recognition pipeline that turns a camera stream into a clean attendance event ΓÇö with explicit confidence handling instead of silent guesses.",
     impact: [
       "Removes manual roll-call friction from attendance capture.",
       "Creates auditable, timestamped records for every recognized entry.",
@@ -578,7 +578,7 @@ export const projects: Project[] = [
     architecture: [
       "Script, storyboard, and shot planning before a single frame was animated.",
       "After Effects and Premiere Pro compositing, timing, sound design, and final grade.",
-      "AI-assisted visual generation used as a supporting asset layer — never as a substitute for story.",
+      "AI-assisted visual generation used as a supporting asset layer ΓÇö never as a substitute for story.",
     ],
     solution:
       "A complete short-form animation pipeline owned end-to-end: concept, visual system, motion, sound, and delivery.",
@@ -895,7 +895,7 @@ export const credentials: Credential[] = [
   {
     id: "insa-cyber-talent-summer-camp-2026",
     title: "INSA Cyber Talent Summer Camp 2026",
-    issuer: "INSA — Information Network Security Administration",
+    issuer: "INSA ΓÇö Information Network Security Administration",
     issueDate: "2026",
     issuedAt: "2026-08-01",
     pillarTags: ["fullstack", "ai"],
@@ -905,7 +905,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "udara-agentic-ai-workshop",
-    title: "Agentic AI Workshop — 97% Score",
+    title: "Agentic AI Workshop ΓÇö 97% Score",
     issuer: "The Udara Project",
     issueDate: "2026",
     issuedAt: "2026-06-01",
@@ -917,7 +917,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "florida-university-yeeap-ai",
-    title: "YEEAP — 6-Week AI Training",
+    title: "YEEAP ΓÇö 6-Week AI Training",
     issuer: "Florida University Southeast",
     issueDate: "2026",
     issuedAt: "2026-03-01",
@@ -952,7 +952,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-ops103-multimedia-development",
-    title: "OPS103 — Multimedia Development",
+    title: "OPS103 ΓÇö Multimedia Development",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-10-01",
@@ -963,7 +963,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-ce106-keeping-yourself-safe-online",
-    title: "CE106 — Keeping Yourself Safe Online",
+    title: "CE106 ΓÇö Keeping Yourself Safe Online",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-08-01",
@@ -989,7 +989,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-dls106-ai-essentials",
-    title: "DLS106 — AI Essentials",
+    title: "DLS106 ΓÇö AI Essentials",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-09-01",
@@ -1000,7 +1000,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-dls104-writing-ms-word",
-    title: "DLS104 — Writing Well Using MS Word",
+    title: "DLS104 ΓÇö Writing Well Using MS Word",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-07-01",
@@ -1011,7 +1011,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-dls105-presenting-powerpoint",
-    title: "DLS105 — Presenting Using PowerPoint",
+    title: "DLS105 ΓÇö Presenting Using PowerPoint",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-07-01",
@@ -1022,7 +1022,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-dls101-outlook-essentials",
-    title: "DLS101 — Outlook Essentials",
+    title: "DLS101 ΓÇö Outlook Essentials",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-06-01",
@@ -1033,7 +1033,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-dls102-video-conferencing-teams",
-    title: "DLS102 — Video Conferencing with Teams",
+    title: "DLS102 ΓÇö Video Conferencing with Teams",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-06-01",
@@ -1044,7 +1044,7 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-2fa101-two-factor-authentication",
-    title: "2FA101 — Two-Factor Authentication",
+    title: "2FA101 ΓÇö Two-Factor Authentication",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-05-01",

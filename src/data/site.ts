@@ -298,10 +298,10 @@ function toCertifications(items: Credential[]): CertificationItem[] {
 /* ---------------------------------- Copy ---------------------------------- */
 
 const masterAbout = [
-  "I am Abdrezak Shemsedin Hakimo — a fifth-year Electrical & Computer Engineering candidate at Wolaita Sodo University, graduating in 2027.",
+  "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) — a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026).",
   "I work across six connected disciplines: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, and creative video production. The common thread is building systems that survive real users.",
   "On the web side I ship production Next.js and Supabase platforms, Telegram Mini Apps, and Python/FastAPI services. On the engineering side I audit networks, model infrastructure assets, and build computer-vision pipelines.",
-  "This master portfolio is the full record: every domain, every project, and every verified credential. Each domain also has its own standalone portfolio for clients who need one focused practice.",
+  "This master portfolio is the full record: every domain, every project, and every verified credential. See /education and /experience/insa for education and INSA records. Each domain also has its own standalone portfolio for clients who need one focused practice.",
   "I care about execution, clean data models, and work finished to the standard it deserves — Itqan.",
 ];
 
@@ -309,7 +309,7 @@ const masterWhatIBuild: Discipline[] = [
   {
     title: "Full-Stack Web & App Development",
     description:
-      "Production web platforms, Android apps, e-commerce systems, and Telegram Mini Apps — typed end to end and deployed with a real operational path.",
+      "Production web platforms, Android apps, e-commerce systems, and Telegram Mini Apps ΓÇö typed end to end and deployed with a real operational path.",
   },
   {
     title: "AI Systems & Agent Engineering",
@@ -334,7 +334,7 @@ const masterWhatIBuild: Discipline[] = [
   {
     title: "Creative Studio & Video Production",
     description:
-      "Story-first short-form video, motion graphics, color, sound, and AI-assisted visuals — craft in service of retention and the message.",
+      "Story-first short-form video, motion graphics, color, sound, and AI-assisted visuals ΓÇö craft in service of retention and the message.",
   },
 ];
 
@@ -375,9 +375,9 @@ const masterExperience: ExperienceItem[] = [
   {
     title: "Founder & Full-Stack Architect",
     company: "NuroTewedede",
-    period: "2025 — Present",
+    period: "2025 ΓÇö Present",
     description:
-      "Designed and shipped a direct producer-to-community commerce platform connecting regional woredas with neighborhood Iddir halls — schema, APIs, role-aware dashboards, and deployment.",
+      "Designed and shipped a direct producer-to-community commerce platform connecting regional woredas with neighborhood Iddir halls ΓÇö schema, APIs, role-aware dashboards, and deployment.",
   },
   {
     title: "ICT & Networking Intern",
@@ -389,21 +389,21 @@ const masterExperience: ExperienceItem[] = [
   {
     title: "Freelance Full-Stack Developer",
     company: "Self-employed",
-    period: "2024 — Present",
+    period: "2024 ΓÇö Present",
     description:
       "Deliver web and mobile products for clients across commerce, tourism, and SaaS. Own requirements, architecture, implementation, QA, and launch.",
   },
   {
     title: "Creative Studio & Video Producer",
     company: "Self-employed",
-    period: "2023 — Present",
+    period: "2023 ΓÇö Present",
     description:
       "Produce short-form commercial video and motion design: concept, edit, color, sound, captions, and platform-native delivery.",
   },
   {
     title: "Engineering & Data Projects",
     company: "Wolaita Sodo University",
-    period: "2022 — Present",
+    period: "2022 ΓÇö Present",
     description:
       "Build student-focused applications, computer-vision systems, and Python data tooling alongside a Computer Engineering curriculum.",
   },
@@ -413,7 +413,7 @@ const masterFaq: FaqItem[] = [
   {
     question: "Who is Abdrezak Shemsedin?",
     answer:
-      "Abdrezak Shemsedin Hakimo is an Ethiopian engineer and fifth-year Electrical & Computer Engineering candidate at Wolaita Sodo University (2027). He works across full-stack development, AI systems, machine learning, data, ECE infrastructure, and creative video production.",
+      "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) is an Ethiopian engineer, a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University, and an INSA Cyber Talent 5th Round graduate (Nov 2026). He works across full-stack development, AI systems, machine learning, data, ECE infrastructure, and creative video production. See /education and /experience/insa.",
   },
   {
     question: "What is this master portfolio?",
@@ -428,7 +428,7 @@ const masterFaq: FaqItem[] = [
   {
     question: "Is he available for freelance work?",
     answer:
-      "Yes — he is open to high-impact engineering roles, collaborations, and select freelance work. The fastest route is email or Telegram.",
+      "Yes ΓÇö he is open to high-impact engineering roles, collaborations, and select freelance work. The fastest route is email or Telegram.",
   },
   {
     question: "Can I hire him for one discipline only?",
@@ -741,7 +741,7 @@ function buildMetrics(
     { value: String(projectCount).padStart(2, "0"), label: "Case studies" },
     { value: String(credentialCount), label: "Verified credentials" },
     third,
-    { value: "2027", label: "Graduating · ECE WSU" },
+    { value: "2027", label: "Graduating ┬╖ ECE WSU" },
   ];
 }
 
@@ -755,7 +755,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       role: "Full-Stack Developer",
       tagline: "From database schema to shipped interface.",
       description:
-        "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo — it is a system people can rely on.",
+        "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo ΓÇö it is a system people can rely on.",
       heroEyebrow: "Full-Stack Web & App Development",
       heroKicker: "Full-Stack Engineer",
       typewriterRoles: [
@@ -784,7 +784,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     },
     role: "Full-Stack Developer",
     roleShort: "Full-Stack",
-    bio: "I build production web and mobile products end to end — typed Next.js front ends, Supabase/PostgreSQL data models, FastAPI services, and Telegram Mini Apps. I care about the unglamorous parts: validation, auth, deployment, and a UI that stays fast on a phone.",
+    bio: "I build production web and mobile products end to end ΓÇö typed Next.js front ends, Supabase/PostgreSQL data models, FastAPI services, and Telegram Mini Apps. I care about the unglamorous parts: validation, auth, deployment, and a UI that stays fast on a phone.",
     about: [
       "I am a full-stack developer and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
       "My core stack is Next.js, React, TypeScript, Tailwind CSS, Supabase/PostgreSQL, Node.js, and Python/FastAPI. I also ship Android apps and Telegram Mini Apps.",
@@ -793,7 +793,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "Full-Stack Engineering",
-      subtitle: "Next.js · Supabase · FastAPI",
+      subtitle: "Next.js ┬╖ Supabase ┬╖ FastAPI",
     },
     whatIBuild: [
       {
@@ -844,12 +844,12 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Founder & Full-Stack Architect",
         company: "NuroTewedede",
-        period: "2025 — Present",
+        period: "2025 ΓÇö Present",
         description:
           "Designed and shipped a direct producer-to-community commerce platform: schema, APIs, role-aware dashboards, and deployment.",
       },
       {
-        title: "Software Developer — ICT & Networking Internship",
+        title: "Software Developer ΓÇö ICT & Networking Internship",
         company: "Butajira Polytechnic College",
         period: "2025",
         description:
@@ -858,14 +858,14 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Freelance Full-Stack Developer",
         company: "Self-employed",
-        period: "2024 — Present",
+        period: "2024 ΓÇö Present",
         description:
-          "Deliver web and mobile products for clients across commerce, tourism, and SaaS — from requirements to launch.",
+          "Deliver web and mobile products for clients across commerce, tourism, and SaaS ΓÇö from requirements to launch.",
       },
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 ΓÇö Present",
         description:
           "Build student-focused applications and data tooling alongside a Computer Engineering curriculum.",
       },
@@ -952,7 +952,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "ECE & Infrastructure",
-      subtitle: "Networks · Systems · Security",
+      subtitle: "Networks ┬╖ Systems ┬╖ Security",
     },
     whatIBuild: [
       {
@@ -1010,14 +1010,14 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Network & Infrastructure Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 ΓÇö Present",
         description:
           "Applied coursework in networking, operating systems, hardware architecture, and cybersecurity to practical campus systems.",
       },
       {
         title: "Freelance Systems Developer",
         company: "Self-employed",
-        period: "2024 — Present",
+        period: "2024 ΓÇö Present",
         description:
           "Build the software layer around physical operations: asset inventories, audit records, dashboards, and secure internal tools.",
       },
@@ -1104,13 +1104,13 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "AI Systems & Agents",
-      subtitle: "CrewAI · RAG · Evaluation",
+      subtitle: "CrewAI ┬╖ RAG ┬╖ Evaluation",
     },
     whatIBuild: [
       {
         title: "Agent Systems",
         description:
-          "Multi-step agents with explicit tools, state, guardrails, retries, and failure paths — not a single prompt wrapped in a chat bubble.",
+          "Multi-step agents with explicit tools, state, guardrails, retries, and failure paths ΓÇö not a single prompt wrapped in a chat bubble.",
       },
       {
         title: "Retrieval & Knowledge Assistants",
@@ -1155,7 +1155,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "AI Systems & Agent Projects",
         company: "Independent",
-        period: "2025 — Present",
+        period: "2025 ΓÇö Present",
         description:
           "Design and ship agentic automation, retrieval pipelines, and evaluation harnesses, including a Telegram bot and Mini App.",
       },
@@ -1167,7 +1167,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
           "Completed thirteen verified AI engineering badges covering agents, CrewAI, LLM performance, prompt engineering, security, and evaluation.",
       },
       {
-        title: "Agentic AI Workshop — 97% Score",
+        title: "Agentic AI Workshop ΓÇö 97% Score",
         company: "The Udara Project",
         period: "2026",
         description:
@@ -1176,7 +1176,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 ΓÇö Present",
         description:
           "Applied AI, computer vision, and data coursework alongside a Computer Engineering curriculum.",
       },
@@ -1263,7 +1263,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "Applied ML & Vision",
-      subtitle: "OpenCV · TensorFlow · PyTorch",
+      subtitle: "OpenCV ┬╖ TensorFlow ┬╖ PyTorch",
     },
     whatIBuild: [
       {
@@ -1314,21 +1314,21 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "ML & Computer Vision Projects",
         company: "Independent",
-        period: "2025 — Present",
+        period: "2025 ΓÇö Present",
         description:
           "Build recognition pipelines, evaluation harnesses, and applied deep-learning prototypes with Python, OpenCV, and FastAPI.",
       },
       {
         title: "AI/ML Coursework",
-        company: "O'Reilly · Udacity · Florida University Southeast",
-        period: "2025 — 2026",
+        company: "O'Reilly ┬╖ Udacity ┬╖ Florida University Southeast",
+        period: "2025 ΓÇö 2026",
         description:
           "Completed verified ML, generative AI, and applied AI training, including a six-week YEEAP program.",
       },
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 ΓÇö Present",
         description:
           "Applied machine learning, signal processing, and data coursework alongside a Computer Engineering curriculum.",
       },
@@ -1411,11 +1411,11 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       "I am a data analyst and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
       "I work with Python, Pandas, NumPy, Matplotlib, Seaborn, SQL/PostgreSQL, Excel, and dashboard tooling.",
       "My projects include an analytics dashboard with role-based access and exportable reports, marketplace and network-asset data models, and attendance data from a computer-vision pipeline.",
-      "I start with the question, clean the data in the open, and finish with a recommendation — not just a chart.",
+      "I start with the question, clean the data in the open, and finish with a recommendation ΓÇö not just a chart.",
     ],
     heroBadge: {
       title: "Data & Visualization",
-      subtitle: "Python · SQL · Dashboards",
+      subtitle: "Python ┬╖ SQL ┬╖ Dashboards",
     },
     whatIBuild: [
       {
@@ -1466,7 +1466,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Data Analytics & Visualization Projects",
         company: "Independent",
-        period: "2025 — Present",
+        period: "2025 ΓÇö Present",
         description:
           "Build dashboards, data models, and Python analysis pipelines for commerce, infrastructure, and attendance data.",
       },
@@ -1480,7 +1480,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 ΓÇö Present",
         description:
           "Applied data analysis, signal processing, and Python tooling alongside a Computer Engineering curriculum.",
       },
@@ -1558,22 +1558,22 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     },
     role: "Video Editor & Motion Designer",
     roleShort: "Creative Studio",
-    bio: "I produce story-first short-form video: concept, edit, motion graphics, color, sound, and AI-assisted visuals. Craft serves retention and the message — not decoration.",
+    bio: "I produce story-first short-form video: concept, edit, motion graphics, color, sound, and AI-assisted visuals. Craft serves retention and the message ΓÇö not decoration.",
     about: [
       "I am a video editor, motion designer, and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
       "I run the full creative cycle: script and storyboard, edit, motion graphics, color grading, sound design, captions, and platform-native delivery.",
       "My work includes a full motion-production animation (Astropull) and a commercial social campaign for a rosemary oil brand, plus coursework in video for online learning and multimedia development.",
-      "I use Premiere Pro, After Effects, CapCut Pro, and Canva, with AI-assisted visuals used as a supporting layer — never as a substitute for story.",
+      "I use Premiere Pro, After Effects, CapCut Pro, and Canva, with AI-assisted visuals used as a supporting layer ΓÇö never as a substitute for story.",
     ],
     heroBadge: {
       title: "Creative Studio",
-      subtitle: "Premiere · After Effects · CapCut",
+      subtitle: "Premiere ┬╖ After Effects ┬╖ CapCut",
     },
     whatIBuild: [
       {
         title: "Short-Form Commercials",
         description:
-          "Hook-first social edits with clean pacing, captions, color, and sound — built for the first three seconds and the full watch.",
+          "Hook-first social edits with clean pacing, captions, color, and sound ΓÇö built for the first three seconds and the full watch.",
       },
       {
         title: "Motion & Animation",
@@ -1632,7 +1632,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Freelance Creative Studio",
         company: "Self-employed",
-        period: "2023 — Present",
+        period: "2023 ΓÇö Present",
         description:
           "Deliver short-form video, motion graphics, and brand creative for clients across product and service categories.",
       },
@@ -1681,8 +1681,8 @@ export const masterMeta: PortfolioMeta = {
   isMaster: true,
   label: "Master Portfolio",
   title: "Full-Stack, AI Systems, Data & Creative Engineering",
-  role: "Full-Stack Developer · AI Systems · ECE",
-  tagline: "Six specialized domains. One engineering standard.",
+  role: "ECE Candidate (Computer Stream) · INSA Cyber Talent Graduate · Full-Stack & AI Systems",
+  tagline: "Six specialized domains. One engineering standard. 5th-year ECE (Class of 2027) · INSA Cyber Talent graduate.",
   description:
     "The complete portfolio of Abdrezak Shemsedin: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, and creative video production.",
   heroEyebrow: "Master Portfolio · Six Domains",
@@ -1702,7 +1702,7 @@ export const masterMeta: PortfolioMeta = {
     locked: "Additional engineering & creative",
   },
   projectsBlurb:
-    "Eleven projects across six domains — commerce, infrastructure, AI, vision, data, and creative production.",
+    "Eleven projects across six domains ΓÇö commerce, infrastructure, AI, vision, data, and creative production.",
   credentialsTitle: "Credentials",
   credentialsBlurb:
     "Thirty-five verified records: O'Reilly Credly badges, Udacity nanodegrees, e-SHE coursework, Coursera, INSA, INFNOVA, and archive certificates.",
@@ -1720,8 +1720,8 @@ export const masterSiteData: PortfolioData = {
   shortName: "Abdrezak Shemsedin",
   initials: "AS",
   role: masterMeta.role,
-  roleShort: "Full-Stack · AI · ECE",
-  bio: "I am an Ethiopian engineer building across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, network infrastructure, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem.",
+  roleShort: "ECE '27 · INSA Cyber Talent · Full-Stack & AI",
+  bio: "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin), a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, network infrastructure, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem.",
   profilePhoto,
   about: masterAbout,
   availability: masterMeta.availability,
@@ -1730,7 +1730,7 @@ export const masterSiteData: PortfolioData = {
   socials,
   heroBadge: {
     title: "Six domains · One engineer",
-    subtitle: "Full-Stack · AI · ECE · Data · Video",
+    subtitle: "ECE '27 · INSA Cyber Talent · Full-Stack · AI · Data · Video",
   },
   metrics: [
     { value: "06", label: "Specialized domains" },
@@ -1881,7 +1881,7 @@ export function getDomainMetadata(slug: DomainSlug): Metadata {
   const meta = domainMetas[slug];
   const data = getDomainData(slug);
   const url = `${siteUrl}/${slug}`;
-  const title = `${meta.title} — Abdrezak Shemsedin`;
+  const title = `${meta.title} ΓÇö Abdrezak Shemsedin`;
   const description = `${meta.description} ${data.role} based in ${location}.`;
   return {
     title: meta.title,

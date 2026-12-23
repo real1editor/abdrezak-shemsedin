@@ -35,30 +35,10 @@ export const metadata: Metadata = {
   },
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  name: portfolioData.name,
-  url: "https://abdrezak-shemsedin.vercel.app",
-  jobTitle: "Full-Stack Developer",
-  description: content.intro,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Wolaita Sodo",
-    addressCountry: "Ethiopia",
-  },
-  knowsAbout: ["Next.js", "React", "TypeScript", "Node.js", "Tailwind CSS", "PostgreSQL"],
-};
 
 export default function Page() {
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <SeoLanding content={content} />
-    </>
+    <SeoLanding content={content} />
   );
 }
 
