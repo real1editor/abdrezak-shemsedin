@@ -1,0 +1,317 @@
+﻿name: Portfolio CI + IndexNow
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    paths:
+      - "portfolio-app/src/**"
+      - "portfolio-app/public/**"
+      - "portfolio-app/package.json"
+      - "portfolio-app/package-lock.json"
+      - "portfolio-app/next.config.*"
+      - ".github/workflows/portfolio-ci-indexnow.yml"
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "Comma-separated absolute URLs or site-relative paths to submit (optional; defaults to sitemap)"
+        required: false
+        type: string
+        default: ""
+      dry_run:
+        description: "Build/resolve only; do not POST to IndexNow"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-ci-indexnow-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Never cancel in-progress main pushes (would drop discovery pings). PRs may be cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SITE_URL: ${{ secrets.SITE_URL || vars.SITE_URL || 'https://abdrezak-shemsedin.vercel.app' }}
+  INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+
+jobs:
+  verify:
+    name: Verify (typecheck + build + smoke)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: portfolio-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: portfolio-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      - name: Build
+        run: npm run build
+
+      - name: Smoke check robots/sitemap (no accidental noindex on key routes)
+        run: |
+          node --input-type=commonjs - <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+
+          function readBuilt(name) {
+            const body = path.join('.next', 'server', 'app', name, 'route.body');
+            if (fs.existsSync(body)) return fs.readFileSync(body, 'utf8');
+            const alt = path.join('.next', 'server', 'app', name + '.body');
+            if (fs.existsSync(alt)) return fs.readFileSync(alt, 'utf8');
+            throw new Error('Built output not found for ' + name + ' (looked for ' + body + ')');
+          }
+
+          const robots = readBuilt('robots.txt');
+          const sitemap = readBuilt('sitemap.xml');
+          const required = ['/', '/education', '/experience/insa'];
+
+          const lowerRobots = robots.toLowerCase();
+          for (const route of required) {
+            // Flag obvious blocking/noindex directives targeting key routes.
+            const disallow = new RegExp('disallow:\\s*' + route.replace('/', '\\/') + '(\\s|$)', 'i');
+            if (disallow.test(robots)) {
+              throw new Error('robots.txt disallows key route: ' + route);
+            }
+          }
+          if (lowerRobots.includes('noindex')) {
+            // robots.txt shouldn't carry noindex; fail loudly if it appears at all.
+            throw new Error('robots.txt unexpectedly contains "noindex"');
+          }
+
+          for (const route of required) {
+            if (!sitemap.includes(route)) {
+              throw new Error('sitemap.xml missing required route: ' + route);
+            }
+          }
+
+          console.log('Smoke OK: robots.txt has no noindex/disallow for key routes; sitemap contains', required.join(', '));
+          NODE
+
+  indexnow:
+    name: IndexNow ping
+    runs-on: ubuntu-latest
+    needs: verify
+    # Never ping IndexNow for unmerged PRs; allow push-to-main and manual dispatch.
+    if: github.event_name != 'pull_request'
+    env:
+      SITE_URL: ${{ secrets.SITE_URL || vars.SITE_URL || 'https://abdrezak-shemsedin.vercel.app' }}
+      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      URLS_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.urls || '' }}
+      EVENT_NAME: ${{ github.event_name }}
+    steps:
+      - name: Skip when INDEXNOW_KEY is not configured
+        if: env.INDEXNOW_KEY == ''
+        run: |
+          echo "INDEXNOW_KEY is not set. Skipping IndexNow ping (configure the INDEXNOW_KEY secret to enable)."
+          {
+            echo "## IndexNow"
+            echo ""
+            echo "Skipped: \`INDEXNOW_KEY\` secret is not configured. No ping sent."
+            echo ""
+            echo "Add the secret and the public key file described in \`portfolio-app/docs/indexnow.md\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait for Vercel propagation (push only)
+        if: env.INDEXNOW_KEY != '' && github.event_name == 'push'
+        run: sleep 45
+
+      - name: Collect URLs, verify key, and ping IndexNow
+        if: env.INDEXNOW_KEY != ''
+        shell: bash
+        env:
+          SITE_URL: ${{ env.SITE_URL }}
+          INDEXNOW_KEY: ${{ env.INDEXNOW_KEY }}
+          DRY_RUN: ${{ env.DRY_RUN }}
+          URLS_INPUT: ${{ env.URLS_INPUT }}
+        run: |
+          set -euo pipefail
+
+          SITE_URL="${SITE_URL%/}"
+          SITEMAP_URL="${SITE_URL}/sitemap.xml"
+          KEY_LOCATION="${SITE_URL}/${INDEXNOW_KEY}.txt"
+
+          echo "Site: ${SITE_URL}"
+          echo "Sitemap: ${SITEMAP_URL}"
+          echo "Key location: ${KEY_LOCATION}"
+
+          # --- verify key file is reachable (best-effort but surfaced) ---
+          KEY_STATUS="unknown"
+          KEY_BODY=""
+          if KEY_RESP=$(curl -sS -L -m 20 -w "\n__HTTP_STATUS__:%{http_code}" "${KEY_LOCATION}"); then
+            KEY_STATUS=$(echo "$KEY_RESP" | sed -n 's/.*__HTTP_STATUS__://p')
+            KEY_BODY=$(echo "$KEY_RESP" | sed 's/__HTTP_STATUS__:[0-9][0-9]*$//' | tr -d '\r')
+          else
+            KEY_STATUS="curl-error"
+          fi
+          echo "Key file HTTP status: ${KEY_STATUS}"
+          if [ "${KEY_STATUS}" = "200" ]; then
+            if echo "$KEY_BODY" | grep -Fqx "${INDEXNOW_KEY}"; then
+              echo "Key file content: OK (matches INDEXNOW_KEY)"
+            else
+              echo "Key file content: MISMATCH (body did not equal INDEXNOW_KEY). Continuing so the ping attempt is visible."
+            fi
+          else
+            echo "Warning: key file not reachable with HTTP 200. Continuing so the ping attempt is visible."
+          fi
+
+          # --- build URL list ---
+          URLS=""
+          if [ -n "${URLS_INPUT}" ]; then
+            echo "Using workflow_dispatch URL overrides."
+            # split on commas / whitespace, normalize
+            RAW=$(echo "${URLS_INPUT}" | tr ',' '\n')
+            while IFS= read -r line; do
+              u=$(echo "$line" | xargs)
+              [ -z "$u" ] && continue
+              case "$u" in
+                http://*|https://*) echo "$u" ;;
+                /*) echo "${SITE_URL}${u}" ;;
+                *) echo "${SITE_URL}/${u}" ;;
+              esac
+            done <<< "$RAW" | sort -u > /tmp/indexnow_urls.txt
+          else
+            echo "Fetching sitemap: ${SITEMAP_URL}"
+            if curl -sS -L -m 30 "${SITEMAP_URL}" -o /tmp/sitemap.xml; then
+              grep -oE '<loc>[^<]+' /tmp/sitemap.xml | sed 's#<loc>##' | sed 's/[[:space:]]*$//' | sort -u > /tmp/indexnow_urls.txt || true
+            else
+              echo "Warning: failed to fetch sitemap."
+              : > /tmp/indexnow_urls.txt
+            fi
+            # Fallback to required routes if sitemap yielded nothing
+            if [ ! -s /tmp/indexnow_urls.txt ]; then
+              echo "Sitemap empty/unavailable; using fallback route list."
+              cat > /tmp/indexnow_urls.txt <<EOF
+          ${SITE_URL}/
+          ${SITE_URL}/education
+          ${SITE_URL}/experience/insa
+          ${SITE_URL}/fullstack
+          ${SITE_URL}/ece
+          ${SITE_URL}/ai
+          ${SITE_URL}/ml-dl
+          ${SITE_URL}/data
+          ${SITE_URL}/video
+          ${SITE_URL}/digital-ops
+          EOF
+            fi
+          fi
+
+          # keep only same-host http(s) URLs, dedupe
+          awk -v origin="${SITE_URL}" 'index($0, origin)==1 {print}' /tmp/indexnow_urls.txt | sort -u > /tmp/indexnow_urls_filtered.txt || true
+          mv /tmp/indexnow_urls_filtered.txt /tmp/indexnow_urls.txt
+
+          COUNT=$(wc -l < /tmp/indexnow_urls.txt | tr -d ' ')
+          echo "URL count: ${COUNT}"
+          echo "URLs to submit:"
+          cat /tmp/indexnow_urls.txt
+
+          if [ "${COUNT}" -eq 0 ]; then
+            echo "No URLs to submit. Nothing to do."
+            {
+              echo "## IndexNow"
+              echo ""
+              echo "No URLs resolved for submission (site: ${SITE_URL})."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # build JSON payload
+          URL_JSON=$(python3 -c "import json,sys; urls=[l.strip() for l in open('/tmp/indexnow_urls.txt') if l.strip()]; print(json.dumps(urls))")
+          HOST=$(python3 -c "from urllib.parse import urlparse; import os; print(urlparse(os.environ['SITE_URL']).netloc)")
+          PAYLOAD=$(python3 -c "import json,os; print(json.dumps({'host': os.environ['HOST'], 'key': os.environ['INDEXNOW_KEY'], 'keyLocation': os.environ['KEY_LOCATION'], 'urlList': json.loads(os.environ['URL_JSON'])}))" )
+
+          echo "Payload host: ${HOST}"
+          echo "Payload url count: ${COUNT}"
+
+          {
+            echo "## IndexNow"
+            echo ""
+            echo "- Site: ${SITE_URL}"
+            echo "- Sitemap: ${SITEMAP_URL}"
+            echo "- Key location: ${KEY_LOCATION}"
+            echo "- Key file HTTP status: ${KEY_STATUS}"
+            echo "- URLs submitted: ${COUNT}"
+            echo "- Dry run: ${DRY_RUN}"
+            echo ""
+            echo "<details><summary>URL list</summary>"
+            echo ""
+            echo '```'
+            cat /tmp/indexnow_urls.txt
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "Dry run enabled — not POSTing to IndexNow."
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Dry run: no request sent." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # --- POST to IndexNow (non-blocking for site availability) ---
+          set +e
+          HTTP_RESP=$(curl -sS -m 30 -w "\n__HTTP_STATUS__:%{http_code}" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d "${PAYLOAD}" \
+            "https://api.indexnow.org/indexnow")
+          CURL_EXIT=$?
+          set -e
+
+          if [ ${CURL_EXIT} -ne 0 ]; then
+            echo "IndexNow request failed (curl exit ${CURL_EXIT})."
+            {
+              echo ""
+              echo "**Result:** curl failed (exit ${CURL_EXIT}). Non-blocking."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          HTTP_STATUS=$(echo "$HTTP_RESP" | sed -n 's/.*__HTTP_STATUS__://p')
+          HTTP_BODY=$(echo "$HTTP_RESP" | sed 's/__HTTP_STATUS__:[0-9][0-9]*$//')
+
+          echo "IndexNow HTTP status: ${HTTP_STATUS}"
+          echo "IndexNow response body:"
+          echo "${HTTP_BODY}"
+
+          {
+            echo ""
+            echo "**HTTP status:** ${HTTP_STATUS}"
+            echo ""
+            echo "<details><summary>Response body</summary>"
+            echo ""
+            echo '```'
+            echo "${HTTP_BODY}"
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          case "${HTTP_STATUS}" in
+            200|202)
+              echo "IndexNow accepted the submission (HTTP ${HTTP_STATUS})."
+              ;;
+            *)
+              echo "IndexNow returned HTTP ${HTTP_STATUS}. This is non-blocking (site availability is unaffected); see logs/summary."
+              ;;
+          esac
+
+          # Non-blocking by design: do not fail the job on non-2xx from IndexNow.
+          exit 0
