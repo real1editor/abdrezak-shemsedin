@@ -146,15 +146,37 @@ jobs:
         run: |
           set -euo pipefail
 
+          # --- normalize config (fail on invalid local config) ---
+          SITE_URL="$(echo -n "${SITE_URL:-https://abdrezak-shemsedin.vercel.app}" | tr -d '[:space:]')"
           SITE_URL="${SITE_URL%/}"
+          case "${SITE_URL}" in
+            http://*|https://*) ;;
+            *) echo "Invalid SITE_URL (must be http/https): ${SITE_URL}"; exit 1 ;;
+          esac
+
+          INDEXNOW_KEY="$(echo -n "${INDEXNOW_KEY:-}" | tr -d '\r\n' | xargs)"
+          if [ -z "${INDEXNOW_KEY}" ]; then
+            echo "INDEXNOW_KEY is empty after trimming. Configure a valid INDEXNOW_KEY secret."
+            exit 1
+          fi
+
+          HOST="$(python3 -c "from urllib.parse import urlparse; import os; u=os.environ.get('SITE_URL','').strip().rstrip('/'); print(urlparse(u).netloc)")"
+          export HOST
+          if [ -z "${HOST}" ]; then
+            echo "Could not derive HOST from SITE_URL=${SITE_URL}"
+            exit 1
+          fi
+
           SITEMAP_URL="${SITE_URL}/sitemap.xml"
           KEY_LOCATION="${SITE_URL}/${INDEXNOW_KEY}.txt"
+          export SITE_URL INDEXNOW_KEY SITEMAP_URL KEY_LOCATION
 
           echo "Site: ${SITE_URL}"
+          echo "Host: ${HOST}"
           echo "Sitemap: ${SITEMAP_URL}"
           echo "Key location: ${KEY_LOCATION}"
 
-          # --- verify key file is reachable (best-effort but surfaced) ---
+          # --- verify key file is reachable before posting (invalid local config => fail) ---
           KEY_STATUS="unknown"
           KEY_BODY=""
           if KEY_RESP=$(curl -sS -L -m 20 -w "\n__HTTP_STATUS__:%{http_code}" "${KEY_LOCATION}"); then
@@ -164,21 +186,33 @@ jobs:
             KEY_STATUS="curl-error"
           fi
           echo "Key file HTTP status: ${KEY_STATUS}"
-          if [ "${KEY_STATUS}" = "200" ]; then
-            if echo "$KEY_BODY" | grep -Fqx "${INDEXNOW_KEY}"; then
-              echo "Key file content: OK (matches INDEXNOW_KEY)"
-            else
-              echo "Key file content: MISMATCH (body did not equal INDEXNOW_KEY). Continuing so the ping attempt is visible."
-            fi
-          else
-            echo "Warning: key file not reachable with HTTP 200. Continuing so the ping attempt is visible."
+          if [ "${KEY_STATUS}" != "200" ]; then
+            echo "Key location not reachable (HTTP ${KEY_STATUS}): ${KEY_LOCATION}"
+            {
+              echo "## IndexNow"
+              echo ""
+              echo "Failed: key location not reachable before posting."
+              echo "- Key location: ${KEY_LOCATION}"
+              echo "- HTTP status: ${KEY_STATUS}"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
+          if ! echo "$KEY_BODY" | grep -Fqx "${INDEXNOW_KEY}"; then
+            echo "Key file content mismatch at ${KEY_LOCATION} (expected INDEXNOW_KEY)."
+            {
+              echo "## IndexNow"
+              echo ""
+              echo "Failed: key file content did not match INDEXNOW_KEY."
+              echo "- Key location: ${KEY_LOCATION}"
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Key file content: OK (matches INDEXNOW_KEY)"
 
-          # --- build URL list ---
+          # --- build URL list (sitemap; fallback to required routes) ---
           URLS=""
           if [ -n "${URLS_INPUT}" ]; then
             echo "Using workflow_dispatch URL overrides."
-            # split on commas / whitespace, normalize
             RAW=$(echo "${URLS_INPUT}" | tr ',' '\n')
             while IFS= read -r line; do
               u=$(echo "$line" | xargs)
@@ -197,7 +231,7 @@ jobs:
               echo "Warning: failed to fetch sitemap."
               : > /tmp/indexnow_urls.txt
             fi
-            # Fallback to required routes if sitemap yielded nothing
+            # Fallback to required routes if sitemap yielded nothing (20-URL-capable resolution preserved)
             if [ ! -s /tmp/indexnow_urls.txt ]; then
               echo "Sitemap empty/unavailable; using fallback route list."
               cat > /tmp/indexnow_urls.txt <<EOF
@@ -234,10 +268,19 @@ jobs:
             exit 0
           fi
 
-          # build JSON payload
-          URL_JSON=$(python3 -c "import json,sys; urls=[l.strip() for l in open('/tmp/indexnow_urls.txt') if l.strip()]; print(json.dumps(urls))")
-          HOST=$(python3 -c "from urllib.parse import urlparse; import os; print(urlparse(os.environ['SITE_URL']).netloc)")
-          PAYLOAD=$(python3 -c "import json,os; print(json.dumps({'host': os.environ['HOST'], 'key': os.environ['INDEXNOW_KEY'], 'keyLocation': os.environ['KEY_LOCATION'], 'urlList': json.loads(os.environ['URL_JSON'])}))" )
+          # build JSON payload (HOST derived safely)
+          PAYLOAD=$(python3 - <<'PY'
+          import json, os
+          from urllib.parse import urlparse
+          site = os.environ.get('SITE_URL', 'https://abdrezak-shemsedin.vercel.app').strip().rstrip('/')
+          host = os.environ.get('HOST') or urlparse(site).netloc
+          key = os.environ.get('INDEXNOW_KEY', '').strip()
+          key_location = os.environ.get('KEY_LOCATION') or f"{site}/{key}.txt"
+          with open('/tmp/indexnow_urls.txt', encoding='utf-8') as f:
+              urls = [line.strip() for line in f if line.strip()]
+          print(json.dumps({'host': host, 'key': key, 'keyLocation': key_location, 'urlList': urls}))
+          PY
+          )
 
           echo "Payload host: ${HOST}"
           echo "Payload url count: ${COUNT}"
@@ -246,6 +289,7 @@ jobs:
             echo "## IndexNow"
             echo ""
             echo "- Site: ${SITE_URL}"
+            echo "- Host: ${HOST}"
             echo "- Sitemap: ${SITEMAP_URL}"
             echo "- Key location: ${KEY_LOCATION}"
             echo "- Key file HTTP status: ${KEY_STATUS}"
@@ -267,7 +311,7 @@ jobs:
             exit 0
           fi
 
-          # --- POST to IndexNow (non-blocking for site availability) ---
+          # --- POST to IndexNow (HTTP/network errors are non-blocking) ---
           set +e
           HTTP_RESP=$(curl -sS -m 30 -w "\n__HTTP_STATUS__:%{http_code}" \
             -H "Content-Type: application/json; charset=utf-8" \
@@ -277,10 +321,10 @@ jobs:
           set -e
 
           if [ ${CURL_EXIT} -ne 0 ]; then
-            echo "IndexNow request failed (curl exit ${CURL_EXIT})."
+            echo "IndexNow request failed (curl exit ${CURL_EXIT}). Non-blocking."
             {
               echo ""
-              echo "**Result:** curl failed (exit ${CURL_EXIT}). Non-blocking."
+              echo "**Result:** curl/network error (exit ${CURL_EXIT}). Non-blocking; site availability unaffected."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -309,9 +353,9 @@ jobs:
               echo "IndexNow accepted the submission (HTTP ${HTTP_STATUS})."
               ;;
             *)
-              echo "IndexNow returned HTTP ${HTTP_STATUS}. This is non-blocking (site availability is unaffected); see logs/summary."
+              echo "IndexNow returned HTTP ${HTTP_STATUS}. Non-blocking; see logs/summary."
               ;;
           esac
 
-          # Non-blocking by design: do not fail the job on non-2xx from IndexNow.
+          # Non-blocking by design: do not fail the job on IndexNow HTTP/network errors.
           exit 0
