@@ -8,11 +8,11 @@ on:
     branches:
       - main
     paths:
-      - "portfolio-app/src/**"
-      - "portfolio-app/public/**"
-      - "portfolio-app/package.json"
-      - "portfolio-app/package-lock.json"
-      - "portfolio-app/next.config.*"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.*"
       - ".github/workflows/portfolio-ci-indexnow.yml"
   workflow_dispatch:
     inputs:
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: portfolio-app
+        working-directory: .
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,7 +55,7 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
-          cache-dependency-path: portfolio-app/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci
