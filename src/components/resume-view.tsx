@@ -148,24 +148,26 @@ export default function ResumeView({ view }: { view: PortfolioView }) {
           </div>
         </section>
 
-        <section className="mb-10">
-          <SectionTitle>Projects</SectionTitle>
-          <div className="mt-4 space-y-5">
-            {data.projects.map((project) => (
-              <div key={project.title} className="break-inside-avoid">
-                <h3 className="text-sm font-semibold text-zinc-100">
-                  {project.title}
-                </h3>
-                <p className="mt-1 text-sm leading-relaxed text-zinc-400">
-                  {project.description}
-                </p>
-                <p className="mt-2 text-xs text-zinc-500">
-                  {project.tags.join(" · ")}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
+        {data.projects.length > 0 && (
+          <section className="mb-10">
+            <SectionTitle>Projects</SectionTitle>
+            <div className="mt-4 space-y-5">
+              {data.projects.map((project) => (
+                <div key={project.title} className="break-inside-avoid">
+                  <h3 className="text-sm font-semibold text-zinc-100">
+                    {project.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-zinc-400">
+                    {project.description}
+                  </p>
+                  <p className="mt-2 text-xs text-zinc-500">
+                    {project.tags.join(" · ")}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section>
           <SectionTitle>Credentials</SectionTitle>

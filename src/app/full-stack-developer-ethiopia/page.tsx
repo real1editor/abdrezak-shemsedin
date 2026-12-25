@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import SeoLanding from "@/components/seo-landing";
-import { portfolioData } from "@/data/projects";
 
 const content = {
   title: "Full-Stack Developer in Ethiopia",

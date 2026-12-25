@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PortfolioView } from "@/data/site";
 import { getDomainCards } from "@/data/site";
 import { PortfolioProvider } from "@/components/portfolio-context";
@@ -21,7 +22,15 @@ import Contact from "@/components/sections/contact";
 import Footer from "@/components/sections/footer";
 import BackToTop from "@/components/sections/back-to-top";
 
-export default function PortfolioView({ view }: { view: PortfolioView }) {
+export default function PortfolioView({
+  view,
+  spotlight,
+  pillarGrid,
+}: {
+  view: PortfolioView;
+  spotlight?: ReactNode;
+  pillarGrid?: ReactNode;
+}) {
   const domains = view.meta.showDomains ? getDomainCards() : [];
 
   return (
@@ -35,18 +44,19 @@ export default function PortfolioView({ view }: { view: PortfolioView }) {
       <Header />
       <main id="main-content">
         <Hero />
+        {spotlight}
         <KeyMetrics />
         <About />
         <WhatIBuild />
         <CourseFocus />
         <SeoPages />
-        {domains.length > 0 && <Domains domains={domains} />}
+        {pillarGrid ?? (domains.length > 0 && <Domains domains={domains} />)}
         <Languages />
         <Skills />
         <Tools />
         <Education />
         <Experience />
-        <Projects />
+        {view.data.projects.length > 0 && <Projects />}
         <Credentials />
         <FAQ />
         <Contact />

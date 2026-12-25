@@ -27,7 +27,14 @@ import type {
    know about a sibling domain unless it is the master gateway.
    ========================================================================== */
 
-export type DomainSlug = "fullstack" | "ece" | "ai" | "ml-dl" | "data" | "video";
+export type DomainSlug =
+  | "fullstack"
+  | "ece"
+  | "ai"
+  | "ml-dl"
+  | "data"
+  | "video"
+  | "digital-ops";
 export type SiteSlug = "master" | DomainSlug;
 
 export interface PortfolioMeta {
@@ -277,10 +284,26 @@ function toProjectItem(project: SiteProject): ProjectItem {
 
 /* ------------------------------- Credentials ------------------------------ */
 
+const PINNED_DOMAIN_CREDENTIALS: Partial<Record<DomainSlug, string>> = {
+  fullstack: "insa-2026",
+  ai: "insa-2026",
+};
+
 export function getDomainCredentials(slug: DomainSlug): Credential[] {
-  return masterCredentials.filter((credential) =>
+  const matches = masterCredentials.filter((credential) =>
     credential.pillarTags.includes(slug),
   );
+  const pinnedId = PINNED_DOMAIN_CREDENTIALS[slug];
+  if (!pinnedId) return matches;
+  return [...matches].sort((a, b) =>
+    a.id === pinnedId ? -1 : b.id === pinnedId ? 1 : 0,
+  );
+}
+
+function certificationImage(url: string | undefined): string {
+  return url?.startsWith("/certs/") && /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(url)
+    ? url
+    : "/icon.svg";
 }
 
 function toCertifications(items: Credential[]): CertificationItem[] {
@@ -288,9 +311,7 @@ function toCertifications(items: Credential[]): CertificationItem[] {
     title: credential.title,
     issuer: credential.issuer,
     date: credential.issueDate,
-    imageUrl: credential.verificationUrl?.startsWith("/certs/")
-      ? credential.verificationUrl
-      : "/icon.svg",
+    imageUrl: certificationImage(credential.verificationUrl),
     link: credential.verificationUrl ?? "#",
   }));
 }
@@ -299,7 +320,7 @@ function toCertifications(items: Credential[]): CertificationItem[] {
 
 const masterAbout = [
   "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) — a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026).",
-  "I work across six connected disciplines: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, and creative video production. The common thread is building systems that survive real users.",
+  "I work across seven connected disciplines: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, creative video production, and digital operations, AI data & QA. The common thread is building systems that survive real users.",
   "On the web side I ship production Next.js and Supabase platforms, Telegram Mini Apps, and Python/FastAPI services. On the engineering side I audit networks, model infrastructure assets, and build computer-vision pipelines.",
   "This master portfolio is the full record: every domain, every project, and every verified credential. See /education and /experience/insa for education and INSA records. Each domain also has its own standalone portfolio for clients who need one focused practice.",
   "I care about execution, clean data models, and work finished to the standard it deserves — Itqan.",
@@ -309,7 +330,7 @@ const masterWhatIBuild: Discipline[] = [
   {
     title: "Full-Stack Web & App Development",
     description:
-      "Production web platforms, Android apps, e-commerce systems, and Telegram Mini Apps ΓÇö typed end to end and deployed with a real operational path.",
+      "Production web platforms, Android apps, e-commerce systems, and Telegram Mini Apps — typed end to end and deployed with a real operational path.",
   },
   {
     title: "AI Systems & Agent Engineering",
@@ -334,7 +355,12 @@ const masterWhatIBuild: Discipline[] = [
   {
     title: "Creative Studio & Video Production",
     description:
-      "Story-first short-form video, motion graphics, color, sound, and AI-assisted visuals ΓÇö craft in service of retention and the message.",
+      "Story-first short-form video, motion graphics, color, sound, and AI-assisted visuals — craft in service of retention and the message.",
+  },
+  {
+    title: "Digital Operations, AI Data & QA",
+    description:
+      "QA testing on uTest, AI data review and data entry, English–Amharic transcription and translation, and research support under an R&D contract — reliable operational delivery for technical teams.",
   },
 ];
 
@@ -375,9 +401,9 @@ const masterExperience: ExperienceItem[] = [
   {
     title: "Founder & Full-Stack Architect",
     company: "NuroTewedede",
-    period: "2025 ΓÇö Present",
+    period: "2025 — Present",
     description:
-      "Designed and shipped a direct producer-to-community commerce platform connecting regional woredas with neighborhood Iddir halls ΓÇö schema, APIs, role-aware dashboards, and deployment.",
+      "Designed and shipped a direct producer-to-community commerce platform connecting regional woredas with neighborhood Iddir halls — schema, APIs, role-aware dashboards, and deployment.",
   },
   {
     title: "ICT & Networking Intern",
@@ -389,21 +415,36 @@ const masterExperience: ExperienceItem[] = [
   {
     title: "Freelance Full-Stack Developer",
     company: "Self-employed",
-    period: "2024 ΓÇö Present",
+    period: "2024 — Present",
     description:
       "Deliver web and mobile products for clients across commerce, tourism, and SaaS. Own requirements, architecture, implementation, QA, and launch.",
   },
   {
     title: "Creative Studio & Video Producer",
     company: "Self-employed",
-    period: "2023 ΓÇö Present",
+    period: "2023 — Present",
     description:
       "Produce short-form commercial video and motion design: concept, edit, color, sound, captions, and platform-native delivery.",
   },
   {
+    title: "Digital Operations, AI Data & QA",
+    company:
+      "R&D Entrepreneurship and Outsourcing Center PLC · uTest · Independent",
+    period: "Contract R&D/EOC/InnC/6217/26",
+    description:
+      "Deliver research support, data entry, AI data review, English–Amharic transcription and translation, and manual QA testing with clear bug reports.",
+  },
+  {
+    title: "Dala Studio & Gebeya Ambassador",
+    company: "Dala Studio · Gebeya",
+    period: "Present",
+    description:
+      "Represent Dala Studio and Gebeya as an ambassador, connecting communities to technology opportunities, programs, and pathways.",
+  },
+  {
     title: "Engineering & Data Projects",
     company: "Wolaita Sodo University",
-    period: "2022 ΓÇö Present",
+    period: "2022 — Present",
     description:
       "Build student-focused applications, computer-vision systems, and Python data tooling alongside a Computer Engineering curriculum.",
   },
@@ -413,12 +454,12 @@ const masterFaq: FaqItem[] = [
   {
     question: "Who is Abdrezak Shemsedin?",
     answer:
-      "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) is an Ethiopian engineer, a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University, and an INSA Cyber Talent 5th Round graduate (Nov 2026). He works across full-stack development, AI systems, machine learning, data, ECE infrastructure, and creative video production. See /education and /experience/insa.",
+      "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) is an Ethiopian engineer, a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University, and an INSA Cyber Talent 5th Round graduate (Nov 2026). He works across full-stack development, AI systems, machine learning, data, ECE infrastructure, creative video production, and digital operations & QA. See /education and /experience/insa.",
   },
   {
     question: "What is this master portfolio?",
     answer:
-      "It is the complete record of the work: six specialized domains, eleven projects, and thirty-five verified credentials. Each domain also has its own standalone portfolio at a dedicated path.",
+      "It is the complete record of the work: seven specialized domains, eleven projects, and thirty-five verified credentials. Each domain also has its own standalone portfolio at a dedicated path.",
   },
   {
     question: "What tech stack does he use?",
@@ -428,7 +469,7 @@ const masterFaq: FaqItem[] = [
   {
     question: "Is he available for freelance work?",
     answer:
-      "Yes ΓÇö he is open to high-impact engineering roles, collaborations, and select freelance work. The fastest route is email or Telegram.",
+      "Yes — he is open to high-impact engineering roles, collaborations, and select freelance work. The fastest route is email or Telegram.",
   },
   {
     question: "Can I hire him for one discipline only?",
@@ -657,6 +698,38 @@ const videoSkills = {
   ] satisfies Skill[],
 };
 
+const digitalOpsSkills = {
+  primary: [
+    { name: "Data Entry & Validation", slug: "data-entry", icon: conceptIcon, level: 90 },
+    { name: "Transcription & Translation", slug: "transcription", icon: conceptIcon, level: 88 },
+    { name: "QA Testing", slug: "qa-testing", icon: conceptIcon, level: 86 },
+    { name: "Bug Reporting", slug: "bug-reporting", icon: conceptIcon, level: 84 },
+    { name: "AI Data Labeling", slug: "ai-data", icon: conceptIcon, level: 82 },
+    { name: "Research Support", slug: "research", icon: conceptIcon, level: 84 },
+  ] satisfies Skill[],
+  ai: [
+    { name: "AI Data Review", slug: "ai-review", icon: conceptIcon, level: 80 },
+    { name: "Prompt Testing", slug: "prompt-testing", icon: conceptIcon, level: 80 },
+    { name: "Model Output QA", slug: "model-qa", icon: conceptIcon, level: 78 },
+    { name: "Data Cleaning", slug: "data-cleaning", icon: conceptIcon, level: 84 },
+  ] satisfies Skill[],
+  data: [
+    { name: "Microsoft Excel", slug: "microsoftexcel", level: 86 },
+    { name: "Microsoft Word", slug: "microsoftword", icon: conceptIcon, level: 90 },
+    { name: "Microsoft PowerPoint", slug: "microsoftpowerpoint", icon: conceptIcon, level: 84 },
+    { name: "Google Workspace", slug: "google", icon: conceptIcon, level: 86 },
+    { name: "Touch Typing", slug: "typing", icon: conceptIcon, level: 96 },
+  ] satisfies Skill[],
+  locked: [
+    { name: "uTest", slug: "utest", icon: conceptIcon, level: 86 },
+    { name: "Microsoft Outlook", slug: "microsoftoutlook", icon: conceptIcon, level: 84 },
+    { name: "Microsoft Teams", slug: "microsoftteams", icon: conceptIcon, level: 84 },
+    { name: "Notion", slug: "notion", level: 80 },
+    { name: "Trello", slug: "trello", level: 78 },
+    { name: "Ratatype", slug: "ratatype", icon: conceptIcon, level: 90 },
+  ] satisfies Skill[],
+};
+
 function dedupeSkills(groups: Skill[][]): Skill[] {
   const seen = new Set<string>();
   return groups.flat().filter((skill) => {
@@ -711,6 +784,15 @@ const masterTools: Tool[] = [
   tool("Excel", "microsoftexcel"),
   tool("Power BI", "powerbi"),
   tool("Figma", "figma"),
+  tool("uTest", "utest", conceptIcon),
+  tool("Ratatype", "ratatype", conceptIcon),
+  tool("Microsoft Word", "microsoftword", conceptIcon),
+  tool("Microsoft PowerPoint", "microsoftpowerpoint", conceptIcon),
+  tool("Microsoft Outlook", "microsoftoutlook", conceptIcon),
+  tool("Microsoft Teams", "microsoftteams", conceptIcon),
+  tool("Google Workspace", "google", conceptIcon),
+  tool("Notion", "notion"),
+  tool("Trello", "trello"),
 ];
 
 /* ------------------------------ Domain config ----------------------------- */
@@ -741,7 +823,7 @@ function buildMetrics(
     { value: String(projectCount).padStart(2, "0"), label: "Case studies" },
     { value: String(credentialCount), label: "Verified credentials" },
     third,
-    { value: "2027", label: "Graduating ┬╖ ECE WSU" },
+    { value: "2027", label: "Graduating · ECE WSU" },
   ];
 }
 
@@ -755,7 +837,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       role: "Full-Stack Developer",
       tagline: "From database schema to shipped interface.",
       description:
-        "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo ΓÇö it is a system people can rely on.",
+        "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo — it is a system people can rely on.",
       heroEyebrow: "Full-Stack Web & App Development",
       heroKicker: "Full-Stack Engineer",
       typewriterRoles: [
@@ -784,7 +866,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     },
     role: "Full-Stack Developer",
     roleShort: "Full-Stack",
-    bio: "I build production web and mobile products end to end ΓÇö typed Next.js front ends, Supabase/PostgreSQL data models, FastAPI services, and Telegram Mini Apps. I care about the unglamorous parts: validation, auth, deployment, and a UI that stays fast on a phone.",
+    bio: "I build production web and mobile products end to end — typed Next.js front ends, Supabase/PostgreSQL data models, FastAPI services, and Telegram Mini Apps. I care about the unglamorous parts: validation, auth, deployment, and a UI that stays fast on a phone.",
     about: [
       "I am a full-stack developer and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
       "My core stack is Next.js, React, TypeScript, Tailwind CSS, Supabase/PostgreSQL, Node.js, and Python/FastAPI. I also ship Android apps and Telegram Mini Apps.",
@@ -793,7 +875,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "Full-Stack Engineering",
-      subtitle: "Next.js ┬╖ Supabase ┬╖ FastAPI",
+      subtitle: "Next.js · Supabase · FastAPI",
     },
     whatIBuild: [
       {
@@ -844,12 +926,12 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Founder & Full-Stack Architect",
         company: "NuroTewedede",
-        period: "2025 ΓÇö Present",
+        period: "2025 — Present",
         description:
           "Designed and shipped a direct producer-to-community commerce platform: schema, APIs, role-aware dashboards, and deployment.",
       },
       {
-        title: "Software Developer ΓÇö ICT & Networking Internship",
+        title: "Software Developer — ICT & Networking Internship",
         company: "Butajira Polytechnic College",
         period: "2025",
         description:
@@ -858,14 +940,14 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Freelance Full-Stack Developer",
         company: "Self-employed",
-        period: "2024 ΓÇö Present",
+        period: "2024 — Present",
         description:
-          "Deliver web and mobile products for clients across commerce, tourism, and SaaS ΓÇö from requirements to launch.",
+          "Deliver web and mobile products for clients across commerce, tourism, and SaaS — from requirements to launch.",
       },
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 ΓÇö Present",
+        period: "2022 — Present",
         description:
           "Build student-focused applications and data tooling alongside a Computer Engineering curriculum.",
       },
@@ -952,7 +1034,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "ECE & Infrastructure",
-      subtitle: "Networks ┬╖ Systems ┬╖ Security",
+      subtitle: "Networks · Systems · Security",
     },
     whatIBuild: [
       {
@@ -1010,14 +1092,14 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Network & Infrastructure Projects",
         company: "Wolaita Sodo University",
-        period: "2022 ΓÇö Present",
+        period: "2022 — Present",
         description:
           "Applied coursework in networking, operating systems, hardware architecture, and cybersecurity to practical campus systems.",
       },
       {
         title: "Freelance Systems Developer",
         company: "Self-employed",
-        period: "2024 ΓÇö Present",
+        period: "2024 — Present",
         description:
           "Build the software layer around physical operations: asset inventories, audit records, dashboards, and secure internal tools.",
       },
@@ -1104,13 +1186,13 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "AI Systems & Agents",
-      subtitle: "CrewAI ┬╖ RAG ┬╖ Evaluation",
+      subtitle: "CrewAI · RAG · Evaluation",
     },
     whatIBuild: [
       {
         title: "Agent Systems",
         description:
-          "Multi-step agents with explicit tools, state, guardrails, retries, and failure paths ΓÇö not a single prompt wrapped in a chat bubble.",
+          "Multi-step agents with explicit tools, state, guardrails, retries, and failure paths — not a single prompt wrapped in a chat bubble.",
       },
       {
         title: "Retrieval & Knowledge Assistants",
@@ -1155,7 +1237,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "AI Systems & Agent Projects",
         company: "Independent",
-        period: "2025 ΓÇö Present",
+        period: "2025 — Present",
         description:
           "Design and ship agentic automation, retrieval pipelines, and evaluation harnesses, including a Telegram bot and Mini App.",
       },
@@ -1167,7 +1249,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
           "Completed thirteen verified AI engineering badges covering agents, CrewAI, LLM performance, prompt engineering, security, and evaluation.",
       },
       {
-        title: "Agentic AI Workshop ΓÇö 97% Score",
+        title: "Agentic AI Workshop — 97% Score",
         company: "The Udara Project",
         period: "2026",
         description:
@@ -1176,7 +1258,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 ΓÇö Present",
+        period: "2022 — Present",
         description:
           "Applied AI, computer vision, and data coursework alongside a Computer Engineering curriculum.",
       },
@@ -1263,7 +1345,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     ],
     heroBadge: {
       title: "Applied ML & Vision",
-      subtitle: "OpenCV ┬╖ TensorFlow ┬╖ PyTorch",
+      subtitle: "OpenCV · TensorFlow · PyTorch",
     },
     whatIBuild: [
       {
@@ -1314,21 +1396,21 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "ML & Computer Vision Projects",
         company: "Independent",
-        period: "2025 ΓÇö Present",
+        period: "2025 — Present",
         description:
           "Build recognition pipelines, evaluation harnesses, and applied deep-learning prototypes with Python, OpenCV, and FastAPI.",
       },
       {
         title: "AI/ML Coursework",
-        company: "O'Reilly ┬╖ Udacity ┬╖ Florida University Southeast",
-        period: "2025 ΓÇö 2026",
+        company: "O'Reilly · Udacity · Florida University Southeast",
+        period: "2025 — 2026",
         description:
           "Completed verified ML, generative AI, and applied AI training, including a six-week YEEAP program.",
       },
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 ΓÇö Present",
+        period: "2022 — Present",
         description:
           "Applied machine learning, signal processing, and data coursework alongside a Computer Engineering curriculum.",
       },
@@ -1411,11 +1493,11 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       "I am a data analyst and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
       "I work with Python, Pandas, NumPy, Matplotlib, Seaborn, SQL/PostgreSQL, Excel, and dashboard tooling.",
       "My projects include an analytics dashboard with role-based access and exportable reports, marketplace and network-asset data models, and attendance data from a computer-vision pipeline.",
-      "I start with the question, clean the data in the open, and finish with a recommendation ΓÇö not just a chart.",
+      "I start with the question, clean the data in the open, and finish with a recommendation — not just a chart.",
     ],
     heroBadge: {
       title: "Data & Visualization",
-      subtitle: "Python ┬╖ SQL ┬╖ Dashboards",
+      subtitle: "Python · SQL · Dashboards",
     },
     whatIBuild: [
       {
@@ -1466,7 +1548,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Data Analytics & Visualization Projects",
         company: "Independent",
-        period: "2025 ΓÇö Present",
+        period: "2025 — Present",
         description:
           "Build dashboards, data models, and Python analysis pipelines for commerce, infrastructure, and attendance data.",
       },
@@ -1480,7 +1562,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 ΓÇö Present",
+        period: "2022 — Present",
         description:
           "Applied data analysis, signal processing, and Python tooling alongside a Computer Engineering curriculum.",
       },
@@ -1558,22 +1640,22 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     },
     role: "Video Editor & Motion Designer",
     roleShort: "Creative Studio",
-    bio: "I produce story-first short-form video: concept, edit, motion graphics, color, sound, and AI-assisted visuals. Craft serves retention and the message ΓÇö not decoration.",
+    bio: "I produce story-first short-form video: concept, edit, motion graphics, color, sound, and AI-assisted visuals. Craft serves retention and the message — not decoration.",
     about: [
       "I am a video editor, motion designer, and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
       "I run the full creative cycle: script and storyboard, edit, motion graphics, color grading, sound design, captions, and platform-native delivery.",
       "My work includes a full motion-production animation (Astropull) and a commercial social campaign for a rosemary oil brand, plus coursework in video for online learning and multimedia development.",
-      "I use Premiere Pro, After Effects, CapCut Pro, and Canva, with AI-assisted visuals used as a supporting layer ΓÇö never as a substitute for story.",
+      "I use Premiere Pro, After Effects, CapCut Pro, and Canva, with AI-assisted visuals used as a supporting layer — never as a substitute for story.",
     ],
     heroBadge: {
       title: "Creative Studio",
-      subtitle: "Premiere ┬╖ After Effects ┬╖ CapCut",
+      subtitle: "Premiere · After Effects · CapCut",
     },
     whatIBuild: [
       {
         title: "Short-Form Commercials",
         description:
-          "Hook-first social edits with clean pacing, captions, color, and sound ΓÇö built for the first three seconds and the full watch.",
+          "Hook-first social edits with clean pacing, captions, color, and sound — built for the first three seconds and the full watch.",
       },
       {
         title: "Motion & Animation",
@@ -1632,7 +1714,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Freelance Creative Studio",
         company: "Self-employed",
-        period: "2023 ΓÇö Present",
+        period: "2023 — Present",
         description:
           "Deliver short-form video, motion graphics, and brand creative for clients across product and service categories.",
       },
@@ -1672,6 +1754,173 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       label: "Production tools",
     }),
   },
+  "digital-ops": {
+    meta: {
+      slug: "digital-ops",
+      isMaster: false,
+      label: "Digital Ops",
+      title: "Digital Operations, AI Data & QA",
+      role: "Digital Operations, AI Data & QA Specialist",
+      tagline:
+        "Reliable execution for AI data, QA testing, transcription, and research operations.",
+      description:
+        "Operational delivery that keeps technical teams moving: QA testing on uTest, AI data review and data entry, transcription and translation, and research support under an R&D Entrepreneurship and Outsourcing Center PLC contract (R&D/EOC/InnC/6217/26), alongside Dala Studio and Gebeya ambassador roles.",
+      heroEyebrow: "Digital Operations, AI Data & QA",
+      heroKicker: "Digital Operations & QA Specialist",
+      typewriterRoles: [
+        "AI Data & QA Specialist",
+        "uTest QA Tester",
+        "Transcription & Translation Reviewer",
+        "Data Entry & Research Operations",
+        "Dala Studio & Gebeya Ambassador",
+      ],
+      skillLabels: {
+        primary: "Operations core",
+        ai: "AI data & QA",
+        data: "Office & productivity",
+        locked: "Delivery toolkit",
+      },
+      projectsBlurb:
+        "Operational engagements across QA testing, AI data operations, transcription, translation, data entry, and research support.",
+      credentialsTitle: "Digital Ops Credentials",
+      credentialsBlurb:
+        "Verified typing, Microsoft Office, collaboration, AI essentials, and data analytics training.",
+      showPillarFilters: false,
+      showDomains: false,
+      showSeoPages: false,
+      resumeUrl: "/digital-ops/resume",
+      availability: "Available for digital operations & QA work",
+    },
+    role: "Digital Operations, AI Data & QA Specialist",
+    roleShort: "Digital Ops",
+    bio: "I keep technical teams moving with dependable operational delivery: QA testing on uTest, AI data review and data entry, English–Amharic transcription and translation, and research support under an R&D Entrepreneurship and Outsourcing Center PLC contract (R&D/EOC/InnC/6217/26). I also serve as a Dala Studio and Gebeya ambassador.",
+    about: [
+      "I am a Digital Operations, AI Data & QA specialist and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
+      "I support the R&D Entrepreneurship and Outsourcing Center PLC under contract R&D/EOC/InnC/6217/26 across research support, data entry, and operational delivery.",
+      "I run QA testing through uTest, review AI data, and provide English–Amharic transcription and translation with clear, auditable records.",
+      "I hold a Ratatype Silver typing certificate at 47 WPM and 96.3% accuracy, and I serve as a Dala Studio and Gebeya ambassador.",
+    ],
+    heroBadge: {
+      title: "Digital Operations & QA",
+      subtitle: "uTest · AI Data · Transcription",
+    },
+    whatIBuild: [
+      {
+        title: "QA Testing & Bug Reporting",
+        description:
+          "Manual test case execution, exploratory checks, reproducible bug reports, and clear evidence for engineering teams.",
+      },
+      {
+        title: "AI Data & Data Entry Operations",
+        description:
+          "Data entry, labeling, cleaning, validation, and review workflows that keep model and analytics datasets dependable.",
+      },
+      {
+        title: "Transcription & Translation",
+        description:
+          "English–Amharic transcription and translation delivered with accurate formatting, terminology, and review notes.",
+      },
+    ],
+    courseFocus: [
+      {
+        title: "Applied QA",
+        description:
+          "Test case design, exploratory testing, defect documentation, and verification across web and mobile workflows.",
+      },
+      {
+        title: "AI Data & Research",
+        description:
+          "Data entry, validation, AI data review, and research support with structured records and clear ownership.",
+      },
+      {
+        title: "Communication & Office",
+        description:
+          "English–Amharic transcription and translation, documentation, presentations, email, and collaborative workspace hygiene.",
+      },
+    ],
+    skills: digitalOpsSkills,
+    tools: [
+      tool("uTest", "utest", conceptIcon),
+      tool("Ratatype", "ratatype", conceptIcon),
+      tool("Microsoft Excel", "microsoftexcel"),
+      tool("Microsoft Word", "microsoftword", conceptIcon),
+      tool("Microsoft PowerPoint", "microsoftpowerpoint", conceptIcon),
+      tool("Microsoft Outlook", "microsoftoutlook", conceptIcon),
+      tool("Microsoft Teams", "microsoftteams", conceptIcon),
+      tool("Google Workspace", "google", conceptIcon),
+      tool("Notion", "notion"),
+      tool("Trello", "trello"),
+    ],
+    experience: [
+      {
+        title: "Research & Operations Support",
+        company: "R&D Entrepreneurship and Outsourcing Center PLC",
+        period: "Contract R&D/EOC/InnC/6217/26",
+        description:
+          "Deliver research support, data entry, documentation, and operational coordination under contract R&D/EOC/InnC/6217/26.",
+      },
+      {
+        title: "QA Tester",
+        company: "uTest",
+        period: "Ongoing",
+        description:
+          "Execute manual test cases, investigate defects, and write reproducible bug reports for web and mobile products.",
+      },
+      {
+        title: "Transcription, Translation & Data Entry",
+        company: "Independent",
+        period: "Ongoing",
+        description:
+          "Provide English–Amharic transcription and translation, data entry, validation, and AI data review with careful quality checks.",
+      },
+      {
+        title: "Ambassador",
+        company: "Dala Studio · Gebeya",
+        period: "Ongoing",
+        description:
+          "Represent Dala Studio and Gebeya as an ambassador, connecting communities to opportunities, programs, and technology pathways.",
+      },
+    ],
+    education: educationFor(
+      "Computer Engineering stream combined with operational practice in QA testing, AI data, transcription and translation, research support, and data entry. Graduating 2027.",
+    ),
+    faq: [
+      {
+        question: "What digital operations work do you take on?",
+        answer:
+          "QA testing and bug reporting through uTest, AI data review and data entry, English–Amharic transcription and translation, and research support under an R&D Entrepreneurship and Outsourcing Center PLC contract (R&D/EOC/InnC/6217/26).",
+      },
+      {
+        question: "What is your typing speed and accuracy?",
+        answer:
+          "47 WPM at 96.3% accuracy on Ratatype, backed by the Ratatype Silver typing certificate.",
+      },
+      {
+        question: "Which languages do you transcribe and translate?",
+        answer:
+          "English and Amharic. I handle transcription and translation with careful formatting, terminology consistency, and review notes.",
+      },
+      {
+        question: "What ambassador roles do you hold?",
+        answer:
+          "I serve as a Dala Studio ambassador and a Gebeya ambassador, connecting communities to technology opportunities and programs.",
+      },
+      {
+        question: "Which tools do you use for operations work?",
+        answer:
+          "uTest, Ratatype, Microsoft Excel, Word, PowerPoint, Outlook, Teams, Google Workspace, Notion, and Trello.",
+      },
+      {
+        question: "How do we start?",
+        answer:
+          "Send the scope, sample data, and timeline through the contact form or email real1editor@gmail.com.",
+      },
+    ],
+    metrics: buildMetrics(0, getDomainCredentials("digital-ops").length, {
+      value: "47 WPM",
+      label: "96.3% typing accuracy",
+    }),
+  },
 };
 
 /* ------------------------------- Master data ------------------------------ */
@@ -1681,11 +1930,12 @@ export const masterMeta: PortfolioMeta = {
   isMaster: true,
   label: "Master Portfolio",
   title: "Full-Stack, AI Systems, Data & Creative Engineering",
-  role: "ECE Candidate (Computer Stream) · INSA Cyber Talent Graduate · Full-Stack & AI Systems",
-  tagline: "Six specialized domains. One engineering standard. 5th-year ECE (Class of 2027) · INSA Cyber Talent graduate.",
+  role: "ECE Candidate (Computer Stream) · INSA Cyber Talent Graduate · Full-Stack & AI Systems · Digital Ops",
+  tagline:
+    "Seven specialized domains. One engineering standard. 5th-year ECE (Class of 2027) · INSA Cyber Talent graduate.",
   description:
-    "The complete portfolio of Abdrezak Shemsedin: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, and creative video production.",
-  heroEyebrow: "Master Portfolio · Six Domains",
+    "The complete portfolio of Abdrezak Shemsedin: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, creative video production, and digital operations, AI data & QA.",
+  heroEyebrow: "Master Portfolio · Seven Domains",
   heroKicker: "Ethiopian Engineer",
   typewriterRoles: [
     "Full-Stack Developer",
@@ -1694,6 +1944,7 @@ export const masterMeta: PortfolioMeta = {
     "Machine Learning Engineer",
     "Data Analyst",
     "Creative Video Producer",
+    "Digital Operations & QA Specialist",
   ],
   skillLabels: {
     primary: "Core development stack",
@@ -1702,7 +1953,7 @@ export const masterMeta: PortfolioMeta = {
     locked: "Additional engineering & creative",
   },
   projectsBlurb:
-    "Eleven projects across six domains ΓÇö commerce, infrastructure, AI, vision, data, and creative production.",
+    "Eleven projects across seven domains — commerce, infrastructure, AI, vision, data, creative production, and digital operations.",
   credentialsTitle: "Credentials",
   credentialsBlurb:
     "Thirty-five verified records: O'Reilly Credly badges, Udacity nanodegrees, e-SHE coursework, Coursera, INSA, INFNOVA, and archive certificates.",
@@ -1720,7 +1971,7 @@ export const masterSiteData: PortfolioData = {
   shortName: "Abdrezak Shemsedin",
   initials: "AS",
   role: masterMeta.role,
-  roleShort: "ECE '27 · INSA Cyber Talent · Full-Stack & AI",
+  roleShort: "ECE '27 · INSA Cyber Talent · Full-Stack & AI · Digital Ops",
   bio: "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin), a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, network infrastructure, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem.",
   profilePhoto,
   about: masterAbout,
@@ -1729,11 +1980,11 @@ export const masterSiteData: PortfolioData = {
   resumeUrl: masterMeta.resumeUrl,
   socials,
   heroBadge: {
-    title: "Six domains · One engineer",
-    subtitle: "ECE '27 · INSA Cyber Talent · Full-Stack · AI · Data · Video",
+    title: "Seven domains · One engineer",
+    subtitle: "ECE '27 · INSA · Full-Stack · AI · Data · Video · Digital Ops",
   },
   metrics: [
-    { value: "06", label: "Specialized domains" },
+    { value: "07", label: "Specialized domains" },
     { value: String(siteProjects.length), label: "Projects & case studies" },
     { value: String(masterCredentials.length), label: "Verified credentials" },
     { value: "05", label: "Languages spoken" },
@@ -1795,6 +2046,7 @@ export const domainMetas: Record<DomainSlug, PortfolioMeta> = {
   "ml-dl": domainDefinitions["ml-dl"].meta,
   data: domainDefinitions.data.meta,
   video: domainDefinitions.video.meta,
+  "digital-ops": domainDefinitions["digital-ops"].meta,
 };
 
 export const domainOrder: DomainSlug[] = [
@@ -1804,6 +2056,7 @@ export const domainOrder: DomainSlug[] = [
   "ml-dl",
   "data",
   "video",
+  "digital-ops",
 ];
 
 export const domainList: PortfolioMeta[] = domainOrder.map(
@@ -1881,7 +2134,7 @@ export function getDomainMetadata(slug: DomainSlug): Metadata {
   const meta = domainMetas[slug];
   const data = getDomainData(slug);
   const url = `${siteUrl}/${slug}`;
-  const title = `${meta.title} ΓÇö Abdrezak Shemsedin`;
+  const title = `${meta.title} — Abdrezak Shemsedin`;
   const description = `${meta.description} ${data.role} based in ${location}.`;
   return {
     title: meta.title,

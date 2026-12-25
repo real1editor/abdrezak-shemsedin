@@ -11,15 +11,19 @@ export default function Domains({ domains }: { domains: DomainCard[] }) {
       <div className="mx-auto max-w-5xl px-6 py-24">
         <FadeIn>
           <SectionHeading
-            eyebrow="Six Domains"
+            eyebrow="Seven Domains"
             title="Specialized "
             highlight="Portfolios"
-            description="Each domain is a complete, standalone portfolio for clients who only need that practice. The master record above stays complete; these are the focused front doors."
+            description="Each domain is a complete, standalone portfolio for clients who only need that practice. The six core engineering spokes stay in place, with Digital Operations, AI Data & QA as the seventh domain. The master record above stays complete; these are the focused front doors."
           />
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 flex flex-wrap justify-center gap-5">
             {domains.map((domain, index) => (
-              <FadeIn key={domain.slug} delay={index * 0.06}>
+              <FadeIn
+                key={domain.slug}
+                delay={index * 0.06}
+                className="h-full w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.834rem)]"
+              >
                 <Link
                   href={`/${domain.slug}`}
                   className="card group flex h-full flex-col p-6"

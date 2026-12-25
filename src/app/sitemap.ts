@@ -1,4 +1,4 @@
-﻿import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 import { portfolioData } from "@/data/projects";
 import { domainOrder, siteUrl } from "@/data/site";
 
@@ -14,15 +14,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  // 7th pillar route (digital-ops) preserved as a first-class pillar route.
-  const pillarExtra: MetadataRoute.Sitemap = [
-    {
-      url: `${siteUrl}/digital-ops`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-  ];
+  const pillarRoutes: MetadataRoute.Sitemap = domainOrder.map((slug) => ({
+    url: `${siteUrl}/pillars/${slug}`,
+    lastModified: now,
+    changeFrequency: "monthly",
+    priority: 0.8,
+  }));
 
   const domainResumeRoutes: MetadataRoute.Sitemap = domainOrder.map((slug) => ({
     url: `${siteUrl}/${slug}/resume`,
@@ -58,7 +55,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     ...domainRoutes,
-    ...pillarExtra,
+    ...pillarRoutes,
     {
       url: `${siteUrl}/resume`,
       lastModified: now,

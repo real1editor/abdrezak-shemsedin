@@ -18,7 +18,7 @@ const dupCredly = credIds.filter((id, i) => credIds.indexOf(id) !== i);
 const badDates = credentials.filter(
   (c) => Number.isNaN(Date.parse(c.issuedAt)) || !/^\d{4}-\d{2}-\d{2}$/.test(c.issuedAt),
 );
-const validTags = ["ece", "fullstack", "ai", "ml-dl", "data", "video", "vault"];
+const validTags = ["ece", "fullstack", "ai", "ml-dl", "data", "video", "digital-ops", "vault"];
 const badTags = credentials.filter((c) => c.pillarTags.some((t) => !validTags.includes(t)));
 const incomplete = credentials.filter((c) => !c.issuer || !c.title || !c.issueDate);
 const badUrls = credentials.filter(

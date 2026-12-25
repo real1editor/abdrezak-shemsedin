@@ -20,6 +20,7 @@ export default function Header() {
 
   const links = [
     { href: "#about", label: "About" },
+    { href: "/experience/insa", label: "INSA" },
     ...(meta.showDomains ? [{ href: "#domains", label: "Domains" }] : []),
     { href: "#focus", label: "Course Focus" },
     { href: "#skills", label: "Skills" },
@@ -42,16 +43,19 @@ export default function Header() {
         >
           <IsoLogo />
         </a>
-        <nav aria-label="Primary navigation" className="hidden items-center gap-5 md:flex">
-          {links.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-sm text-zinc-400 transition-colors hover:text-emerald-300"
-            >
-              {item.label}
-            </a>
-          ))}
+        <nav aria-label="Primary navigation" className="hidden items-center gap-4 md:flex">
+          {links.map((item) => {
+            const className = "text-sm text-zinc-400 transition-colors hover:text-emerald-300";
+            return item.href.startsWith("/") ? (
+              <Link key={item.href} href={item.href} className={className}>
+                {item.label}
+              </Link>
+            ) : (
+              <a key={item.href} href={item.href} className={className}>
+                {item.label}
+              </a>
+            );
+          })}
           <Link
             href={data.resumeUrl}
             className="group inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-4 py-1.5 text-xs font-medium text-emerald-300 transition-all hover:bg-emerald-400/20 hover:shadow-[0_8px_20px_-8px_rgba(197,168,128,0.6)]"
@@ -84,17 +88,35 @@ export default function Header() {
             className="overflow-hidden border-t border-line md:hidden"
           >
             <div className="mx-auto max-w-5xl px-6 py-4">
-              {links.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center justify-between py-3 text-sm text-zinc-300 transition-colors hover:text-emerald-300"
-                >
-                  <span>{item.label}</span>
-                  <ChevronRight className="h-4 w-4 text-zinc-500" />
-                </a>
-              ))}
+              {links.map((item) => {
+                const content = (
+                  <>
+                    <span>{item.label}</span>
+                    <ChevronRight className="h-4 w-4 text-zinc-500" />
+                  </>
+                );
+                const className =
+                  "flex items-center justify-between py-3 text-sm text-zinc-300 transition-colors hover:text-emerald-300";
+                return item.href.startsWith("/") ? (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={className}
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className={className}
+                  >
+                    {content}
+                  </a>
+                );
+              })}
               <Link
                 href={data.resumeUrl}
                 onClick={() => setOpen(false)}

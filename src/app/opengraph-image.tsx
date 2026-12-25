@@ -73,7 +73,7 @@ export default function OgImage() {
               textTransform: "uppercase",
             }}
           >
-            Master Portfolio · Six Domains
+            Master Portfolio · Seven Domains
           </div>
           <div
             style={{
@@ -87,7 +87,7 @@ export default function OgImage() {
               maxWidth: 960,
             }}
           >
-            <span>Six specialized domains.</span>
+            <span>Seven specialized domains.</span>
             <span style={{ color: "#b4a294" }}>One engineering standard.</span>
           </div>
           <div

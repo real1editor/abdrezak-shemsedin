@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
   Award,
@@ -26,19 +26,60 @@ const FILTERS: { key: CredentialFilter; label: string }[] = [
   { key: "ml-dl", label: "ML / DL" },
   { key: "data", label: "Data" },
   { key: "video", label: "Video" },
+  { key: "digital-ops", label: "Digital Ops" },
   { key: "vault", label: "Archive" },
 ];
 
-function localImage(credential: Credential): string | null {
+const LOCAL_IMAGE_PATTERN = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+
+function localCertificatePath(credential: Credential): string | null {
   return credential.verificationUrl?.startsWith("/certs/")
     ? credential.verificationUrl
     : null;
+}
+
+function localImage(credential: Credential): string | null {
+  const path = localCertificatePath(credential);
+  return path && LOCAL_IMAGE_PATTERN.test(path) ? path : null;
+}
+
+function localDocument(credential: Credential): string | null {
+  const path = localCertificatePath(credential);
+  return path && !LOCAL_IMAGE_PATTERN.test(path) ? path : null;
 }
 
 function verifyLink(credential: Credential): string | null {
   return credential.verificationUrl && /^https?:\/\//.test(credential.verificationUrl)
     ? credential.verificationUrl
     : null;
+}
+
+function useMissingLocalAsset(path: string | null) {
+  const [missingPath, setMissingPath] = useState<string | null>(null);
+  const missing = Boolean(path) && missingPath === path;
+
+  useEffect(() => {
+    if (!path) return;
+
+    let cancelled = false;
+    fetch(path, { method: "HEAD" })
+      .then((response) => {
+        if (!cancelled && !response.ok) setMissingPath(path);
+      })
+      .catch(() => {
+        if (!cancelled) setMissingPath(path);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [path]);
+
+  const markMissing = () => {
+    if (path) setMissingPath(path);
+  };
+
+  return { missing, markMissing };
 }
 
 function CredentialCard({
@@ -49,11 +90,15 @@ function CredentialCard({
   onPreview: (credential: Credential) => void;
 }) {
   const image = localImage(credential);
+  const document = localDocument(credential);
+  const { missing, markMissing } = useMissingLocalAsset(image ?? document);
+  const previewImage = image && !missing ? image : null;
+  const documentUrl = document && !missing ? document : null;
   const verify = verifyLink(credential);
 
   return (
     <article className="card group flex h-full flex-col overflow-hidden">
-      {image ? (
+      {previewImage ? (
         <button
           type="button"
           onClick={() => onPreview(credential)}
@@ -61,13 +106,14 @@ function CredentialCard({
           aria-label={`Preview ${credential.title} certificate`}
         >
           <Image
-            src={image}
+            src={previewImage}
             alt={`${credential.title} certificate`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             unoptimized
             className="object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
+            onError={markMissing}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#12100e]/85 via-[#12100e]/20 to-transparent" />
           <span className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-[#12100e]/80 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300 backdrop-blur">
@@ -124,13 +170,23 @@ function CredentialCard({
               {credential.verificationLabel || "Verify credential"}
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
-          ) : image ? (
+          ) : documentUrl ? (
+            <a
+              href={documentUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300 transition-colors hover:text-emerald-200"
+            >
+              {credential.verificationLabel || "View program record"}
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          ) : previewImage ? (
             <button
               type="button"
               onClick={() => onPreview(credential)}
               className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300 transition-colors hover:text-emerald-200"
             >
-              View certificate
+              {credential.verificationLabel || "View certificate"}
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </button>
           ) : (

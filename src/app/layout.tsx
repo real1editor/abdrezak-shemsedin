@@ -1,4 +1,4 @@
-﻿import type { Metadata, Viewport } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { masterSiteData, siteUrl } from "@/data/site";
 import AmbientSpotlight from "@/components/ambient-spotlight";
@@ -37,11 +37,6 @@ const titleDefault = `${shortName} - Electrical & Computer Engineering Candidate
 const titleTemplate = `%s | ${shortName}`;
 const description =
   "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) - 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and INSA Cyber Talent 5th Round graduate (Nov 2026). Building full-stack, AI, data, and secure digital systems.";
-
-const gscVerification =
-  process.env.GOOGLE_SITE_VERIFICATION?.trim() ||
-  process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim() ||
-  undefined;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -117,9 +112,6 @@ export const metadata: Metadata = {
   },
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION?.trim() || undefined,
-    ...(process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim() && !process.env.GOOGLE_SITE_VERIFICATION?.trim()
-      ? { google: process.env.NEXT_PUBLIC_GSC_VERIFICATION.trim() }
-      : {}),
   },
 };
 

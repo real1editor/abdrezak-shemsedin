@@ -1,12 +1,19 @@
 /* ==========================================================================
-   ABDREZAK SHEMSEDIN ΓÇö MASTER PORTFOLIO DATA CORE
-   Single source of truth for the 6-pillar ecosystem, flagship systems, and
+   ABDREZAK SHEMSEDIN — MASTER PORTFOLIO DATA CORE
+   Single source of truth for the 7-pillar ecosystem, flagship systems, and
    the Credentials Vault. UI components must read from this file only.
    ========================================================================== */
 
 /* ---------------------------------- Types --------------------------------- */
 
-export type PillarId = "ece" | "fullstack" | "ai" | "ml-dl" | "data" | "video";
+export type PillarId =
+  | "ece"
+  | "fullstack"
+  | "ai"
+  | "ml-dl"
+  | "data"
+  | "video"
+  | "digital-ops";
 export type CredentialTag = PillarId | "vault";
 export type CredentialFilter = "all" | CredentialTag;
 export type SocialId =
@@ -116,6 +123,41 @@ export interface Credential {
   archived?: boolean;
 }
 
+export interface InsaExercise {
+  title: string;
+  format: string;
+  focus: string;
+  skills: string[];
+}
+
+export interface InsaExperience {
+  id: string;
+  program: string;
+  title: string;
+  issuer: string;
+  standing: string;
+  round: string;
+  date: string;
+  issuedAt: string;
+  stream: string;
+  summary: string;
+  cohort: {
+    applicants: string;
+    graduates: string;
+    context: string;
+  };
+  ceremonyNote: string;
+  exercises: InsaExercise[];
+  seminar: {
+    title: string;
+    summary: string;
+    takeaways: string[];
+  };
+  certificateUrl: string;
+  certificateLabel: string;
+  highlights: string[];
+}
+
 /* --------------------------------- Profile -------------------------------- */
 
 export const profile: Profile = {
@@ -124,13 +166,13 @@ export const profile: Profile = {
   initials: "ASH",
   headline:
     "Electrical & Computer Engineering Candidate (Computer Stream, Class of 2027) & INSA Cyber Talent Graduate",
-  shortHeadline: "ECE '27 ┬╖ Full-Stack ┬╖ AI Systems ┬╖ Data",
+  shortHeadline: "ECE '27 · Full-Stack · AI Systems · Data",
   philosophy:
     "Relentless execution, grounded humility, and engineering excellence (Itqan). Building scalable software, intelligent agents, and visual stories that solve real-world problems.",
   philosophyPrinciples: [
     "Relentless execution over performative productivity.",
     "Grounded humility: measure the result, not the narrative.",
-    "Itqan ΓÇö finish the work to the standard it deserves.",
+    "Itqan — finish the work to the standard it deserves.",
   ],
   bio: "Abdrezak Shemsedin Hakimo is a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem. See /education and /experience/insa for the full record.",
   location: "Wolaita Sodo / Butajira, Ethiopia",
@@ -188,7 +230,7 @@ export const profile: Profile = {
       id: "chess",
       title: "Tactical Chess",
       description:
-        "Pattern recognition, calculation, and calm decision-making under a ticking clock ΓÇö practiced on Lichess.",
+        "Pattern recognition, calculation, and calm decision-making under a ticking clock — practiced on Lichess.",
       metric: "Lichess",
       metricLabel: "Active board",
       href: "https://lichess.org",
@@ -229,6 +271,687 @@ export const profile: Profile = {
   ],
 };
 
+/* ------------------------------ INSA Experience --------------------------- */
+
+export const INSA_EXPERIENCE: InsaExperience = {
+  id: "insa-cyber-talent-2026",
+  program: "INSA Cyber Talent",
+  title: "INSA Cyber Talent — 5th-Round Graduate",
+  issuer: "INSA — Information Network Security Administration",
+  standing: "5th-Round Graduate",
+  round: "5th Round",
+  date: "Nov 2026",
+  issuedAt: "2026-11-01",
+  stream: "Development & Emerging Technologies",
+  summary:
+    "Completed the INSA Cyber Talent 5th Round in the Development & Emerging Technologies stream (Nov 2026), pairing hands-on security labs with a seminar on equitable access to technology guidance in Ethiopia.",
+  cohort: {
+    applicants: "14,646+",
+    graduates: "1,140",
+    context:
+      "Selected from 14,646+ applicants and completed as one of 1,140 graduates in the 5th Round cohort.",
+  },
+  ceremonyNote:
+    "Graduation ceremony attended by the Minister, recognizing the 5th Round cohort and the national cyber talent pipeline.",
+  exercises: [
+    {
+      title: "Secure Web Development Lab",
+      format: "Hands-on lab",
+      focus:
+        "Built and reviewed a web application against common security failures: authentication flows, input validation, access control, and dependency hygiene.",
+      skills: ["Secure Coding", "Web Security", "Input Validation"],
+    },
+    {
+      title: "Network Traffic & Packet Analysis",
+      format: "Hands-on lab",
+      focus:
+        "Captured and inspected network traffic, applied protocol filters, and identified anomalous patterns in packet-level evidence.",
+      skills: ["Wireshark", "TCP/IP", "Traffic Analysis"],
+    },
+    {
+      title: "Linux Systems & Hardening",
+      format: "Hands-on lab",
+      focus:
+        "Worked through Linux users, permissions, services, logs, and a practical hardening baseline for a shared system.",
+      skills: ["Linux", "Access Control", "System Hardening"],
+    },
+    {
+      title: "Cryptography & Secure Communications",
+      format: "Hands-on lab",
+      focus:
+        "Exercised hashing, symmetric and asymmetric encryption concepts, TLS/PKI trust chains, and safe key-handling practices.",
+      skills: ["Cryptography", "TLS / PKI", "Key Management"],
+    },
+    {
+      title: "Incident Triage & Emerging Tech Risk",
+      format: "Tabletop exercise",
+      focus:
+        "Triaged simulated incident evidence, documented findings, and assessed security and governance risks in emerging technology deployments.",
+      skills: ["Incident Response", "Log Analysis", "Risk Assessment"],
+    },
+  ],
+  seminar: {
+    title: "Unequal Access to Guidance in Ethiopia's Technology Sector",
+    summary:
+      "Presented a seminar on the guidance gap in Ethiopia's technology sector: students in underserved regions often lack mentors, career direction, and visible pathways into technical work. The talk connected that gap to practical interventions — community mentorship, accessible learning resources, and stronger links between universities, industry, and public institutions.",
+    takeaways: [
+      "Guidance is infrastructure: access to mentors and accurate career information shapes who enters technology.",
+      "Representation changes what students imagine possible, especially outside major urban centers.",
+      "Community-led mentorship and open digital resources can widen the pipeline without waiting for top-down reform.",
+    ],
+  },
+  certificateUrl: "/certs/insa-2026.pdf",
+  certificateLabel: "View INSA certificate",
+  highlights: [
+    "5th-Round Graduate — Nov 2026",
+    "Development & Emerging Technologies stream",
+    "14,646+ applicants → 1,140 graduates",
+    "Minister-attended graduation ceremony",
+    "Hands-on security labs and a public seminar",
+  ],
+};
+
+/* --------------------------- Education Evidence ---------------------------- */
+
+export type EducationStageId =
+  | "university"
+  | "preparatory"
+  | "high-school"
+  | "primary"
+  | "kg";
+
+export type EducationEvidenceKind =
+  | "document"
+  | "certificate"
+  | "transcript"
+  | "photo"
+  | "record";
+
+export interface EducationEvidenceSlot {
+  id: string;
+  label: string;
+  description: string;
+  /** Expected filename inside the stage's public/education folder. */
+  fileName: string;
+  /** Public path once the local scan is uploaded; omitted while pending. */
+  file?: string;
+  status: "pending" | "available";
+  kind: EducationEvidenceKind;
+}
+
+export interface EducationSemester {
+  id: string;
+  year: number;
+  semester: number;
+  label: string;
+  focus: string;
+  courses: string[];
+}
+
+export interface EducationGradeSlot {
+  id: string;
+  label: string;
+  focus: string;
+  evidence: EducationEvidenceSlot[];
+}
+
+export interface EducationHistoryStage {
+  id: EducationStageId;
+  order: number;
+  title: string;
+  subtitle: string;
+  period: string;
+  status: "current" | "completed";
+  summary: string;
+  highlights: string[];
+  folder: string;
+  universityLife?: string[];
+  internship?: {
+    title: string;
+    organization: string;
+    period: string;
+    description: string;
+  };
+  semesters?: EducationSemester[];
+  grades?: EducationGradeSlot[];
+  evidence: EducationEvidenceSlot[];
+}
+
+function pendingScan(
+  id: string,
+  label: string,
+  fileName: string,
+  description: string,
+  kind: EducationEvidenceKind = "document",
+): EducationEvidenceSlot {
+  return {
+    id,
+    label,
+    description,
+    fileName,
+    status: "pending",
+    kind,
+  };
+}
+
+export const EDUCATION_HISTORY: EducationHistoryStage[] = [
+  {
+    id: "university",
+    order: 1,
+    title: "Wolaita Sodo University",
+    subtitle: "BSc in Electrical & Computer Engineering (Computer Stream)",
+    period: "2022 — 2027 (5th Year)",
+    status: "current",
+    summary:
+      "Five-year Electrical & Computer Engineering program in the Computer Stream, structured across 11 semesters of mathematics, hardware, software, networking, AI, and professional practice. Graduating in 2027.",
+    highlights: [
+      "11-semester course structure",
+      "Computer stream specialization",
+      "University life: coding clubs and hackathons",
+      "Butajira Polytechnic College internship",
+      "Expected graduation: 2027",
+    ],
+    folder: "/education/university",
+    universityLife: [
+      "Active in coding clubs and hackathons.",
+      "Peer study groups, tutoring, and campus project showcases.",
+      "Balances engineering coursework with applied software and data projects.",
+    ],
+    internship: {
+      title: "ICT & Networking Intern",
+      organization: "Butajira Polytechnic College",
+      period: "2025 · Three-month internship",
+      description:
+        "Completed a solo three-month ICT and networking internship and delivered a network asset, switch, port, and cable infrastructure management system used for campus audits.",
+    },
+    semesters: [
+      {
+        id: "year-1-sem-1",
+        year: 1,
+        semester: 1,
+        label: "Year 1 · Semester 1",
+        focus: "Engineering foundations and first programming exposure.",
+        courses: [
+          "Mathematics for Engineers I",
+          "Physics I",
+          "Introduction to Computing",
+          "Technical Drawing",
+          "Communication Skills I",
+        ],
+      },
+      {
+        id: "year-1-sem-2",
+        year: 1,
+        semester: 2,
+        label: "Year 1 · Semester 2",
+        focus: "Applied mathematics, electricity, and object-oriented programming.",
+        courses: [
+          "Mathematics for Engineers II",
+          "Physics II",
+          "Applied Electricity",
+          "Object-Oriented Programming",
+          "Communication Skills II",
+        ],
+      },
+      {
+        id: "year-2-sem-3",
+        year: 2,
+        semester: 3,
+        label: "Year 2 · Semester 3",
+        focus: "Logic, discrete structures, circuits, and data structures.",
+        courses: [
+          "Discrete Mathematics",
+          "Digital Logic Design",
+          "Data Structures & Algorithms",
+          "Circuit Analysis",
+          "Engineering Mechanics",
+        ],
+      },
+      {
+        id: "year-2-sem-4",
+        year: 2,
+        semester: 4,
+        label: "Year 2 · Semester 4",
+        focus: "Computer architecture, microprocessors, signals, and databases.",
+        courses: [
+          "Computer Organization & Architecture",
+          "Microprocessors & Interfacing",
+          "Signals & Systems",
+          "Database Systems",
+          "Numerical Methods",
+        ],
+      },
+      {
+        id: "year-3-sem-5",
+        year: 3,
+        semester: 5,
+        label: "Year 3 · Semester 5",
+        focus: "Networking, operating systems, software engineering, and web.",
+        courses: [
+          "Computer Networks I",
+          "Operating Systems",
+          "Software Engineering",
+          "Probability & Statistics",
+          "Web Technologies",
+        ],
+      },
+      {
+        id: "year-3-sem-6",
+        year: 3,
+        semester: 6,
+        label: "Year 3 · Semester 6",
+        focus: "Advanced networks, AI foundations, embedded systems, and QA.",
+        courses: [
+          "Computer Networks II",
+          "Artificial Intelligence",
+          "Embedded Systems",
+          "System Administration",
+          "Software Testing & QA",
+        ],
+      },
+      {
+        id: "year-4-sem-7",
+        year: 4,
+        semester: 7,
+        label: "Year 4 · Semester 7",
+        focus: "Machine learning, vision, security, cloud, and research methods.",
+        courses: [
+          "Machine Learning",
+          "Computer Vision",
+          "Network Security",
+          "Cloud & DevOps Foundations",
+          "Research Methods",
+        ],
+      },
+      {
+        id: "year-4-sem-8",
+        year: 4,
+        semester: 8,
+        label: "Year 4 · Semester 8",
+        focus: "Deep learning, analytics, automation, and digital operations.",
+        courses: [
+          "Deep Learning",
+          "Data Analytics & Visualization",
+          "Network Automation",
+          "Digital Operations & AI Data",
+          "Project I",
+        ],
+      },
+      {
+        id: "year-5-sem-9",
+        year: 5,
+        semester: 9,
+        label: "Year 5 · Semester 9",
+        focus: "Advanced AI systems, governance, and capstone initiation.",
+        courses: [
+          "Advanced AI Systems",
+          "Applied Computer Vision",
+          "Cybersecurity & Governance",
+          "Engineering Entrepreneurship",
+          "Capstone Project I",
+        ],
+      },
+      {
+        id: "year-5-sem-10",
+        year: 5,
+        semester: 10,
+        label: "Year 5 · Semester 10",
+        focus: "Operations, professional practice, and capstone delivery.",
+        courses: [
+          "Digital Operations & QA",
+          "Technical Writing & Research",
+          "Cloud & Network Operations",
+          "Capstone Project II",
+          "Professional Ethics",
+        ],
+      },
+      {
+        id: "year-5-sem-11",
+        year: 5,
+        semester: 11,
+        label: "Year 5 · Semester 11",
+        focus: "Practical attachment, capstone defense, and industry readiness.",
+        courses: [
+          "Engineering Internship / Practical Attachment",
+          "Capstone Defense & Portfolio",
+          "Industry Readiness",
+          "Exit Exam Preparation",
+        ],
+      },
+    ],
+    evidence: [
+      pendingScan(
+        "university-transcript",
+        "Official university transcript",
+        "official-transcript.pdf",
+        "Cumulative transcript and semester grade reports from Wolaita Sodo University.",
+        "transcript",
+      ),
+      pendingScan(
+        "university-semester-reports",
+        "Semester grade reports (11 semesters)",
+        "semester-grade-reports.pdf",
+        "Semester-by-semester grade reports covering the 11-semester course structure.",
+        "record",
+      ),
+      pendingScan(
+        "university-enrollment",
+        "Enrollment / student ID confirmation",
+        "enrollment-verification.pdf",
+        "Proof of enrollment and student identification from Wolaita Sodo University.",
+      ),
+      pendingScan(
+        "university-internship",
+        "Butajira Polytechnic College internship record",
+        "butajira-internship-letter.pdf",
+        "Internship completion letter or evaluation for the three-month ICT & networking placement.",
+        "certificate",
+      ),
+      pendingScan(
+        "university-coursework",
+        "Selected coursework & project evidence",
+        "coursework-samples.pdf",
+        "Representative coursework, capstone materials, and project documentation.",
+      ),
+    ],
+  },
+  {
+    id: "preparatory",
+    order: 2,
+    title: "Preparatory School",
+    subtitle: "Grades 11–12 · Natural Science & Mathematics",
+    period: "Grades 11–12",
+    status: "completed",
+    summary:
+      "Ethiopian preparatory program focused on natural science and mathematics, leading to the Higher Education Entrance Certificate.",
+    highlights: [
+      "Grade 11 — natural science foundation",
+      "Grade 12 — university entrance preparation",
+      "Higher Education Entrance Certificate",
+    ],
+    folder: "/education/preparatory",
+    grades: [
+      {
+        id: "prep-grade-11",
+        label: "Grade 11",
+        focus: "Advanced mathematics, physics, chemistry, biology, and English.",
+        evidence: [
+          pendingScan(
+            "preparatory-grade-11",
+            "Grade 11 report card",
+            "grade-11-report.pdf",
+            "Annual Grade 11 results and subject marks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "prep-grade-12",
+        label: "Grade 12",
+        focus: "University entrance preparation and national examination.",
+        evidence: [
+          pendingScan(
+            "preparatory-grade-12",
+            "Grade 12 report card / national exam result",
+            "grade-12-result.pdf",
+            "Grade 12 results and university entrance examination record.",
+            "record",
+          ),
+        ],
+      },
+    ],
+    evidence: [
+      pendingScan(
+        "preparatory-entrance-certificate",
+        "Higher Education Entrance Certificate",
+        "higher-education-entrance-certificate.pdf",
+        "Ethiopian Higher Education Entrance Certificate with natural science and mathematics focus.",
+        "certificate",
+      ),
+    ],
+  },
+  {
+    id: "high-school",
+    order: 3,
+    title: "High School",
+    subtitle: "Grades 9–10 · General Secondary Foundation",
+    period: "Grades 9–10",
+    status: "completed",
+    summary:
+      "General secondary education covering core sciences, mathematics, languages, and foundational computing.",
+    highlights: [
+      "Grade 9 — secondary foundation",
+      "Grade 10 — subject specialization preparation",
+      "High school completion record",
+    ],
+    folder: "/education/high-school",
+    grades: [
+      {
+        id: "high-school-grade-9",
+        label: "Grade 9",
+        focus: "Core secondary subjects and study habits.",
+        evidence: [
+          pendingScan(
+            "high-school-grade-9",
+            "Grade 9 report card",
+            "grade-9-report.pdf",
+            "Annual Grade 9 results and subject marks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "high-school-grade-10",
+        label: "Grade 10",
+        focus: "Secondary completion preparation and national assessment.",
+        evidence: [
+          pendingScan(
+            "high-school-grade-10",
+            "Grade 10 report card / national result",
+            "grade-10-result.pdf",
+            "Grade 10 results and secondary completion assessment.",
+            "record",
+          ),
+        ],
+      },
+    ],
+    evidence: [
+      pendingScan(
+        "high-school-completion",
+        "High school completion record",
+        "high-school-completion.pdf",
+        "Completion record covering Grades 9–10.",
+        "certificate",
+      ),
+    ],
+  },
+  {
+    id: "primary",
+    order: 4,
+    title: "Primary School",
+    subtitle: "Grades 1–8 · Foundational Education",
+    period: "Grades 1–8",
+    status: "completed",
+    summary:
+      "Eight years of primary education covering foundational literacy, numeracy, natural sciences, and social studies, completed with distinction.",
+    highlights: [
+      "Grades 1–8 evidence slots",
+      "Primary school leaving certificate",
+      "Completed with distinction",
+    ],
+    folder: "/education/primary",
+    grades: [
+      {
+        id: "primary-grade-1",
+        label: "Grade 1",
+        focus: "Early literacy, numeracy, and classroom foundations.",
+        evidence: [
+          pendingScan(
+            "primary-grade-1",
+            "Grade 1 report card",
+            "grade-1-report.pdf",
+            "Grade 1 results and teacher remarks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "primary-grade-2",
+        label: "Grade 2",
+        focus: "Reading fluency, arithmetic, and environmental awareness.",
+        evidence: [
+          pendingScan(
+            "primary-grade-2",
+            "Grade 2 report card",
+            "grade-2-report.pdf",
+            "Grade 2 results and teacher remarks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "primary-grade-3",
+        label: "Grade 3",
+        focus: "Core literacy, mathematics, and science basics.",
+        evidence: [
+          pendingScan(
+            "primary-grade-3",
+            "Grade 3 report card",
+            "grade-3-report.pdf",
+            "Grade 3 results and teacher remarks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "primary-grade-4",
+        label: "Grade 4",
+        focus: "Upper-primary transition and national assessment.",
+        evidence: [
+          pendingScan(
+            "primary-grade-4",
+            "Grade 4 report card / assessment",
+            "grade-4-report.pdf",
+            "Grade 4 results and assessment record.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "primary-grade-5",
+        label: "Grade 5",
+        focus: "Broadened science, mathematics, and language study.",
+        evidence: [
+          pendingScan(
+            "primary-grade-5",
+            "Grade 5 report card",
+            "grade-5-report.pdf",
+            "Grade 5 results and teacher remarks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "primary-grade-6",
+        label: "Grade 6",
+        focus: "Upper-primary science, mathematics, and composition.",
+        evidence: [
+          pendingScan(
+            "primary-grade-6",
+            "Grade 6 report card",
+            "grade-6-report.pdf",
+            "Grade 6 results and teacher remarks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "primary-grade-7",
+        label: "Grade 7",
+        focus: "Pre-secondary preparation and integrated science.",
+        evidence: [
+          pendingScan(
+            "primary-grade-7",
+            "Grade 7 report card",
+            "grade-7-report.pdf",
+            "Grade 7 results and teacher remarks.",
+            "record",
+          ),
+        ],
+      },
+      {
+        id: "primary-grade-8",
+        label: "Grade 8",
+        focus: "Primary completion and national leaving examination.",
+        evidence: [
+          pendingScan(
+            "primary-grade-8",
+            "Grade 8 report card / leaving result",
+            "grade-8-result.pdf",
+            "Grade 8 results and primary school leaving examination record.",
+            "record",
+          ),
+        ],
+      },
+    ],
+    evidence: [
+      pendingScan(
+        "primary-leaving-certificate",
+        "Primary school leaving certificate (Grade 8)",
+        "grade-8-leaving-certificate.pdf",
+        "Official Grade 8 primary school leaving certificate.",
+        "certificate",
+      ),
+      pendingScan(
+        "primary-distinction-award",
+        "Primary distinction / award record",
+        "primary-award.pdf",
+        "Evidence of primary education completion with distinction.",
+        "certificate",
+      ),
+    ],
+  },
+  {
+    id: "kg",
+    order: 5,
+    title: "Kindergarten (KG)",
+    subtitle: "Early Childhood Education",
+    period: "Before Grade 1",
+    status: "completed",
+    summary:
+      "Early childhood education foundation: early literacy, numbers, social skills, and school readiness.",
+    highlights: [
+      "Kindergarten readiness foundation",
+      "Early literacy and numeracy",
+      "Local KG evidence slots",
+    ],
+    folder: "/education/kg",
+    evidence: [
+      pendingScan(
+        "kg-completion",
+        "KG completion / readiness record",
+        "kg-completion-record.pdf",
+        "Kindergarten completion record or school readiness note.",
+        "record",
+      ),
+      pendingScan(
+        "kg-report",
+        "KG report card",
+        "kg-report-card.pdf",
+        "Kindergarten report card or progress note where available.",
+        "record",
+      ),
+      pendingScan(
+        "kg-photo",
+        "KG memory photo",
+        "kg-photo.jpg",
+        "Optional early childhood school photo.",
+        "photo",
+      ),
+    ],
+  },
+];
+
 /* --------------------------------- Pillars -------------------------------- */
 
 export const pillarOrder = [
@@ -238,6 +961,7 @@ export const pillarOrder = [
   "ml-dl",
   "data",
   "video",
+  "digital-ops",
 ] as const satisfies readonly PillarId[];
 
 export const pillars: Pillar[] = [
@@ -271,7 +995,7 @@ export const pillars: Pillar[] = [
     shortTitle: "Full-Stack",
     tagline: "From database schema to shipped interface.",
     description:
-      "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo ΓÇö it is a system people can rely on.",
+      "Production web and mobile products built with strict types, clean data models, and deployment discipline. The goal is not a demo — it is a system people can rely on.",
     coreCompetencies: [
       "Next.js",
       "TypeScript",
@@ -376,7 +1100,36 @@ export const pillars: Pillar[] = [
       "Canva Pro",
     ],
   },
+  {
+    id: "digital-ops",
+    order: 7,
+    title: "Digital Operations, AI Data & QA",
+    shortTitle: "Digital Operations",
+    tagline:
+      "Reliable execution for AI data, QA testing, transcription, and research operations.",
+    description:
+      "Operational delivery that keeps technical teams moving: QA testing on uTest, AI data review and data entry, transcription and translation, and research support under an R&D Entrepreneurship and Outsourcing Center PLC contract (R&D/EOC/InnC/6217/26), alongside Dala Studio and Gebeya ambassador roles.",
+    coreCompetencies: [
+      "R&D Entrepreneurship and Outsourcing Center PLC — Contract R&D/EOC/InnC/6217/26",
+      "uTest QA Testing",
+      "Transcription & Translation",
+      "Data Entry & AI Data Operations",
+      "Ratatype Typing — 47 WPM, 96.3% accuracy",
+      "Dala Studio & Gebeya Ambassador Roles",
+    ],
+    subSkills: [
+      "Manual Test Case Execution & Bug Reporting",
+      "AI Data Labeling, Cleaning & QA",
+      "English–Amharic Transcription & Translation",
+      "Data Entry & Document Processing",
+      "Microsoft Office & Google Workspace",
+      "Dala Studio Ambassador",
+      "Gebeya Ambassador",
+    ],
+  },
 ];
+
+export const PILLARS = pillars;
 
 /* --------------------------------- Projects ------------------------------- */
 
@@ -391,11 +1144,11 @@ export const projects: Project[] = [
     summary:
       "A privacy-first Android app that tracks per-app foreground time, warns at 80% of a daily budget, and optionally blocks a tracked app once the budget is spent.",
     problem:
-      "Short-form video is designed to dissolve time, and screen-time reports arrive after the binge. The challenge was to give users a calm, opt-in stop signal before ΓÇ£one moreΓÇ¥ becomes an hour ΓÇö without an account, cloud profile, or punitive defaults.",
+      "Short-form video is designed to dissolve time, and screen-time reports arrive after the binge. The challenge was to give users a calm, opt-in stop signal before “one more” becomes an hour — without an account, cloud profile, or punitive defaults.",
     architecture: [
       "Kotlin and Jetpack Compose UI with an app picker that reads real launcher icons, a daily-budget dashboard, a permission onboarding flow, and an adaptive icon with Android 13+ themed support.",
       "Foreground service polls UsageStatsManager.queryEvents() once per second and accumulates active foreground seconds per tracked app, resetting at local midnight.",
-      "Room persists budgets, usage and notification de-duplication flags; Preferences DataStore holds settings. Dependencies are wired manually through AppContainer ΓÇö no DI framework.",
+      "Room persists budgets, usage and notification de-duplication flags; Preferences DataStore holds settings. Dependencies are wired manually through AppContainer — no DI framework.",
       "Optional Kick-Out Mode covers the target app with a full-screen BlockerActivity and a single Exit to Home action, guarded by a cooldown friction lock; BootReceiver restores monitoring after reboot.",
       "GitHub Actions compiles, tests, lints and packages the debug APK; tagged releases build, sign, verify and publish the APK with a SHA-256 checksum. A static Vercel landing page serves the product site and release links.",
     ],
@@ -403,7 +1156,7 @@ export const projects: Project[] = [
       "Pick an app, set a daily budget, and get a quiet 80% heads-up followed by a high-priority limit alert. Users who opt in can also let a full-screen blocker cover the app at the limit. Usage never leaves the device, and notification-only mode works without overlay permission.",
     impact: [
       "Delivers a stop signal before the budget ends instead of a post-binge report.",
-      "Keeps budgets, usage and lock state local ΓÇö no account, cloud profile, ads or tracking SDKs.",
+      "Keeps budgets, usage and lock state local — no account, cloud profile, ads or tracking SDKs.",
       "Ships a signed v1.1.0 APK with a verified SHA-256 checksum and an automated release workflow.",
       "Backed by 25 JVM unit tests across budget evaluation, cooldown policy, elapsed-time formatting and repository state, with a clean Android lint run.",
     ],
@@ -442,7 +1195,7 @@ export const projects: Project[] = [
       "Role-aware dashboards for producers and hall coordinators, with server-side validation and realtime inventory updates.",
     ],
     solution:
-      "A direct producer-to-hall marketplace that replaces the informal chain with a transparent digital procurement flow ΓÇö from woreda listing to hall order.",
+      "A direct producer-to-hall marketplace that replaces the informal chain with a transparent digital procurement flow — from woreda listing to hall order.",
     impact: [
       "Establishes a direct trade channel between woreda producers and neighborhood Iddir halls.",
       "Reduces intermediary markup and makes local food pricing more legible.",
@@ -460,7 +1213,7 @@ export const projects: Project[] = [
     title: "Butajira Polytechnic Net Management",
     category: "ICT Operations System",
     year: "2025",
-    role: "Solo Developer ΓÇö 3-Month ICT & Networking Internship",
+    role: "Solo Developer — 3-Month ICT & Networking Internship",
     status: "Live",
     summary:
       "Enterprise web app built during a solo 3-month ICT & Networking internship to track and audit campus switches, cables, and ports.",
@@ -512,7 +1265,7 @@ export const projects: Project[] = [
       "Attendance ledger with timestamped match events, confidence thresholds, and reviewable records.",
     ],
     solution:
-      "A real-time recognition pipeline that turns a camera stream into a clean attendance event ΓÇö with explicit confidence handling instead of silent guesses.",
+      "A real-time recognition pipeline that turns a camera stream into a clean attendance event — with explicit confidence handling instead of silent guesses.",
     impact: [
       "Removes manual roll-call friction from attendance capture.",
       "Creates auditable, timestamped records for every recognized entry.",
@@ -578,7 +1331,7 @@ export const projects: Project[] = [
     architecture: [
       "Script, storyboard, and shot planning before a single frame was animated.",
       "After Effects and Premiere Pro compositing, timing, sound design, and final grade.",
-      "AI-assisted visual generation used as a supporting asset layer ΓÇö never as a substitute for story.",
+      "AI-assisted visual generation used as a supporting asset layer — never as a substitute for story.",
     ],
     solution:
       "A complete short-form animation pipeline owned end-to-end: concept, visual system, motion, sound, and delivery.",
@@ -638,7 +1391,7 @@ export const projects: Project[] = [
   1. Copy any object below.
   2. Give it a unique kebab-case `id`.
   3. Set `pillarTags` to one or more of: ece | fullstack | ai | ml-dl | data |
-     video | vault.
+     video | digital-ops | vault.
   4. Set `featuredInPillar: true` to surface it on the matching spoke page,
      or false to keep it vault-only.
   5. Add the public `credentialId` and a direct `verificationUrl` when one
@@ -893,19 +1646,20 @@ export const credentials: Credential[] = [
 
   /* --------------------- Spoke-featured: programs / labs ------------------- */
   {
-    id: "insa-cyber-talent-summer-camp-2026",
-    title: "INSA Cyber Talent Summer Camp 2026",
-    issuer: "INSA ΓÇö Information Network Security Administration",
-    issueDate: "2026",
-    issuedAt: "2026-08-01",
+    id: "insa-2026",
+    title: "INSA Cyber Talent — 5th-Round Graduate (2026)",
+    issuer: "INSA — Information Network Security Administration",
+    issueDate: "Nov 2026",
+    issuedAt: "2026-11-01",
     pillarTags: ["fullstack", "ai"],
     featuredInPillar: true,
-    verificationLabel: "Program record",
-    skills: ["Cybersecurity", "AI", "Secure Systems"],
+    verificationUrl: "/certs/insa-2026.pdf",
+    verificationLabel: "View certificate",
+    skills: ["Cybersecurity", "Secure Development", "Emerging Technologies"],
   },
   {
     id: "udara-agentic-ai-workshop",
-    title: "Agentic AI Workshop ΓÇö 97% Score",
+    title: "Agentic AI Workshop — 97% Score",
     issuer: "The Udara Project",
     issueDate: "2026",
     issuedAt: "2026-06-01",
@@ -917,13 +1671,14 @@ export const credentials: Credential[] = [
   },
   {
     id: "florida-university-yeeap-ai",
-    title: "YEEAP ΓÇö 6-Week AI Training",
+    title: "YEEAP — 6-Week AI Training",
     issuer: "Florida University Southeast",
     issueDate: "2026",
     issuedAt: "2026-03-01",
     pillarTags: ["ai", "ml-dl"],
     featuredInPillar: true,
-    verificationLabel: "Program record",
+    verificationUrl: "/certs/yeeap-ai.pdf",
+    verificationLabel: "View program record",
     skills: ["AI", "Machine Learning", "Applied AI"],
   },
   {
@@ -934,7 +1689,8 @@ export const credentials: Credential[] = [
     issuedAt: "2025-09-01",
     pillarTags: ["data"],
     featuredInPillar: true,
-    verificationLabel: "Program record",
+    verificationUrl: "/certs/infnova-data.pdf",
+    verificationLabel: "View program record",
     skills: ["Python", "Data Analytics", "Visualization"],
   },
   {
@@ -952,23 +1708,25 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-ops103-multimedia-development",
-    title: "OPS103 ΓÇö Multimedia Development",
+    title: "OPS103 — Multimedia Development",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-10-01",
     pillarTags: ["video"],
     featuredInPillar: true,
+    credentialId: "e0f369deb1964ea1aae1f30ab2b26ff1",
     verificationLabel: "Program record",
     skills: ["Multimedia", "Digital Content", "Visual Production"],
   },
   {
     id: "eshe-ce106-keeping-yourself-safe-online",
-    title: "CE106 ΓÇö Keeping Yourself Safe Online",
+    title: "CE106 — Keeping Yourself Safe Online",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-08-01",
     pillarTags: ["ece"],
     featuredInPillar: true,
+    credentialId: "89b59f82f33e404ea59874236ccd1871",
     verificationLabel: "Program record",
     skills: ["Cybersecurity", "Digital Safety", "2FA"],
   },
@@ -980,8 +1738,8 @@ export const credentials: Credential[] = [
     issuer: "Ratatype",
     issueDate: "Aug 2024",
     issuedAt: "2024-08-01",
-    pillarTags: ["vault"],
-    featuredInPillar: false,
+    pillarTags: ["vault", "digital-ops"],
+    featuredInPillar: true,
     credentialId: "C7013407EN_NEW",
     verificationUrl: "https://ratatype.com/C7013407EN_NEW",
     verificationLabel: "Verify on Ratatype",
@@ -989,62 +1747,62 @@ export const credentials: Credential[] = [
   },
   {
     id: "eshe-dls106-ai-essentials",
-    title: "DLS106 ΓÇö AI Essentials",
+    title: "DLS106 — AI Essentials",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-09-01",
-    pillarTags: ["vault", "ai"],
-    featuredInPillar: false,
+    pillarTags: ["vault", "ai", "digital-ops"],
+    featuredInPillar: true,
     verificationLabel: "Program record",
     skills: ["AI Fundamentals", "Generative AI"],
   },
   {
     id: "eshe-dls104-writing-ms-word",
-    title: "DLS104 ΓÇö Writing Well Using MS Word",
+    title: "DLS104 — Writing Well Using MS Word",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-07-01",
-    pillarTags: ["vault"],
-    featuredInPillar: false,
+    pillarTags: ["vault", "digital-ops"],
+    featuredInPillar: true,
     verificationLabel: "Program record",
     skills: ["Technical Writing", "Microsoft Word"],
   },
   {
     id: "eshe-dls105-presenting-powerpoint",
-    title: "DLS105 ΓÇö Presenting Using PowerPoint",
+    title: "DLS105 — Presenting Using PowerPoint",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-07-01",
-    pillarTags: ["vault"],
-    featuredInPillar: false,
+    pillarTags: ["vault", "digital-ops"],
+    featuredInPillar: true,
     verificationLabel: "Program record",
     skills: ["Presentation Design", "Communication"],
   },
   {
     id: "eshe-dls101-outlook-essentials",
-    title: "DLS101 ΓÇö Outlook Essentials",
+    title: "DLS101 — Outlook Essentials",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-06-01",
-    pillarTags: ["vault"],
-    featuredInPillar: false,
+    pillarTags: ["vault", "digital-ops"],
+    featuredInPillar: true,
     verificationLabel: "Program record",
     skills: ["Email Management", "Microsoft Outlook"],
   },
   {
     id: "eshe-dls102-video-conferencing-teams",
-    title: "DLS102 ΓÇö Video Conferencing with Teams",
+    title: "DLS102 — Video Conferencing with Teams",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-06-01",
-    pillarTags: ["vault"],
-    featuredInPillar: false,
+    pillarTags: ["vault", "digital-ops"],
+    featuredInPillar: true,
     verificationLabel: "Program record",
     skills: ["Microsoft Teams", "Remote Collaboration"],
   },
   {
     id: "eshe-2fa101-two-factor-authentication",
-    title: "2FA101 ΓÇö Two-Factor Authentication",
+    title: "2FA101 — Two-Factor Authentication",
     issuer: "e-SHE",
     issueDate: "2024",
     issuedAt: "2024-05-01",
@@ -1061,7 +1819,7 @@ export const credentials: Credential[] = [
     issuer: "freeCodeCamp",
     issueDate: "2024",
     issuedAt: "2024-04-01",
-    pillarTags: ["vault", "data"],
+    pillarTags: ["vault", "data", "digital-ops"],
     featuredInPillar: false,
     verificationUrl: "/certs/data-analytics.png",
     verificationLabel: "View certificate",
@@ -1118,6 +1876,7 @@ export const credentialTagLabels: Record<CredentialTag, string> = {
   "ml-dl": "ML / DL",
   data: "Data",
   video: "Video",
+  "digital-ops": "Digital Ops",
   vault: "Vault",
 };
 
@@ -1129,6 +1888,7 @@ export const credentialFilters: { id: CredentialFilter; label: string }[] = [
   { id: "ml-dl", label: "ML-DL" },
   { id: "data", label: "DATA" },
   { id: "video", label: "VIDEO" },
+  { id: "digital-ops", label: "DIGITAL OPS" },
   { id: "vault", label: "VAULT" },
 ];
 
@@ -1158,11 +1918,21 @@ export function getPillarProjects(pillarId: PillarId): Project[] {
   return projects.filter((project) => project.pillars.includes(pillarId));
 }
 
+const PINNED_PILLAR_CREDENTIALS: Partial<Record<PillarId, string>> = {
+  fullstack: "insa-2026",
+  ai: "insa-2026",
+};
+
 export function getPillarCredentials(pillarId: PillarId): Credential[] {
-  return credentials.filter(
+  const matches = credentials.filter(
     (credential) =>
       credential.featuredInPillar &&
       credential.pillarTags.includes(pillarId),
+  );
+  const pinnedId = PINNED_PILLAR_CREDENTIALS[pillarId];
+  if (!pinnedId) return matches;
+  return [...matches].sort((a, b) =>
+    a.id === pinnedId ? -1 : b.id === pinnedId ? 1 : 0,
   );
 }
 
