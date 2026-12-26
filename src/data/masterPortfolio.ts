@@ -209,8 +209,8 @@ export const profile: Profile = {
     {
       id: "telegram",
       label: "Telegram Bot",
-      handle: "@real1editorbot",
-      href: "https://t.me/real1editorbot",
+      handle: "https://t.me/ashakimo",
+      href: "https://t.me/ashakimo",
     },
     {
       id: "linktree",

@@ -26,7 +26,7 @@ export const portfolioData: PortfolioData = {
     linkedin: "https://www.linkedin.com/in/abdrezak-shemsedin",
     upwork: "https://www.upwork.com/freelancers/abdrezak",
     email: "real1editor@gmail.com",
-    telegram: "https://t.me/real1editor",
+    telegram: "https://t.me/ashakimo",
     phone: "tel:+251947758994",
     facebook: "https://facebook.com/real1editor",
     instagram: "https://instagram.com/real1editor",

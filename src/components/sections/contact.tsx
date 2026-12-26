@@ -28,7 +28,7 @@ export default function Contact() {
     { icon: Phone, label: "Phone", value: "+251 947 758 994", href: data.socials.phone, copy: "+251947758994" },
     { icon: GithubIcon, label: "GitHub", value: "real1editor", href: data.socials.github, copy: data.socials.github },
     { icon: LinkedinIcon, label: "LinkedIn", value: "abdrezak-shemsedin", href: data.socials.linkedin, copy: data.socials.linkedin },
-    { icon: TelegramIcon, label: "Telegram", value: "@real1editor", href: data.socials.telegram, copy: "@real1editor" },
+    { icon: TelegramIcon, label: "Telegram", value: "https://t.me/ashakimo", href: data.socials.telegram, copy: "https://t.me/ashakimo" },
     { icon: UpworkIcon, label: "Upwork", value: "abdrezak", href: data.socials.upwork, copy: data.socials.upwork },
     { icon: FacebookIcon, label: "Facebook", value: "real1editor", href: data.socials.facebook, copy: data.socials.facebook },
     { icon: InstagramIcon, label: "Instagram", value: "@real1editor", href: data.socials.instagram, copy: "@real1editor" },

@@ -33,10 +33,10 @@ const geistMono = localFont({
 
 const personName = "Abdrezak Shemsedin Hakimo";
 const shortName = "Abdrezak Shemsedin";
-const titleDefault = `${shortName} - Electrical & Computer Engineering Candidate, INSA Cyber Talent Graduate`;
+const titleDefault = `${shortName} - ECE, AI & Full-Stack Developer`;
 const titleTemplate = `%s | ${shortName}`;
 const description =
-  "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) - 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and INSA Cyber Talent 5th Round graduate (Nov 2026). Building full-stack, AI, data, and secure digital systems.";
+  "Abdrezak Shemsedin Hakimo - Electrical & Computer Engineering student at Wolaita Sodo University, INSA Cyber Talent graduate, full-stack developer.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -136,7 +136,7 @@ export default function RootLayout({
         "@id": `${siteUrl}/#person`,
         name: "Abdrezak Shemsedin Hakimo",
         givenName: "Abdrezak",
-        alternateName: ["Abdrezak Shemsedin", "Abdurazak Shemsedin", "real1editor"],
+        alternateName: ["Abdrezak Shemsedin", "Abdrezak"],
         jobTitle:
           "Electrical & Computer Engineering Candidate (Computer Stream) & INSA Cyber Talent Graduate",
         url: "https://abdrezak-shemsedin.vercel.app",
@@ -156,6 +156,7 @@ export default function RootLayout({
           "https://www.linkedin.com/in/abdrezak-shemsedin",
           "https://www.credly.com/users/abdrezak-shemsedin",
           "https://real1editor.vercel.app",
+          "https://t.me/ashakimo",
         ],
       },
       {
@@ -165,6 +166,8 @@ export default function RootLayout({
         name: shortName,
         description,
         inLanguage: "en",
+        author: { "@id": `${siteUrl}/#person` },
+        creator: { "@id": `${siteUrl}/#person` },
         publisher: { "@id": `${siteUrl}/#person` },
         about: { "@id": `${siteUrl}/#person` },
       },
