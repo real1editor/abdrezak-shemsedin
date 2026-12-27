@@ -42,6 +42,9 @@ const { getAiHistory, getLeadCapture, getStoredLocale } = await import(
   "../src/lib/telegram/session.ts"
 );
 const i18n = await import("../src/lib/telegram/i18n.ts");
+const { businessSafeReplyMarkup } = await import(
+  "../src/lib/telegram/ui.ts"
+);
 
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const RESET = "\x1b[0m";
@@ -1310,6 +1313,77 @@ await test("business-mode project Mini App button uses direct startapp URL", asy
     delete process.env.GEMINI_API_KEY;
     delete process.env.GEMINI_MODEL;
   }
+});
+
+await test("business-mode keyboards keep Ask @ashakimoBot and Open Mini App URLs distinct", () => {
+  const safe = businessSafeReplyMarkup(
+    {
+      inline_keyboard: [
+        [
+          {
+            text: "📱 Open Mini App",
+            web_app: {
+              url: "https://abdrezak-shemsedin.vercel.app/?project=ashakimo-bot",
+            },
+          },
+        ],
+        [
+          {
+            text: "💬 Ask @ashakimoBot",
+            url: "https://t.me/ashakimoBot?start=from_business",
+          },
+        ],
+      ],
+    },
+    true,
+  );
+  const buttons = flatButtons(safe);
+  const openMiniApp = buttons.find(
+    (button) => button.text === "📱 Open Mini App",
+  );
+  const askBot = buttons.find((button) => button.text.includes("@ashakimoBot"));
+
+  assert.ok(openMiniApp, "Open Mini App button present");
+  assert.equal(
+    openMiniApp.url,
+    "https://t.me/ashakimoBot/abdrezak?startapp=ashakimo-bot",
+    "project Mini App button uses direct startapp URL",
+  );
+  assert.equal(openMiniApp.web_app, undefined, "web_app removed in business mode");
+
+  assert.ok(askBot, "Ask @ashakimoBot button present");
+  assert.equal(
+    askBot.url,
+    "https://t.me/ashakimoBot?start=from_business",
+    "Ask @ashakimoBot URL is not rewritten by businessSafeWebAppUrl",
+  );
+  assert.ok(
+    !askBot.url.includes("abdrezak-shemsedin.vercel.app"),
+    "Ask @ashakimoBot button never uses the website URL",
+  );
+  assert.notEqual(openMiniApp.url, askBot.url, "the two URLs stay distinct");
+
+  const defaultSafe = businessSafeReplyMarkup(
+    {
+      inline_keyboard: [
+        [
+          {
+            text: "📱 Open Mini App",
+            web_app: { url: "https://abdrezak-shemsedin.vercel.app" },
+          },
+        ],
+      ],
+    },
+    true,
+  );
+  const defaultButton = flatButtons(defaultSafe).find(
+    (button) => button.text === "📱 Open Mini App",
+  );
+  assert.equal(
+    defaultButton?.url,
+    "https://t.me/ashakimoBot/abdrezak",
+    "default Mini App button uses direct Mini App link",
+  );
 });
 
 await test("ignores business_message sent by Abdrezak himself", async () => {
