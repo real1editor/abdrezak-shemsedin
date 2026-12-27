@@ -5,6 +5,7 @@ import {
   type TelegramAllowedUpdate,
   type TelegramBotCommand,
 } from "@/lib/telegram/client";
+import { resolveAdminChatId } from "@/lib/telegram/config";
 import { portfolioKnowledge } from "@/lib/telegram/portfolio-knowledge";
 
 export const runtime = "nodejs";
@@ -239,7 +240,7 @@ export async function GET(): Promise<Response> {
     botToken: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
     webhookSecret: Boolean(process.env.TELEGRAM_WEBHOOK_SECRET?.trim()),
     setupSecret: Boolean(process.env.TELEGRAM_SETUP_SECRET?.trim()),
-    adminChatId: Boolean(process.env.TELEGRAM_ADMIN_CHAT_ID?.trim()),
+    adminChatId: Boolean(resolveAdminChatId()),
   };
   const syncReady =
     configured.botToken && configured.webhookSecret && configured.setupSecret;
