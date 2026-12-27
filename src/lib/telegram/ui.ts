@@ -160,22 +160,45 @@ export function businessSafeReplyMarkup(
   const rows = (replyMarkup as { inline_keyboard?: unknown }).inline_keyboard;
   if (!Array.isArray(rows)) return replyMarkup;
 
-  const nextRows = rows.map((row) => {
-    if (!Array.isArray(row)) return row;
-    return row.map((button) => {
-      if (!button || typeof button !== "object" || Array.isArray(button)) {
-        return button;
+  const nextRows = rows
+    .map((row) => {
+      if (!Array.isArray(row)) return row;
+      const nextRow: unknown[] = [];
+      for (const button of row) {
+        if (!button || typeof button !== "object" || Array.isArray(button)) {
+          nextRow.push(button);
+          continue;
+        }
+        const record = button as Record<string, unknown>;
+        const isWebApp =
+          Boolean(record.web_app) && typeof record.web_app === "object";
+
+        // Drop the inline "Ask @ashakimoBot" URL button from business replies;
+        // Telegram Business Mode should keep only Mini App / Hire actions.
+        const label = typeof record.text === "string" ? record.text : "";
+        if (
+          !isWebApp &&
+          typeof record.url === "string" &&
+          label.includes("@ashakimoBot")
+        ) {
+          continue;
+        }
+
+        if (!isWebApp) {
+          nextRow.push(record);
+          continue;
+        }
+
+        const webApp = record.web_app as { url?: unknown };
+        const rawUrl = typeof webApp.url === "string" ? webApp.url : undefined;
+        const url = businessSafeWebAppUrl(rawUrl);
+        const next: Record<string, unknown> = { ...record, url };
+        delete next.web_app;
+        nextRow.push(next);
       }
-      const record = button as Record<string, unknown>;
-      if (!record.web_app || typeof record.web_app !== "object") return record;
-      const webApp = record.web_app as { url?: unknown };
-      const rawUrl = typeof webApp.url === "string" ? webApp.url : undefined;
-      const url = businessSafeWebAppUrl(rawUrl);
-      const next: Record<string, unknown> = { ...record, url };
-      delete next.web_app;
-      return next;
-    });
-  });
+      return nextRow;
+    })
+    .filter((row) => !Array.isArray(row) || row.length > 0);
 
   return { ...replyMarkup, inline_keyboard: nextRows };
 }

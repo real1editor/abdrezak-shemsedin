@@ -1315,7 +1315,7 @@ await test("business-mode project Mini App button uses direct startapp URL", asy
   }
 });
 
-await test("business-mode keyboards keep Ask @ashakimoBot and Open Mini App URLs distinct", () => {
+await test("business-mode keyboards drop Ask @ashakimoBot while keeping Mini App and Hire", () => {
   const safe = businessSafeReplyMarkup(
     {
       inline_keyboard: [
@@ -1333,57 +1333,59 @@ await test("business-mode keyboards keep Ask @ashakimoBot and Open Mini App URLs
             url: "https://t.me/ashakimoBot?start=from_business",
           },
         ],
-      ],
-    },
-    true,
-  );
-  const buttons = flatButtons(safe);
-  const openMiniApp = buttons.find(
-    (button) => button.text === "📱 Open Mini App",
-  );
-  const askBot = buttons.find((button) => button.text.includes("@ashakimoBot"));
-
-  assert.ok(openMiniApp, "Open Mini App button present");
-  assert.equal(
-    openMiniApp.url,
-    "https://t.me/ashakimoBot/abdrezak?startapp=ashakimo-bot",
-    "project Mini App button uses direct startapp URL",
-  );
-  assert.equal(openMiniApp.web_app, undefined, "web_app removed in business mode");
-
-  assert.ok(askBot, "Ask @ashakimoBot button present");
-  assert.equal(
-    askBot.url,
-    "https://t.me/ashakimoBot?start=from_business",
-    "Ask @ashakimoBot URL is not rewritten by businessSafeWebAppUrl",
-  );
-  assert.ok(
-    !askBot.url.includes("abdrezak-shemsedin.vercel.app"),
-    "Ask @ashakimoBot button never uses the website URL",
-  );
-  assert.notEqual(openMiniApp.url, askBot.url, "the two URLs stay distinct");
-
-  const defaultSafe = businessSafeReplyMarkup(
-    {
-      inline_keyboard: [
         [
           {
             text: "📱 Open Mini App",
             web_app: { url: "https://abdrezak-shemsedin.vercel.app" },
+          },
+          {
+            text: "📩 Hire / Request Service",
+            callback_data: "nav:hire",
           },
         ],
       ],
     },
     true,
   );
-  const defaultButton = flatButtons(defaultSafe).find(
+  const buttons = flatButtons(safe);
+  const openMiniApps = buttons.filter(
     (button) => button.text === "📱 Open Mini App",
   );
+  const hire = buttons.find(
+    (button) => button.text === "📩 Hire / Request Service",
+  );
+
+  assert.ok(
+    !buttons.some(
+      (button) =>
+        button.text.includes("@ashakimoBot") &&
+        button.url === "https://t.me/ashakimoBot?start=from_business",
+    ),
+    "Ask @ashakimoBot inline URL button removed in business mode",
+  );
+  assert.ok(
+    !buttons.some((button) => button.url?.includes("?start=from_business")),
+    "no business-mode button uses the Ask @ashakimoBot start URL",
+  );
+
+  assert.equal(openMiniApps.length, 2, "Open Mini App buttons preserved");
   assert.equal(
-    defaultButton?.url,
+    openMiniApps[0]?.url,
+    "https://t.me/ashakimoBot/abdrezak?startapp=ashakimo-bot",
+    "project Mini App button uses direct startapp URL",
+  );
+  assert.equal(
+    openMiniApps[1]?.url,
     "https://t.me/ashakimoBot/abdrezak",
     "default Mini App button uses direct Mini App link",
   );
+  assert.ok(
+    openMiniApps.every((button) => button.web_app === undefined),
+    "business-mode Mini App buttons have no web_app",
+  );
+
+  assert.ok(hire, "Hire button preserved");
+  assert.equal(hire.callback_data, "nav:hire", "Hire callback untouched");
 });
 
 await test("ignores business_message sent by Abdrezak himself", async () => {
@@ -1820,11 +1822,12 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
       "Open Mini App deep link button",
     );
     assert.ok(
-      buttons.some(
+      !buttons.some(
         (button) =>
+          button.text?.includes("@ashakimoBot") ||
           button.url === "https://t.me/ashakimoBot?start=from_business",
       ),
-      "Ask @ashakimoBot button",
+      "Ask @ashakimoBot inline button removed",
     );
   }
 
