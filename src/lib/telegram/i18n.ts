@@ -254,7 +254,7 @@ const en: TelegramCopy = {
       "5th-year Electrical & Computer Engineering student (Computer Engineering specialization) at Wolaita Sodo University — graduating 2027.",
     insaTitle: "🛡 INSA Cyber Talent Summer Camp 2026",
     insaBody:
-      "Graduate — Development track. Note: this is NOT cybersecurity; Abdrezak does not work as a cybersecurity professional.",
+      "Graduate — Development and Emerging Technologies track.",
     certsTitle: "🏅 Top certifications ({total} total)",
   },
   contact: {
@@ -400,7 +400,7 @@ const am: TelegramCopy = {
       "የ5ኛ ዓመት የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ኢንጂነሪንግ ስፔሻላይዜሽን) ተማሪ በወላይታ ሶዶ ዩኒቨርሲቲ — በ2027 ይመረቃል።",
     insaTitle: "🛡 የINSA ሳይበር ታለንት የበጋ ካምፕ 2026",
     insaBody:
-      "ተመራቂ — የልማት (Development) ዱካ። ማስታወሻ፦ ይህ የሳይበር ደህንነት ሙያ አይደለም፤ አብድረዛቅ በሳይበር ደህንነት አይሰራም።",
+      "ተመራቂ — የልማት እና አዳዲስ ቴክኖሎጂዎች (Development and Emerging Technologies) ዱካ።",
     certsTitle: "🏅 ምርጥ ሰርተፊኬቶች (ጠቅላላ {total})",
   },
   contact: {
@@ -543,7 +543,7 @@ const ar: TelegramCopy = {
       "طالب في السنة الخامسة لهندسة الكهرباء والحاسوب (تخصص هندسة الحاسوب) في جامعة ولايتا سودو — يتخرج عام 2027.",
     insaTitle: "🛡 مخيم INSA للمواهب السيبرانية صيف 2026",
     insaBody:
-      "خرّيج — مسار التطوير (Development). ملاحظة: هذه ليست وظيفة أمن سيبراني؛ عبد الرزاق لا يعمل في مجال الأمن السيبراني.",
+      "خرّيج — مسار التطوير والتقنيات الناشئة (Development and Emerging Technologies).",
     certsTitle: "🏅 أبرز الشهادات (المجموع {total})",
   },
   contact: {
@@ -685,7 +685,7 @@ const zh: TelegramCopy = {
       "沃拉伊塔索多大学电气与计算机工程五年级学生（计算机工程方向）——2027 年毕业。",
     insaTitle: "🛡 INSA 网络人才夏令营 2026",
     insaBody:
-      "毕业生——开发（Development）方向。注意：这不是网络安全岗位，阿布德雷扎克并不从事网络安全工作。",
+      "毕业生——开发与新兴技术（Development and Emerging Technologies）方向。",
     certsTitle: "🏅 精选认证（共 {total} 项）",
   },
   contact: {

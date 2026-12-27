@@ -160,7 +160,7 @@ export interface PortfolioIdentity {
     program: "INSA Cyber Talent Summer Camp 2026";
     year: 2026;
     status: "Graduate";
-    track: "Development";
+    track: "Development and Emerging Technologies";
     isCybersecurityProfessional: false;
     clarification: string;
     record: {
@@ -553,10 +553,10 @@ function buildIdentity(): PortfolioIdentity {
       program: "INSA Cyber Talent Summer Camp 2026",
       year: 2026,
       status: "Graduate",
-      track: "Development",
+      track: "Development and Emerging Technologies",
       isCybersecurityProfessional: false,
       clarification:
-        "INSA Cyber Talent Summer Camp 2026 graduate (Development track). Abdrezak does NOT work in cybersecurity.",
+        "INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track).",
       record: {
         id: INSA_EXPERIENCE.id,
         program: INSA_EXPERIENCE.program,
@@ -592,13 +592,14 @@ function buildIdentity(): PortfolioIdentity {
       real1editorScope: "video editing/code repos only",
       education:
         "5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
-      insa: "INSA Cyber Talent Summer Camp 2026 graduate (Development track).",
-      cybersecurityClarification: "Abdrezak does NOT work in cybersecurity.",
+      insa: "INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track).",
+      cybersecurityClarification:
+        "Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside Abdrezak's scope and his work focuses on digital services & engineering.",
       rules: [
         "@ashakimo is the official handle for digital services & engineering; @ashakimoBot is the official Telegram bot.",
         "real1editor is strictly for video editing and code repositories only.",
         "Abdrezak is a 5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
-        "Abdrezak is an INSA Cyber Talent Summer Camp 2026 graduate (Development track); always clarify that he does NOT work in cybersecurity.",
+        "Abdrezak is an INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track) — a factual credential. Do not volunteer a cybersecurity disclaimer unless the visitor explicitly asks about security/audit services.",
       ],
     },
   };

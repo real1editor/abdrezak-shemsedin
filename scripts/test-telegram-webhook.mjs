@@ -778,8 +778,13 @@ await test("renders services, credentials, contact, and free-text fallback", asy
   const knowledge = getPortfolioKnowledge();
   assert.ok(credentials.payload.text.includes("Wolaita Sodo University"));
   assert.ok(credentials.payload.text.includes("2027"));
-  assert.ok(credentials.payload.text.includes("Development track"));
-  assert.ok(credentials.payload.text.includes("NOT cybersecurity"));
+  assert.ok(
+    credentials.payload.text.includes("Development and Emerging Technologies track"),
+  );
+  assert.ok(
+    !credentials.payload.text.includes("NOT cybersecurity"),
+    "no default cybersecurity disclaimer on credentials",
+  );
   assert.ok(
     credentials.payload.text.includes(
       String(knowledge.credentialSummary.total),
@@ -1245,8 +1250,17 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     assert.ok(systemPrompt.includes("Wolaita Sodo University"));
     assert.ok(systemPrompt.includes("2027"));
     assert.ok(systemPrompt.includes("INSA Cyber Talent Summer Camp 2026"));
-    assert.ok(systemPrompt.includes("Development track"));
-    assert.ok(systemPrompt.includes("does NOT work in cybersecurity"));
+    assert.ok(
+      systemPrompt.includes("Development and Emerging Technologies track"),
+    );
+    assert.ok(
+      !systemPrompt.includes("does NOT work in cybersecurity"),
+      "no default cybersecurity disclaimer in system prompt",
+    );
+    assert.ok(
+      systemPrompt.includes("explicitly asks about security"),
+      "conditional non-cybersecurity scope guidance present",
+    );
     assert.ok(systemPrompt.includes("BPC Net Management"));
     assert.ok(systemPrompt.includes("visitwerabe"));
     assert.ok(systemPrompt.includes("Sebegne AI"));
