@@ -23,6 +23,8 @@ delete process.env.GEMINI_API_KEY;
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_PROVIDER;
 delete process.env.AI_MODEL;
+delete process.env.GEMINI_MODEL;
+delete process.env.OPENAI_MODEL;
 delete process.env.AI_TRANSCRIBE_MODEL;
 delete process.env.GEMINI_BASE_URL;
 delete process.env.OPENAI_BASE_URL;
@@ -1180,7 +1182,7 @@ await test("returns 200 on runtime handler errors to avoid webhook retries", asy
 
 await test("streams grounded AI twin reply, keeps rolling memory, and /clear resets it", async () => {
   process.env.GEMINI_API_KEY = "test-gemini-key";
-  process.env.AI_MODEL = "gemini-2.5-flash";
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
   aiMock.chunks = [
     "Hello! Abdrezak is a 5th-year ECE student ",
     "at Wolaita Sodo University (graduating 2027).",
@@ -1332,7 +1334,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
   } finally {
     resetAiMock();
     delete process.env.GEMINI_API_KEY;
-    delete process.env.AI_MODEL;
+    delete process.env.GEMINI_MODEL;
   }
 });
 
