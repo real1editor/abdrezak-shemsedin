@@ -269,6 +269,7 @@ function toProjectItem(project: SiteProject): ProjectItem {
   );
   const source = project.links.find((link) => /source|github/i.test(link.label));
   return {
+    slug: project.slug,
     title: project.title,
     description: project.summary,
     category: project.category,

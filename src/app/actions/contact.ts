@@ -1,5 +1,7 @@
 "use server";
 
+import { resolveAdminChatId } from "@/lib/telegram/config";
+
 export interface ContactFormState {
   success: boolean;
   message?: string;
@@ -27,7 +29,7 @@ export async function sendContactMessage(
   }
 
   const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN;
-  const telegramChatId = process.env.TELEGRAM_CHAT_ID;
+  const telegramChatId = resolveAdminChatId();
 
   if (telegramBotToken && telegramChatId) {
     try {

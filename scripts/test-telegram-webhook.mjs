@@ -1,0 +1,1648 @@
+/**
+ * Integration test script for the Milestone 2 Telegram webhook + handlers.
+ *
+ * Runs the real route handler with a mocked Telegram Bot API `fetch` and
+ * verifies:
+ *   - webhook secret rejection (401)
+ *   - /start and language auto-detection
+ *   - /language switching for en / am / ar / zh (session persisted)
+ *   - 7-pillar callback navigation
+ *   - project detail pagination + Mini App deep links
+ *   - free-text fallback + forum topic thread propagation
+ *   - end-to-end lead capture forwarded to the admin chat ID
+ */
+
+import assert from "node:assert/strict";
+import { register } from "node:module";
+
+process.env.TELEGRAM_BOT_TOKEN = "123456:TEST_TOKEN";
+process.env.TELEGRAM_WEBHOOK_SECRET = "test-webhook-secret";
+process.env.TELEGRAM_ADMIN_CHAT_ID = "-1001234567890";
+process.env.TELEGRAM_CHAT_ID = "-1009999999999";
+delete process.env.GEMINI_API_KEY;
+delete process.env.OPENAI_API_KEY;
+delete process.env.AI_PROVIDER;
+delete process.env.AI_MODEL;
+delete process.env.AI_TRANSCRIBE_MODEL;
+delete process.env.GEMINI_BASE_URL;
+delete process.env.OPENAI_BASE_URL;
+
+register(new URL("./ts-test-loader.mjs", import.meta.url).href);
+
+const { POST } = await import("../src/app/api/telegram/route.ts");
+const { getPortfolioKnowledge } = await import(
+  "../src/lib/telegram/portfolio-knowledge.ts"
+);
+const { getAiHistory, getLeadCapture, getStoredLocale } = await import(
+  "../src/lib/telegram/session.ts"
+);
+const i18n = await import("../src/lib/telegram/i18n.ts");
+
+const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
+const RESET = "\x1b[0m";
+const GREEN = "\x1b[32m";
+const RED = "\x1b[31m";
+
+/* ---------------------------- Telegram API mock --------------------------- */
+
+const calls = [];
+const aiRequests = [];
+const fileDownloads = [];
+const telegramFiles = new Map();
+const filePayloads = new Map();
+let updateCounter = 1;
+
+/** Per-test AI mock configuration. */
+const aiMock = {
+  mode: "success", // "success" | "error"
+  chunks: ["Grounded reply from Abdrezak's AI twin."],
+  transcript: "What projects has Abdrezak built?",
+  errorStatus: 500,
+};
+
+function resetAiMock() {
+  aiMock.mode = "success";
+  aiMock.chunks = ["Grounded reply from Abdrezak's AI twin."];
+  aiMock.transcript = "What projects has Abdrezak built?";
+  aiMock.errorStatus = 500;
+}
+
+function sseResponse(lines) {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    start(controller) {
+      for (const line of lines) {
+        controller.enqueue(encoder.encode(line));
+      }
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: { "content-type": "text/event-stream" },
+  });
+}
+
+function mockAiResponse(provider) {
+  if (aiMock.mode === "error") {
+    return new Response(
+      JSON.stringify({ error: { message: "simulated provider failure" } }),
+      {
+        status: aiMock.errorStatus,
+        headers: { "content-type": "application/json" },
+      },
+    );
+  }
+
+  if (provider === "openai") {
+    const lines = aiMock.chunks.map((chunk) => {
+      const payload =
+        aiMock.streamKind === "plain"
+          ? `data: ${JSON.stringify({ choices: [{ message: { content: chunk } }] })}\n\n`
+          : `data: ${JSON.stringify({ choices: [{ delta: { content: chunk } }] })}\n\n`;
+      return payload;
+    });
+    lines.push("data: [DONE]\n\n");
+    return sseResponse(lines);
+  }
+
+  // Gemini streamGenerateContent SSE
+  const lines = aiMock.chunks.map(
+    (chunk) =>
+      `data: ${JSON.stringify({
+        candidates: [{ content: { parts: [{ text: chunk }] } }],
+      })}\n\n`,
+  );
+  lines.push("data: [DONE]\n\n");
+  return sseResponse(lines);
+}
+
+globalThis.fetch = async (url, init = {}) => {
+  const urlString = String(url);
+  const method = urlString.split("/").pop();
+
+  /* --------------------------- AI provider mocks -------------------------- */
+  if (urlString.startsWith("https://generativelanguage.googleapis.com/")) {
+    let body = null;
+    if (typeof init.body === "string") {
+      try {
+        body = JSON.parse(init.body);
+      } catch {
+        body = null;
+      }
+    }
+    aiRequests.push({ provider: "gemini", url: urlString, body });
+    return mockAiResponse("gemini");
+  }
+
+  if (
+    urlString.startsWith("https://api.openai.com/") ||
+    (process.env.OPENAI_BASE_URL &&
+      urlString.startsWith(process.env.OPENAI_BASE_URL))
+  ) {
+    if (urlString.includes("/audio/transcriptions")) {
+      aiRequests.push({
+        provider: "openai",
+        kind: "transcription",
+        url: urlString,
+      });
+      if (aiMock.mode === "error") {
+        return new Response(
+          JSON.stringify({ error: { message: "simulated transcription failure" } }),
+          { status: aiMock.errorStatus, headers: { "content-type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({ text: aiMock.transcript }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    let body = null;
+    if (typeof init.body === "string") {
+      try {
+        body = JSON.parse(init.body);
+      } catch {
+        body = null;
+      }
+    }
+    aiRequests.push({ provider: "openai", url: urlString, body });
+    return mockAiResponse("openai");
+  }
+
+  /* ------------------------- Telegram file download ----------------------- */
+  if (urlString.startsWith("https://api.telegram.org/file/bot")) {
+    const pathStart = urlString.indexOf("/file/bot");
+    const afterBot = urlString.slice(pathStart + "/file/bot".length);
+    const slashIndex = afterBot.indexOf("/");
+    const filePath = slashIndex >= 0 ? afterBot.slice(slashIndex + 1) : "";
+    fileDownloads.push({ path: filePath });
+    const bytes = filePayloads.get(filePath) ?? new Uint8Array([1, 2, 3, 4]);
+    return new Response(bytes, {
+      status: 200,
+      headers: { "content-type": "application/octet-stream" },
+    });
+  }
+
+  /* --------------------------- Telegram Bot API --------------------------- */
+  const payload =
+    init.body && typeof init.body === "string"
+      ? JSON.parse(init.body)
+      : {};
+  calls.push({ method, payload });
+
+  let result = true;
+  if (method === "sendMessage" || method === "editMessageText") {
+    const chatIdRaw = payload.chat_id;
+    const chatId =
+      typeof chatIdRaw === "number"
+        ? chatIdRaw
+        : Number.parseInt(String(chatIdRaw), 10) || 1;
+    result = {
+      message_id:
+        method === "editMessageText" ? payload.message_id : 6000 + calls.length,
+      date: Math.floor(Date.now() / 1000),
+      chat: { id: chatId, type: "private" },
+      text: payload.text,
+    };
+  } else if (method === "getFile") {
+    const filePath =
+      telegramFiles.get(payload.file_id) ?? `files/${payload.file_id}.bin`;
+    result = {
+      file_id: payload.file_id,
+      file_unique_id: `${payload.file_id}-unique`,
+      file_path: filePath,
+    };
+  }
+  return new Response(JSON.stringify({ ok: true, result }), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+};
+
+function resetCalls() {
+  calls.length = 0;
+  aiRequests.length = 0;
+  fileDownloads.length = 0;
+}
+
+function nextUpdateId() {
+  return updateCounter++;
+}
+
+function makeFrom({
+  userId,
+  firstName = "Test User",
+  lastName,
+  username,
+  languageCode = "en",
+}) {
+  return {
+    id: userId,
+    is_bot: false,
+    first_name: firstName,
+    ...(lastName ? { last_name: lastName } : {}),
+    ...(username ? { username } : {}),
+    ...(languageCode ? { language_code: languageCode } : {}),
+  };
+}
+
+function messageUpdate({
+  userId,
+  text,
+  firstName = "Test User",
+  lastName,
+  username,
+  languageCode = "en",
+  messageId = 100,
+  chatId = userId,
+  threadId,
+}) {
+  const message = {
+    message_id: messageId,
+    date: Math.floor(Date.now() / 1000),
+    chat: { id: chatId, type: "private", first_name: firstName },
+    from: makeFrom({ userId, firstName, lastName, username, languageCode }),
+    text,
+  };
+  if (threadId !== undefined) message.message_thread_id = threadId;
+  return { update_id: nextUpdateId(), message };
+}
+
+function mediaMessageBase({
+  userId,
+  firstName = "Test User",
+  lastName,
+  username,
+  languageCode = "en",
+  messageId = 150,
+  chatId = userId,
+}) {
+  return {
+    message_id: messageId,
+    date: Math.floor(Date.now() / 1000),
+    chat: { id: chatId, type: "private", first_name: firstName },
+    from: makeFrom({ userId, firstName, lastName, username, languageCode }),
+  };
+}
+
+function voiceUpdate({
+  userId,
+  fileId = "voice-file-1",
+  duration = 5,
+  mimeType = "audio/ogg",
+  fileSize = 2048,
+  caption,
+  messageId = 150,
+  languageCode = "en",
+  firstName = "Test User",
+}) {
+  const message = mediaMessageBase({
+    userId,
+    messageId,
+    languageCode,
+    firstName,
+  });
+  message.voice = {
+    file_id: fileId,
+    file_unique_id: `${fileId}-unique`,
+    duration,
+    mime_type: mimeType,
+    file_size: fileSize,
+  };
+  if (caption !== undefined) message.caption = caption;
+  return { update_id: nextUpdateId(), message };
+}
+
+function photoUpdate({
+  userId,
+  caption,
+  photos = [
+    { file_id: "photo-small", file_unique_id: "ps", width: 90, height: 90 },
+    {
+      file_id: "photo-large",
+      file_unique_id: "pl",
+      width: 1280,
+      height: 720,
+      file_size: 4096,
+    },
+  ],
+  messageId = 160,
+  languageCode = "en",
+  firstName = "Test User",
+}) {
+  const message = mediaMessageBase({
+    userId,
+    messageId,
+    languageCode,
+    firstName,
+  });
+  message.photo = photos;
+  if (caption !== undefined) message.caption = caption;
+  return { update_id: nextUpdateId(), message };
+}
+
+function inlineUpdate({
+  userId,
+  query = "",
+  languageCode = "en",
+  firstName = "Inline User",
+  username = "inlineuser",
+}) {
+  return {
+    update_id: nextUpdateId(),
+    inline_query: {
+      id: `iq-${nextUpdateId()}`,
+      from: makeFrom({ userId, firstName, username, languageCode }),
+      query,
+      offset: "",
+    },
+  };
+}
+
+function callbackUpdate({
+  userId,
+  data,
+  firstName = "Test User",
+  lastName,
+  username,
+  languageCode = "en",
+  messageId = 200,
+  chatId = userId,
+  threadId,
+}) {
+  const message = {
+    message_id: messageId,
+    date: Math.floor(Date.now() / 1000),
+    chat: { id: chatId, type: "private", first_name: firstName },
+    from: makeFrom({ userId, firstName, lastName, username, languageCode }),
+    text: "previous bot message",
+  };
+  if (threadId !== undefined) message.message_thread_id = threadId;
+  return {
+    update_id: nextUpdateId(),
+    callback_query: {
+      id: `cbq-${nextUpdateId()}`,
+      from: makeFrom({ userId, firstName, lastName, username, languageCode }),
+      message,
+      chat_instance: "test-chat-instance",
+      data,
+    },
+  };
+}
+
+async function postUpdate(update, options = {}) {
+  const headers = { "content-type": "application/json" };
+  const secret = "secret" in options ? options.secret : WEBHOOK_SECRET;
+  if (secret !== undefined && secret !== null) {
+    headers["x-telegram-bot-api-secret-token"] = secret;
+  }
+  return POST(
+    new Request("https://abdrezak-shemsedin.vercel.app/api/telegram", {
+      method: "POST",
+      headers,
+      body: JSON.stringify(update),
+    }),
+  );
+}
+
+function flatButtons(replyMarkup) {
+  return (replyMarkup?.inline_keyboard ?? []).flat();
+}
+
+function findCall(method) {
+  return calls.find((call) => call.method === method);
+}
+
+function findSendTo(chatId) {
+  return calls.find(
+    (call) =>
+      call.method === "sendMessage" &&
+      String(call.payload.chat_id) === String(chatId),
+  );
+}
+
+/* -------------------------------- Runner ---------------------------------- */
+
+const failures = [];
+let passed = 0;
+
+async function test(name, fn) {
+  resetCalls();
+  try {
+    await fn();
+    passed += 1;
+    console.log(`${GREEN}✓${RESET} ${name}`);
+  } catch (error) {
+    failures.push({ name, error });
+    console.log(`${RED}✗${RESET} ${name}`);
+    console.error(error);
+  }
+}
+
+/* --------------------------------- Tests ---------------------------------- */
+
+await test("rejects missing or invalid secret token with 401", async () => {
+  const update = messageUpdate({ userId: 9001, text: "/start" });
+
+  const missing = await postUpdate(update, { secret: undefined });
+  assert.equal(missing.status, 401);
+  const wrong = await postUpdate(update, { secret: "wrong-secret" });
+  assert.equal(wrong.status, 401);
+  assert.equal(calls.length, 0, "no Telegram calls for unauthorized requests");
+});
+
+await test("greets in all 4 languages on /start with auto-detection", async () => {
+  const cases = [
+    { code: "en-US", userId: 9101, marker: "Abdrezak Shemsedin" },
+    { code: "am-ET", userId: 9102, marker: "አብድረዛቅ" },
+    { code: "ar-SA", userId: 9103, marker: "عبد الرزاق" },
+    { code: "zh-hans", userId: 9104, marker: "阿布德雷扎克" },
+  ];
+  for (const item of cases) {
+    resetCalls();
+    const response = await postUpdate(
+      messageUpdate({
+        userId: item.userId,
+        text: "/start",
+        languageCode: item.code,
+        firstName: "Tester",
+      }),
+    );
+    assert.equal(response.status, 200);
+    const send = findCall("sendMessage");
+    assert.ok(send, `sendMessage for ${item.code}`);
+    assert.ok(
+      send.payload.text.includes(item.marker),
+      `localized greeting for ${item.code}`,
+    );
+    const buttons = flatButtons(send.payload.reply_markup);
+    assert.ok(
+      buttons.some((button) => button.callback_data === "nav:pillars"),
+      "Explore 7 Pillars button",
+    );
+    assert.ok(
+      buttons.some((button) => button.callback_data === "nav:projects"),
+      "Featured Projects button",
+    );
+    assert.ok(
+      buttons.some((button) => button.callback_data === "nav:credentials"),
+      "Credentials button",
+    );
+    assert.ok(
+      buttons.some((button) => button.callback_data === "nav:services"),
+      "Services button",
+    );
+    assert.ok(
+      buttons.some((button) => button.callback_data === "nav:hire"),
+      "Hire button",
+    );
+    assert.ok(
+      buttons.some((button) => button.callback_data === "nav:language"),
+      "Language button",
+    );
+    const openMiniApp = buttons.find((button) => button.web_app?.url);
+    assert.equal(
+      openMiniApp?.web_app?.url,
+      "https://abdrezak-shemsedin.vercel.app",
+      "Mini App web_app button URL",
+    );
+  }
+});
+
+await test("switches language via /language buttons and persists session", async () => {
+  const userId = 9200;
+  resetCalls();
+  await postUpdate(
+    messageUpdate({
+      userId,
+      text: "/language",
+      languageCode: "en",
+      firstName: "Lang",
+    }),
+  );
+  const prompt = findCall("sendMessage");
+  assert.ok(prompt, "language picker sent");
+  const labels = flatButtons(prompt.payload.reply_markup).map((b) => b.text);
+  for (const label of ["English 🇬🇧", "አማርኛ 🇪🇹", "العربية 🇸🇦", "中文 🇨🇳"]) {
+    assert.ok(labels.includes(label), `language button ${label}`);
+  }
+
+  const markers = [
+    ["am", "ተቀይሯል"],
+    ["ar", "تم تغيير اللغة"],
+    ["zh", "语言已切换"],
+    ["en", "Language updated"],
+  ];
+  for (const [code, marker] of markers) {
+    resetCalls();
+    const response = await postUpdate(
+      callbackUpdate({
+        userId,
+        data: `lang:${code}`,
+        languageCode: "en",
+        messageId: 77,
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(calls[0]?.method, "answerCallbackQuery");
+    const edit = findCall("editMessageText");
+    assert.ok(edit, `language switch edits message (${code})`);
+    assert.ok(
+      edit.payload.text.includes(marker),
+      `localized confirmation for ${code}`,
+    );
+    assert.equal(getStoredLocale(userId), code, `session locale = ${code}`);
+
+    resetCalls();
+    await postUpdate(
+      messageUpdate({
+        userId,
+        text: "hello there",
+        languageCode: "en",
+        firstName: "Lang",
+      }),
+    );
+    const reply = findCall("sendMessage");
+    assert.ok(reply, `free-text reply after ${code}`);
+    assert.equal(
+      reply.payload.text,
+      i18n.t(code).freeText,
+      `stored locale ${code} overrides Telegram language_code`,
+    );
+  }
+});
+
+await test("renders 7 pillars dynamically and drills into every pillar", async () => {
+  const userId = 9300;
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/portfolio", languageCode: "en" }),
+  );
+  const listMessage = findCall("sendMessage");
+  assert.ok(listMessage, "pillars list sent");
+  assert.ok(listMessage.payload.text.includes("7 Pillars"));
+  const pillarButtons = flatButtons(
+    listMessage.payload.reply_markup,
+  ).filter((button) => button.callback_data?.startsWith("pillar:"));
+  assert.equal(pillarButtons.length, 7, "all 7 pillar buttons rendered");
+
+  const knowledge = getPortfolioKnowledge();
+  assert.equal(knowledge.pillars.length, 7);
+
+  for (const pillar of knowledge.pillars) {
+    assert.ok(
+      pillarButtons.some(
+        (button) => button.callback_data === `pillar:${pillar.id}`,
+      ),
+      `pillar button ${pillar.id}`,
+    );
+    resetCalls();
+    const response = await postUpdate(
+      callbackUpdate({
+        userId,
+        data: `pillar:${pillar.id}`,
+        messageId: 55,
+        languageCode: "en",
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(calls[0]?.method, "answerCallbackQuery");
+    const edit = findCall("editMessageText");
+    assert.ok(edit, `pillar detail edited for ${pillar.id}`);
+    assert.ok(
+      edit.payload.text.includes(pillar.title),
+      `pillar title shown for ${pillar.id}`,
+    );
+    assert.ok(
+      edit.payload.text.includes(pillar.focus),
+      `pillar focus shown for ${pillar.id}`,
+    );
+    const detailButtons = flatButtons(edit.payload.reply_markup);
+    assert.ok(
+      detailButtons.some((button) => button.callback_data === "nav:pillars"),
+      `back to pillars on ${pillar.id}`,
+    );
+    if (pillar.projectSlugs.length > 0) {
+      assert.ok(
+        detailButtons.some(
+          (button) =>
+            button.callback_data === `prj:s:${pillar.projectSlugs[0]}`,
+        ),
+        `project button on ${pillar.id}`,
+      );
+    }
+  }
+
+  resetCalls();
+  await postUpdate(
+    callbackUpdate({
+      userId,
+      data: "pillar:ece",
+      messageId: 56,
+      languageCode: "en",
+    }),
+  );
+  const eceEdit = findCall("editMessageText");
+  assert.ok(
+    eceEdit.payload.text.includes("Computer Networking & Systems Engineering"),
+    "ECE detail lists Computer Networking & Systems Engineering",
+  );
+  assert.ok(
+    eceEdit.payload.text.includes("BPC Net Management"),
+    "ECE detail lists BPC Net Management",
+  );
+});
+
+await test("paginates project detail cards with exact Mini App deep links", async () => {
+  const userId = 9400;
+  const knowledge = getPortfolioKnowledge();
+  const total = knowledge.projects.length;
+  assert.ok(total >= 3, "expected several compiled projects");
+
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/projects", languageCode: "en" }),
+  );
+  let card = findCall("sendMessage");
+  assert.ok(card, "first project card sent");
+  assert.ok(card.payload.text.includes(knowledge.projects[0].title));
+  let buttons = flatButtons(card.payload.reply_markup);
+  let deepLink = buttons.find((button) => button.web_app?.url);
+  assert.equal(
+    deepLink?.web_app?.url,
+    `https://abdrezak-shemsedin.vercel.app?project=${knowledge.projects[0].slug}`,
+    "exact deep link for first project",
+  );
+  assert.ok(
+    buttons.some((button) => button.callback_data === "prj:page:1"),
+    "next button on first page",
+  );
+  assert.ok(
+    !buttons.some((button) => button.callback_data === "prj:page:-1"),
+    "no previous button on first page",
+  );
+
+  for (let index = 1; index < total; index += 1) {
+    resetCalls();
+    const response = await postUpdate(
+      callbackUpdate({
+        userId,
+        data: `prj:page:${index}`,
+        messageId: 300,
+        languageCode: "en",
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(calls[0]?.method, "answerCallbackQuery");
+    card = findCall("editMessageText");
+    assert.ok(card, `project page ${index} edited`);
+    const project = knowledge.projects[index];
+    assert.ok(
+      card.payload.text.includes(`(${index + 1}/${total})`),
+      `page counter for ${index}`,
+    );
+    assert.ok(card.payload.text.includes(project.title), `title ${index}`);
+    assert.ok(
+      card.payload.text.includes(
+        project.stack.length > 0 ? project.stack[0] : "—",
+      ),
+      `tech stack on ${index}`,
+    );
+    buttons = flatButtons(card.payload.reply_markup);
+    deepLink = buttons.find((button) => button.web_app?.url);
+    assert.equal(
+      deepLink?.web_app?.url,
+      `https://abdrezak-shemsedin.vercel.app?project=${project.slug}`,
+      `exact deep link for ${project.slug}`,
+    );
+    assert.ok(
+      buttons.some(
+        (button) => button.callback_data === `prj:page:${index - 1}`,
+      ),
+      "previous button present",
+    );
+    if (index === total - 1) {
+      assert.ok(
+        !buttons.some(
+          (button) => button.callback_data === `prj:page:${index + 1}`,
+        ),
+        "no next button on last page",
+      );
+    } else {
+      assert.ok(
+        buttons.some(
+          (button) => button.callback_data === `prj:page:${index + 1}`,
+        ),
+        "next button present",
+      );
+    }
+  }
+
+  resetCalls();
+  const directProject = knowledge.projects[2];
+  await postUpdate(
+    callbackUpdate({
+      userId,
+      data: `prj:s:${directProject.slug}`,
+      messageId: 301,
+      languageCode: "en",
+    }),
+  );
+  const direct = findCall("editMessageText");
+  assert.ok(direct.payload.text.includes(directProject.title));
+});
+
+await test("renders services, credentials, contact, and free-text fallback", async () => {
+  const userId = 9450;
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/services", languageCode: "en" }),
+  );
+  const services = findCall("sendMessage");
+  assert.ok(services.payload.text.includes("Full-Stack Web & Mini Apps"));
+  assert.ok(services.payload.text.includes("QA & Data Operations"));
+  assert.ok(
+    flatButtons(services.payload.reply_markup).some(
+      (button) => button.callback_data === "nav:hire",
+    ),
+    "services has direct hire button",
+  );
+
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/credentials", languageCode: "en" }),
+  );
+  const credentials = findCall("sendMessage");
+  const knowledge = getPortfolioKnowledge();
+  assert.ok(credentials.payload.text.includes("Wolaita Sodo University"));
+  assert.ok(credentials.payload.text.includes("2027"));
+  assert.ok(credentials.payload.text.includes("Development track"));
+  assert.ok(credentials.payload.text.includes("NOT cybersecurity"));
+  assert.ok(
+    credentials.payload.text.includes(
+      String(knowledge.credentialSummary.total),
+    ),
+    "total certifications count shown",
+  );
+  assert.equal(knowledge.credentialSummary.total, 35);
+
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/contact", languageCode: "en" }),
+  );
+  const contact = findCall("sendMessage");
+  assert.ok(contact.payload.text.includes("@ashakimo"));
+  assert.ok(contact.payload.text.includes("https://abdrezak-shemsedin.vercel.app"));
+  assert.ok(contact.payload.text.includes("real1editor"));
+  assert.ok(contact.payload.text.includes("linkedin.com"));
+  assert.ok(contact.payload.text.includes("credly.com"));
+  const contactButtons = flatButtons(contact.payload.reply_markup);
+  assert.ok(
+    contactButtons.some((button) => button.callback_data === "nav:hire"),
+    "contact has one-tap hire button",
+  );
+
+  resetCalls();
+  await postUpdate(
+    messageUpdate({
+      userId,
+      text: "hello, tell me more",
+      languageCode: "en",
+    }),
+  );
+  const fallback = findCall("sendMessage");
+  assert.equal(fallback.payload.text, i18n.t("en").freeText);
+  assert.ok(
+    flatButtons(fallback.payload.reply_markup).some(
+      (button) => button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+    ),
+    "fallback carries main menu keyboard",
+  );
+});
+
+await test("end-to-end lead capture forwards detailed admin alert card", async () => {
+  const userId = 9500;
+  const username = "testclient";
+  const firstName = "Abebe";
+  const lastName = "Kebede";
+  const chatId = userId;
+
+  // Step 1: /hire triggers category picker
+  resetCalls();
+  let response = await postUpdate(
+    messageUpdate({
+      userId,
+      chatId,
+      text: "/hire",
+      languageCode: "en",
+      firstName,
+      lastName,
+      username,
+    }),
+  );
+  assert.equal(response.status, 200);
+  let send = findCall("sendMessage");
+  assert.ok(send, "category prompt sent");
+  assert.ok(send.payload.text.includes("Hire / Request Service"));
+  let buttons = flatButtons(send.payload.reply_markup);
+  for (const category of ["web", "ai", "network", "creative", "other"]) {
+    assert.ok(
+      buttons.some(
+        (button) => button.callback_data === `lead:cat:${category}`,
+      ),
+      `category button ${category}`,
+    );
+  }
+  assert.ok(
+    buttons.some((button) => button.callback_data === "lead:cancel"),
+    "cancel button",
+  );
+  assert.equal(getLeadCapture(userId)?.step, "choose_category");
+
+  // Step 1 -> 2: choose Web / Mini App
+  resetCalls();
+  response = await postUpdate(
+    callbackUpdate({
+      userId,
+      chatId,
+      data: "lead:cat:web",
+      messageId: 501,
+      languageCode: "en",
+      firstName,
+      lastName,
+      username,
+    }),
+  );
+  assert.equal(response.status, 200);
+  assert.equal(calls[0]?.method, "answerCallbackQuery");
+  let edit = findCall("editMessageText");
+  assert.ok(edit, "scope prompt edits category message");
+  assert.ok(edit.payload.text.includes("Step 2 of 3"));
+  assert.equal(getLeadCapture(userId)?.serviceCategory, "web");
+  assert.equal(getLeadCapture(userId)?.step, "project_scope");
+
+  // Step 2: project scope text
+  const scope =
+    "Build a clinic booking Telegram Mini App with an admin dashboard";
+  resetCalls();
+  response = await postUpdate(
+    messageUpdate({
+      userId,
+      chatId,
+      text: scope,
+      messageId: 502,
+      languageCode: "en",
+      firstName,
+      lastName,
+      username,
+    }),
+  );
+  assert.equal(response.status, 200);
+  send = findCall("sendMessage");
+  assert.ok(send, "contact prompt sent");
+  assert.ok(send.payload.text.includes("Step 3 of 3"));
+  buttons = flatButtons(send.payload.reply_markup);
+  assert.ok(
+    buttons.some(
+      (button) =>
+        button.callback_data === "lead:useusername" &&
+        button.text.includes("@testclient"),
+    ),
+    "quick button to use Telegram username",
+  );
+  assert.equal(getLeadCapture(userId)?.step, "contact");
+  assert.equal(getLeadCapture(userId)?.projectScope, scope);
+
+  // Step 3: contact text -> completion + admin alert
+  const contact = "abebe@example.com";
+  resetCalls();
+  response = await postUpdate(
+    messageUpdate({
+      userId,
+      chatId,
+      text: contact,
+      messageId: 503,
+      languageCode: "en",
+      firstName,
+      lastName,
+      username,
+    }),
+  );
+  assert.equal(response.status, 200);
+
+  const userConfirm = findSendTo(userId);
+  assert.ok(userConfirm, "confirmation sent to user");
+  assert.ok(userConfirm.payload.text.includes("Thank you, Abebe"));
+  const adminAlert = findSendTo(process.env.TELEGRAM_ADMIN_CHAT_ID);
+  assert.ok(adminAlert, "lead alert forwarded to TELEGRAM_ADMIN_CHAT_ID");
+  assert.equal(adminAlert.payload.parse_mode, "HTML");
+  const alertText = adminAlert.payload.text;
+  assert.ok(alertText.includes("Abebe Kebede"), "client name");
+  assert.ok(alertText.includes(String(userId)), "Telegram user ID");
+  assert.ok(alertText.includes("@testclient"), "Telegram username");
+  assert.ok(alertText.includes("English (en)"), "client language");
+  assert.ok(alertText.includes("Web / Mini App"), "selected service");
+  assert.ok(alertText.includes(scope), "project scope");
+  assert.ok(alertText.includes(contact), "contact info");
+  assert.ok(
+    alertText.includes(`tg://user?id=${userId}`),
+    "direct tg:// user link",
+  );
+  assert.ok(
+    alertText.includes(`https://t.me/${username}`),
+    "t.me username link",
+  );
+  assert.equal(getLeadCapture(userId), undefined, "lead state cleared");
+
+  // After completion, free text falls back to navigation instead of capture
+  resetCalls();
+  await postUpdate(
+    messageUpdate({
+      userId,
+      chatId,
+      text: "one more thing",
+      languageCode: "en",
+      firstName,
+      lastName,
+      username,
+    }),
+  );
+  const after = findCall("sendMessage");
+  assert.equal(after.payload.text, i18n.t("en").freeText);
+});
+
+await test("cold-start category callback, username button, TELEGRAM_CHAT_ID fallback", async () => {
+  const previousAdmin = process.env.TELEGRAM_ADMIN_CHAT_ID;
+  const previousChat = process.env.TELEGRAM_CHAT_ID;
+  process.env.TELEGRAM_ADMIN_CHAT_ID = "";
+  process.env.TELEGRAM_CHAT_ID = "-100555000";
+
+  try {
+    const userId = 9600;
+    const username = "coldstartuser";
+    const firstName = "Sara";
+    const scope = "AI customer support bot for my store";
+
+    // No prior /hire: callback data alone carries the category context.
+    resetCalls();
+    let response = await postUpdate(
+      callbackUpdate({
+        userId,
+        data: "lead:cat:ai",
+        messageId: 601,
+        languageCode: "ar",
+        firstName,
+        username,
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(calls[0]?.method, "answerCallbackQuery");
+    const edit = findCall("editMessageText");
+    assert.ok(edit.payload.text.includes("الخطوة 2"), "Arabic scope prompt");
+    assert.equal(getLeadCapture(userId)?.serviceCategory, "ai");
+
+    resetCalls();
+    await postUpdate(
+      messageUpdate({
+        userId,
+        text: scope,
+        messageId: 602,
+        languageCode: "ar",
+        firstName,
+        username,
+      }),
+    );
+    let send = findCall("sendMessage");
+    assert.ok(send.payload.text.includes("الخطوة 3"), "Arabic contact prompt");
+    const contactButtons = flatButtons(send.payload.reply_markup);
+    assert.ok(
+      contactButtons.some(
+        (button) =>
+          button.callback_data === "lead:useusername" &&
+          button.text.includes("@coldstartuser"),
+      ),
+      "username quick button",
+    );
+
+    // Click the username button instead of typing a contact.
+    resetCalls();
+    response = await postUpdate(
+      callbackUpdate({
+        userId,
+        data: "lead:useusername",
+        messageId: 603,
+        languageCode: "ar",
+        firstName,
+        username,
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.equal(calls[0]?.method, "answerCallbackQuery");
+    const userConfirm = findSendTo(userId);
+    assert.ok(
+      userConfirm?.payload.text.includes("شكرًا"),
+      "Arabic completion confirmation",
+    );
+    const adminAlert = findSendTo("-100555000");
+    assert.ok(adminAlert, "fallback TELEGRAM_CHAT_ID receives alert");
+    const alertText = adminAlert.payload.text;
+    assert.ok(alertText.includes("@coldstartuser"), "username contact");
+    assert.ok(alertText.includes("Arabic (ar)"), "language");
+    assert.ok(alertText.includes("AI Agent / Bot"), "service category");
+    assert.ok(alertText.includes(scope), "scope");
+    assert.ok(alertText.includes(`tg://user?id=${userId}`));
+  } finally {
+    process.env.TELEGRAM_ADMIN_CHAT_ID = previousAdmin;
+    process.env.TELEGRAM_CHAT_ID = previousChat;
+  }
+});
+
+await test("cancel command and callback clear an active lead flow", async () => {
+  const userId = 9650;
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/hire", languageCode: "en" }),
+  );
+  assert.ok(getLeadCapture(userId), "lead flow active");
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/cancel", languageCode: "en" }),
+  );
+  assert.equal(getLeadCapture(userId), undefined, "lead cleared by /cancel");
+  let send = findCall("sendMessage");
+  assert.ok(send.payload.text.includes("cancelled"));
+
+  resetCalls();
+  await postUpdate(
+    callbackUpdate({
+      userId,
+      data: "lead:cat:creative",
+      messageId: 701,
+      languageCode: "en",
+    }),
+  );
+  resetCalls();
+  await postUpdate(
+    callbackUpdate({
+      userId,
+      data: "lead:cancel",
+      messageId: 701,
+      languageCode: "en",
+    }),
+  );
+  assert.equal(getLeadCapture(userId), undefined, "lead cleared by button");
+  assert.equal(calls[0]?.method, "answerCallbackQuery");
+});
+
+await test("propagates message_thread_id for forum topics", async () => {
+  const userId = 9700;
+  resetCalls();
+  const response = await postUpdate(
+    messageUpdate({
+      userId,
+      text: "/start",
+      languageCode: "en",
+      threadId: 42,
+    }),
+  );
+  assert.equal(response.status, 200);
+  const send = findCall("sendMessage");
+  assert.equal(send.payload.message_thread_id, 42);
+});
+
+await test("routes edited_message and business_message updates", async () => {
+  const userId = 9800;
+  const base = messageUpdate({ userId, text: "/contact", languageCode: "en" });
+  const businessUpdate = {
+    update_id: nextUpdateId(),
+    business_message: base.message,
+  };
+  resetCalls();
+  let response = await postUpdate(businessUpdate);
+  assert.equal(response.status, 200);
+  assert.ok(
+    findCall("sendMessage").payload.text.includes("Contact & Official Links"),
+    "business_message handled",
+  );
+
+  const editedBase = messageUpdate({
+    userId: 9801,
+    text: "/language",
+    languageCode: "en",
+  });
+  const editedUpdate = {
+    update_id: nextUpdateId(),
+    edited_message: editedBase.message,
+  };
+  resetCalls();
+  response = await postUpdate(editedUpdate);
+  assert.equal(response.status, 200);
+  assert.ok(
+    flatButtons(findCall("sendMessage").payload.reply_markup).some(
+      (button) => button.callback_data === "lang:am",
+    ),
+    "edited_message handled",
+  );
+});
+
+await test("enforces per-user sliding-window rate limiting", async () => {
+  const userId = 9900;
+  for (let index = 0; index < 30; index += 1) {
+    const response = await postUpdate(
+      messageUpdate({ userId, text: "/start", languageCode: "en" }),
+    );
+    assert.equal(response.status, 200);
+  }
+  resetCalls();
+  const limited = await postUpdate(
+    messageUpdate({ userId, text: "/start", languageCode: "en" }),
+  );
+  assert.equal(limited.status, 200);
+  const body = await limited.json();
+  assert.equal(body.rateLimited, true, "31st update is rate limited");
+  assert.equal(calls.length, 0, "rate-limited update triggers no API calls");
+});
+
+await test("returns 200 on runtime handler errors to avoid webhook retries", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    throw new Error("simulated Telegram outage");
+  };
+  try {
+    const response = await postUpdate(
+      messageUpdate({ userId: 9950, text: "/start", languageCode: "en" }),
+    );
+    assert.equal(response.status, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+await test("streams grounded AI twin reply, keeps rolling memory, and /clear resets it", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.AI_MODEL = "gemini-2.5-flash";
+  aiMock.chunks = [
+    "Hello! Abdrezak is a 5th-year ECE student ",
+    "at Wolaita Sodo University (graduating 2027).",
+  ];
+
+  try {
+    const userId = 10100;
+    resetCalls();
+    const response = await postUpdate(
+      messageUpdate({
+        userId,
+        text: "Who is Abdrezak?",
+        languageCode: "en",
+      }),
+    );
+    assert.equal(response.status, 200);
+
+    // Immediate typing indicator before the placeholder/edit stream.
+    assert.equal(calls[0]?.method, "sendChatAction", "typing sent immediately");
+    assert.equal(calls[0]?.payload.action, "typing");
+
+    const placeholder = findCall("sendMessage");
+    assert.ok(placeholder, "placeholder message sent");
+    assert.equal(placeholder.payload.text, i18n.t("en").ai.thinking);
+
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(edits.length >= 2, "progressive edit(s) + final edit");
+    const finalEdit = edits[edits.length - 1];
+    assert.equal(finalEdit.payload.parse_mode, "HTML");
+    assert.ok(
+      finalEdit.payload.text.includes("5th-year ECE student"),
+      "streamed reply finalized",
+    );
+    assert.ok(
+      finalEdit.payload.text.includes("Wolaita Sodo University"),
+      "full streamed content present",
+    );
+    const finalButtons = flatButtons(finalEdit.payload.reply_markup);
+    assert.ok(
+      finalButtons.some(
+        (button) =>
+          button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+      ),
+      "contextual Open Mini App button",
+    );
+
+    // Grounding: versionHash, live pillars/projects/credentials + identity rules.
+    assert.equal(aiRequests.length, 1);
+    const body = aiRequests[0].body;
+    const systemPrompt = body.systemInstruction.parts[0].text;
+    const knowledge = getPortfolioKnowledge();
+    assert.ok(
+      systemPrompt.includes(knowledge.versionHash),
+      "knowledge versionHash injected",
+    );
+    assert.ok(systemPrompt.includes("@ashakimo"));
+    assert.ok(systemPrompt.includes("real1editor"));
+    assert.ok(systemPrompt.includes("digital services & engineering"));
+    assert.ok(systemPrompt.includes("video editing"));
+    assert.ok(systemPrompt.includes("Wolaita Sodo University"));
+    assert.ok(systemPrompt.includes("2027"));
+    assert.ok(systemPrompt.includes("INSA Cyber Talent Summer Camp 2026"));
+    assert.ok(systemPrompt.includes("Development track"));
+    assert.ok(systemPrompt.includes("does NOT work in cybersecurity"));
+    assert.ok(systemPrompt.includes("BPC Net Management"));
+    assert.ok(systemPrompt.includes("visitwerabe"));
+    assert.ok(systemPrompt.includes("Sebegne AI"));
+    assert.equal(knowledge.pillars.length, 7);
+    assert.equal(knowledge.projects.length, 17);
+    assert.equal(knowledge.credentials.length, 35);
+    assert.ok(
+      systemPrompt.includes(`${knowledge.pillars.length} pillars`),
+      "pillar count grounded",
+    );
+    assert.ok(
+      systemPrompt.includes(`${knowledge.projects.length} projects`),
+      "project count grounded",
+    );
+    assert.ok(
+      systemPrompt.includes(`${knowledge.credentials.length} credentials`),
+      "credential count grounded",
+    );
+
+    const historyAfterFirst = getAiHistory(userId);
+    assert.equal(historyAfterFirst.length, 2);
+    assert.equal(historyAfterFirst[0].role, "user");
+    assert.equal(historyAfterFirst[1].role, "assistant");
+
+    // Follow-up question includes rolling history.
+    resetCalls();
+    aiMock.chunks = ["That stack includes Next.js, TypeScript, and Tailwind CSS."];
+    await postUpdate(
+      messageUpdate({
+        userId,
+        text: "Tell me more about that stack",
+        languageCode: "en",
+      }),
+    );
+    assert.equal(aiRequests.length, 1);
+    const followUpContents = aiRequests[0].body.contents;
+    assert.ok(followUpContents.length >= 3, "history messages sent to model");
+    assert.equal(followUpContents[0].role, "user");
+    assert.ok(
+      followUpContents[0].parts.some((part) =>
+        part.text?.includes("Who is Abdrezak?"),
+      ),
+    );
+    assert.equal(followUpContents[1].role, "model");
+    assert.ok(
+      followUpContents[1].parts.some((part) =>
+        part.text?.includes("5th-year ECE student"),
+      ),
+    );
+    const latestParts = followUpContents[followUpContents.length - 1].parts;
+    assert.ok(
+      latestParts.some((part) =>
+        part.text?.includes("Tell me more about that stack"),
+      ),
+    );
+    assert.equal(getAiHistory(userId).length, 4, "rolling memory grew");
+
+    // /clear resets conversation history cleanly.
+    resetCalls();
+    await postUpdate(
+      messageUpdate({ userId, text: "/clear", languageCode: "en" }),
+    );
+    const clearReply = findCall("sendMessage");
+    assert.ok(
+      clearReply.payload.text.includes("Conversation cleared"),
+      "/clear confirmation sent",
+    );
+    assert.equal(getAiHistory(userId).length, 0, "history cleared");
+
+    resetCalls();
+    aiMock.chunks = ["Fresh answer without prior context."];
+    await postUpdate(
+      messageUpdate({ userId, text: "New topic please", languageCode: "en" }),
+    );
+    assert.equal(aiRequests.length, 1);
+    const freshContents = aiRequests[0].body.contents;
+    assert.equal(
+      freshContents.length,
+      1,
+      "only the new user turn is sent after /clear",
+    );
+    assert.ok(
+      freshContents[0].parts.some((part) => part.text === "New topic please"),
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.AI_MODEL;
+  }
+});
+
+await test("voice note download + multimodal processing, with duration guard", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  telegramFiles.set("voice-file-1", "voice/file_1.ogg");
+  filePayloads.set("voice/file_1.ogg", new Uint8Array([79, 103, 103, 83, 1, 2]));
+  aiMock.chunks = ["I heard your voice question about AI bots."];
+
+  try {
+    const userId = 10200;
+    resetCalls();
+    const response = await postUpdate(voiceUpdate({ userId }));
+    assert.equal(response.status, 200);
+
+    assert.equal(calls[0]?.method, "sendChatAction");
+    assert.equal(calls[0]?.payload.action, "typing");
+
+    const getFileCall = calls.find((call) => call.method === "getFile");
+    assert.ok(getFileCall, "getFile requested");
+    assert.equal(getFileCall.payload.file_id, "voice-file-1");
+    assert.ok(
+      fileDownloads.some((download) => download.path === "voice/file_1.ogg"),
+      "audio bytes downloaded from Telegram file endpoint",
+    );
+
+    assert.equal(aiRequests.length, 1);
+    const contents = aiRequests[0].body.contents;
+    const userTurn = contents[contents.length - 1];
+    assert.equal(userTurn.role, "user");
+    const inlineAudio = userTurn.parts.find((part) => part.inlineData);
+    assert.ok(inlineAudio, "audio sent inline to multimodal model");
+    assert.equal(inlineAudio.inlineData.mimeType, "audio/ogg");
+    assert.ok(
+      typeof inlineAudio.inlineData.data === "string" &&
+        inlineAudio.inlineData.data.length > 0,
+      "base64 audio payload present",
+    );
+    assert.ok(
+      userTurn.parts.some(
+        (part) => typeof part.text === "string" && /voice note/i.test(part.text),
+      ),
+      "voice instruction included",
+    );
+
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(
+      edits[edits.length - 1].payload.text.includes("voice question about AI bots"),
+      "voice answer streamed to chat",
+    );
+
+    // Duration guard (>120s) rejects without downloading.
+    resetCalls();
+    await postUpdate(voiceUpdate({ userId, fileId: "voice-too-long", duration: 121 }));
+    assert.equal(
+      calls.some((call) => call.method === "getFile"),
+      false,
+      "long voice note not downloaded",
+    );
+    assert.equal(aiRequests.length, 0, "no AI call for rejected voice note");
+    const notice = findCall("sendMessage");
+    assert.ok(notice.payload.text.includes("120"), "friendly duration notice");
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    telegramFiles.delete("voice-file-1");
+    filePayloads.delete("voice/file_1.ogg");
+  }
+});
+
+await test("photo attachment uses highest resolution, caption context, and hire button", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  telegramFiles.set("photo-large", "photos/file_1.jpg");
+  filePayloads.set("photos/file_1.jpg", new Uint8Array([255, 216, 255, 224]));
+  aiMock.chunks = [
+    "This clinic booking dashboard maps well to a Next.js web app service.",
+  ];
+
+  try {
+    const userId = 10300;
+    resetCalls();
+    const response = await postUpdate(
+      photoUpdate({
+        userId,
+        caption: "Screenshot of my clinic booking dashboard",
+      }),
+    );
+    assert.equal(response.status, 200);
+
+    assert.equal(calls[0]?.method, "sendChatAction");
+    const getFileCall = calls.find((call) => call.method === "getFile");
+    assert.ok(getFileCall);
+    assert.equal(
+      getFileCall.payload.file_id,
+      "photo-large",
+      "highest-resolution photo selected",
+    );
+    assert.ok(
+      fileDownloads.some((download) => download.path === "photos/file_1.jpg"),
+    );
+
+    assert.equal(aiRequests.length, 1);
+    const contents = aiRequests[0].body.contents;
+    const userTurn = contents[contents.length - 1];
+    const inlineImage = userTurn.parts.find((part) => part.inlineData);
+    assert.ok(inlineImage, "image sent inline to multimodal model");
+    assert.equal(inlineImage.inlineData.mimeType, "image/jpeg");
+    assert.ok(inlineImage.inlineData.data.length > 0);
+    assert.ok(
+      userTurn.parts.some(
+        (part) =>
+          typeof part.text === "string" &&
+          part.text.includes("Screenshot of my clinic booking dashboard"),
+      ),
+      "caption passed to AI",
+    );
+
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    const finalEdit = edits[edits.length - 1];
+    assert.ok(finalEdit.payload.text.includes("clinic booking dashboard"));
+    const buttons = flatButtons(finalEdit.payload.reply_markup);
+    const hireButton = buttons.find((button) =>
+      button.callback_data?.startsWith("lead:cat:"),
+    );
+    assert.ok(hireButton, "one-tap pre-tagged Hire button present");
+    assert.equal(
+      hireButton.callback_data,
+      "lead:cat:web",
+      "inferred web category context",
+    );
+    assert.ok(hireButton.text.includes("Hire / Request Service"));
+    assert.ok(
+      buttons.some(
+        (button) => button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+      ),
+      "Open Mini App also present",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    telegramFiles.delete("photo-large");
+    filePayloads.delete("photos/file_1.jpg");
+  }
+});
+
+await test("answers inline queries: empty featured cards + keyword search", async () => {
+  const userId = 10400;
+
+  resetCalls();
+  let response = await postUpdate(inlineUpdate({ userId, query: "" }));
+  assert.equal(response.status, 200);
+  let answer = findCall("answerInlineQuery");
+  assert.ok(answer, "answerInlineQuery called for empty query");
+  assert.equal(answer.payload.cache_time, 60);
+  assert.equal(answer.payload.is_personal, false);
+  const featured = answer.payload.results;
+  assert.equal(featured.length, 4, "four featured cards for empty query");
+  const titles = featured.map((result) => result.title);
+  assert.ok(titles.some((title) => title.includes("Profile Overview")));
+  assert.ok(titles.some((title) => title.includes("Digital Services")));
+  assert.ok(titles.some((title) => title.includes("Top Projects")));
+  assert.ok(titles.some((title) => title.includes("Open Mini App")));
+
+  for (const result of featured) {
+    assert.equal(result.type, "article");
+    assert.ok(result.id.length > 0 && result.id.length <= 64);
+    assert.equal(result.input_message_content.parse_mode, "HTML");
+    assert.ok(result.input_message_content.message_text.length > 0);
+    const buttons = flatButtons(result.reply_markup);
+    assert.ok(
+      buttons.some((button) =>
+        button.url?.startsWith("https://abdrezak-shemsedin.vercel.app"),
+      ),
+      "Open Mini App deep link button",
+    );
+    assert.ok(
+      buttons.some((button) => button.url === "https://t.me/ashakimoBot"),
+      "Ask @ashakimoBot button",
+    );
+  }
+
+  // Keyword search: Sebegne project + deep link with ?project=sebegne-ai
+  resetCalls();
+  await postUpdate(inlineUpdate({ userId, query: "Sebegne" }));
+  answer = findCall("answerInlineQuery");
+  const sebegne = answer.payload.results.find((result) =>
+    result.title.toLowerCase().includes("sebegne"),
+  );
+  assert.ok(sebegne, "Sebegne project found");
+  assert.ok(
+    flatButtons(sebegne.reply_markup).some((button) =>
+      button.url?.includes("?project=sebegne-ai"),
+    ),
+    "project deep link includes ?project=sebegne-ai",
+  );
+
+  // Keyword search: ECE pillar
+  resetCalls();
+  await postUpdate(inlineUpdate({ userId, query: "ECE" }));
+  answer = findCall("answerInlineQuery");
+  assert.ok(
+    answer.payload.results.some(
+      (result) =>
+        result.title.includes("Electrical & Computer Engineering") ||
+        result.title.includes("ECE"),
+    ),
+    "ECE pillar search result",
+  );
+
+  // Aliases: visitwerabe, life-command-automation, BPC Net Management
+  const aliasCases = [
+    {
+      query: "visitwerabe",
+      matches: (result) => /visit\s*werabe/i.test(result.title),
+    },
+    {
+      query: "life-command-automation",
+      matches: (result) => /life\s+command\s+automation/i.test(result.title),
+    },
+    {
+      query: "BPC Net Management",
+      matches: (result) => /bpc|butajira/i.test(result.title),
+    },
+  ];
+  for (const item of aliasCases) {
+    resetCalls();
+    await postUpdate(inlineUpdate({ userId, query: item.query }));
+    answer = findCall("answerInlineQuery");
+    assert.ok(answer, `inline answer for ${item.query}`);
+    assert.ok(
+      answer.payload.results.some(item.matches),
+      `alias search result for ${item.query}`,
+    );
+  }
+});
+
+await test("falls back gracefully when AI is unconfigured or errors out", async () => {
+  const userId = 10500;
+
+  // Unconfigured text -> existing menu fallback.
+  resetCalls();
+  await postUpdate(
+    messageUpdate({
+      userId,
+      text: "What projects has he built?",
+      languageCode: "en",
+    }),
+  );
+  let send = findCall("sendMessage");
+  assert.ok(send, "fallback message sent");
+  assert.equal(send.payload.text, i18n.t("en").freeText);
+  assert.ok(
+    flatButtons(send.payload.reply_markup).some(
+      (button) => button.callback_data === "nav:pillars",
+    ),
+  );
+  assert.equal(aiRequests.length, 0, "no AI request when unconfigured");
+
+  // Unconfigured photo -> localized AI-unavailable notice, no download.
+  resetCalls();
+  await postUpdate(photoUpdate({ userId, caption: "Architecture diagram" }));
+  send = findCall("sendMessage");
+  assert.ok(send.payload.text.includes("temporarily unavailable"));
+  assert.equal(
+    calls.some((call) => call.method === "getFile"),
+    false,
+    "no media download when AI is unconfigured",
+  );
+  assert.equal(aiRequests.length, 0);
+
+  // Configured but provider errors -> graceful localized fallback.
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  aiMock.mode = "error";
+  try {
+    resetCalls();
+    const response = await postUpdate(
+      messageUpdate({
+        userId,
+        text: "Tell me about his AI work",
+        languageCode: "en",
+      }),
+    );
+    assert.equal(response.status, 200);
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(edits.length >= 1, "placeholder reconciled on error");
+    const lastEdit = edits[edits.length - 1];
+    assert.ok(
+      lastEdit.payload.text.includes("temporarily unavailable"),
+      "graceful AI error notice",
+    );
+    assert.ok(
+      flatButtons(lastEdit.payload.reply_markup).some(
+        (button) => button.callback_data === "nav:hire",
+      ),
+      "main menu keyboard restored",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+  }
+});
+
+/* -------------------------------- Summary --------------------------------- */
+
+console.log("");
+if (failures.length > 0) {
+  console.error(
+    `${RED}${failures.length} test(s) failed, ${passed} passed.${RESET}`,
+  );
+  process.exitCode = 1;
+} else {
+  console.log(`${GREEN}All ${passed} tests passed.${RESET}`);
+}

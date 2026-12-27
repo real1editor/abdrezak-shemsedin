@@ -26,7 +26,9 @@ export default function Domains({ domains }: { domains: DomainCard[] }) {
               >
                 <Link
                   href={`/${domain.slug}`}
-                  className="card group flex h-full flex-col p-6"
+                  data-pillar-slug={domain.slug}
+                  id={`pillar-${domain.slug}`}
+                  className="card group flex h-full scroll-mt-24 flex-col p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-emerald-400">

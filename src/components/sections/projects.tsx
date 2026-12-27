@@ -16,9 +16,18 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { usePortfolio } from "@/components/portfolio-context";
+import { useTelegramWebApp } from "@/components/telegram/TelegramWebAppProvider";
 import { ProjectItem } from "@/types/portfolio";
 import { GithubIcon } from "@/components/icons";
 import { FadeIn, SectionHeading } from "./shared";
+
+function projectSlug(project: ProjectItem): string {
+  if (project.slug) return project.slug;
+  return project.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
 const CATEGORY_META: Record<string, { label: string; icon: LucideIcon }> = {
   web: { label: "Web & APIs", icon: ExternalLink },
@@ -30,6 +39,7 @@ const CATEGORY_META: Record<string, { label: string; icon: LucideIcon }> = {
 
 export default function Projects() {
   const { data, meta } = usePortfolio();
+  const { registerBackHandler } = useTelegramWebApp();
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
 
@@ -46,6 +56,11 @@ export default function Projects() {
       document.body.style.overflow = "";
     };
   }, [selectedProject]);
+
+  useEffect(() => {
+    if (!selectedProject) return;
+    return registerBackHandler(() => setSelectedProject(null));
+  }, [selectedProject, registerBackHandler]);
 
   const categories = useMemo(() => {
     const counts: Record<string, number> = { all: data.projects.length };
@@ -116,11 +131,14 @@ export default function Projects() {
                   <motion.article
                     layout
                     key={project.title}
+                    id={`project-${projectSlug(project)}`}
+                    data-project-slug={projectSlug(project)}
+                    tabIndex={-1}
                     initial={{ opacity: 0, scale: 0.97 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.97 }}
                     transition={{ duration: 0.35, ease: "easeOut" }}
-                    className="card group flex flex-col overflow-hidden"
+                    className="card group flex scroll-mt-24 flex-col overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                   >
                     <div className="relative h-44 overflow-hidden bg-zinc-800/50">
                       <Image

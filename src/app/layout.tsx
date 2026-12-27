@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import { masterSiteData, siteUrl } from "@/data/site";
 import AmbientSpotlight from "@/components/ambient-spotlight";
+import { TelegramWebAppProvider } from "@/components/telegram/TelegramWebAppProvider";
 import "./globals.css";
 
 const geistSans = localFont({
@@ -201,8 +203,13 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-full flex-col">
+        <Script
+          id="telegram-web-app-sdk"
+          src="https://telegram.org/js/telegram-web-app.js"
+          strategy="afterInteractive"
+        />
         <AmbientSpotlight />
-        {children}
+        <TelegramWebAppProvider>{children}</TelegramWebAppProvider>
       </body>
     </html>
   );

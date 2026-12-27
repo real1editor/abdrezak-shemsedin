@@ -7,6 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:telegram": "node scripts/test-telegram-webhook.mjs",
+    "test:webapp": "node scripts/test-telegram-webapp.mjs",
+    "telegram:sync": "node scripts/sync-telegram-on-deploy.mjs",
+    "telegram:sync-check": "node scripts/sync-telegram-on-deploy.mjs --check",
     "audit:data": "node scripts/audit-master-data.mjs"
   },
   "dependencies": {

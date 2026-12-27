@@ -80,6 +80,7 @@ export interface CertificationItem {
 }
 
 export interface ProjectItem {
+  slug?: string;
   title: string;
   description: string;
   category: "web" | "data" | "mobile" | "ai" | "video";
