@@ -2,8 +2,9 @@
  * Grounded multimodal AI Twin engine for @ashakimoBot.
  *
  * Provider-agnostic, zero-SDK adapter over standard `fetch`:
- *   - Google Gemini REST (`GEMINI_API_KEY`, optional `AI_MODEL`, default gemini-2.5-flash)
- *   - OpenAI-compatible chat completions (`OPENAI_API_KEY`, optional `OPENAI_BASE_URL`, `AI_MODEL`)
+ *   - Google Gemini REST (`GEMINI_API_KEY`, optional `GEMINI_MODEL`, default gemini-3.5-flash-lite)
+ *   - OpenAI-compatible chat completions (`OPENAI_API_KEY`, optional `OPENAI_BASE_URL`, `OPENAI_MODEL`)
+ *     Also used as an automatic fallback when Gemini fails and `OPENAI_API_KEY` is set.
  *
  * Everything the twin says is grounded in the live `getPortfolioKnowledge()`
  * snapshot (compiled from masterPortfolio.ts + site.ts), including its
@@ -83,24 +84,47 @@ export class AiProviderError extends Error {
 
 const DEFAULT_GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const DEFAULT_OPENAI_BASE = "https://api.openai.com/v1";
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 const DEFAULT_TRANSCRIBE_MODEL = "whisper-1";
 const MAX_HISTORY_MESSAGES = 16;
 const MAX_OUTPUT_TOKENS = 1024;
 
+function buildOpenAiConfig(apiKey: string): AiProviderConfig {
+  const legacyModel = process.env.AI_MODEL?.trim();
+  return {
+    provider: "openai",
+    apiKey,
+    model:
+      process.env.OPENAI_MODEL?.trim() ||
+      legacyModel ||
+      DEFAULT_OPENAI_MODEL,
+    baseUrl:
+      process.env.OPENAI_BASE_URL?.trim().replace(/\/+$/, "") ||
+      DEFAULT_OPENAI_BASE,
+  };
+}
+
+function resolveOpenAiFallbackConfig(): AiProviderConfig | null {
+  const openaiKey = process.env.OPENAI_API_KEY?.trim();
+  return openaiKey ? buildOpenAiConfig(openaiKey) : null;
+}
+
 export function resolveAiConfig(): AiProviderConfig | null {
   const forced = process.env.AI_PROVIDER?.trim().toLowerCase();
   const geminiKey = process.env.GEMINI_API_KEY?.trim();
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
-  const configuredModel = process.env.AI_MODEL?.trim();
+  const legacyModel = process.env.AI_MODEL?.trim();
 
   const geminiConfig = (): AiProviderConfig | null =>
     geminiKey
       ? {
           provider: "gemini",
           apiKey: geminiKey,
-          model: configuredModel || DEFAULT_GEMINI_MODEL,
+          model:
+            process.env.GEMINI_MODEL?.trim() ||
+            legacyModel ||
+            DEFAULT_GEMINI_MODEL,
           baseUrl:
             process.env.GEMINI_BASE_URL?.trim().replace(/\/+$/, "") ||
             DEFAULT_GEMINI_BASE,
@@ -108,16 +132,7 @@ export function resolveAiConfig(): AiProviderConfig | null {
       : null;
 
   const openaiConfig = (): AiProviderConfig | null =>
-    openaiKey
-      ? {
-          provider: "openai",
-          apiKey: openaiKey,
-          model: configuredModel || DEFAULT_OPENAI_MODEL,
-          baseUrl:
-            process.env.OPENAI_BASE_URL?.trim().replace(/\/+$/, "") ||
-            DEFAULT_OPENAI_BASE,
-        }
-      : null;
+    openaiKey ? buildOpenAiConfig(openaiKey) : null;
 
   if (forced === "gemini") return geminiConfig();
   if (forced === "openai") return openaiConfig();
@@ -624,6 +639,23 @@ export async function streamAiTwinReply(
 ): Promise<string> {
   const config = resolveAiConfig();
   if (!config) throw new AiNotConfiguredError();
+
+  if (config.provider === "gemini") {
+    const fallbackConfig = resolveOpenAiFallbackConfig();
+    if (fallbackConfig) {
+      try {
+        return await geminiAdapter.streamReply(config, request, callbacks);
+      } catch (error) {
+        if (callbacks.signal?.aborted) throw error;
+        console.warn(
+          "[ai-twin] Gemini request failed; falling back to OpenAI-compatible provider:",
+          error instanceof Error ? error.message : error,
+        );
+        return openaiAdapter.streamReply(fallbackConfig, request, callbacks);
+      }
+    }
+  }
+
   return ADAPTERS[config.provider].streamReply(config, request, callbacks);
 }
 
