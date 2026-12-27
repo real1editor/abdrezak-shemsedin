@@ -8,7 +8,11 @@
  */
 
 import { callTelegram, type TelegramInlineQueryResult } from "../client";
-import { MINI_APP_URL, escapeHtml } from "../config";
+import {
+  MINI_APP_URL,
+  TELEGRAM_BOT_START_URL,
+  escapeHtml,
+} from "../config";
 import {
   detectLocaleFromTelegram,
   t,
@@ -52,7 +56,7 @@ function inlineKeyboard(locale: LocaleCode, deepLink: string) {
   return {
     inline_keyboard: [
       [{ text: copy.buttons.openMiniApp, url: deepLink }],
-      [{ text: copy.ai.askBot, url: BOT_URL }],
+      [{ text: copy.ai.askBot, url: TELEGRAM_BOT_START_URL }],
     ],
   };
 }

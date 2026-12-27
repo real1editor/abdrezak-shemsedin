@@ -9,7 +9,7 @@ import {
   type TelegramReplyMarkup,
   type TelegramUser,
 } from "./client";
-import { MINI_APP_URL } from "./config";
+import { businessSafeWebAppUrl } from "./config";
 
 export interface TelegramCallbackQuery {
   id: string;
@@ -149,6 +149,8 @@ function businessFields(
 /**
  * Telegram Business Mode rejects `web_app` buttons with BUTTON_TYPE_INVALID.
  * Swap them for regular URL buttons while preserving every other button type.
+ * Portfolio Mini App targets become direct Telegram Mini App links so they
+ * still open inside Telegram when Business Mode is active.
  */
 export function businessSafeReplyMarkup(
   replyMarkup: TelegramReplyMarkup | undefined,
@@ -167,10 +169,8 @@ export function businessSafeReplyMarkup(
       const record = button as Record<string, unknown>;
       if (!record.web_app || typeof record.web_app !== "object") return record;
       const webApp = record.web_app as { url?: unknown };
-      const url =
-        typeof webApp.url === "string" && webApp.url.trim()
-          ? webApp.url
-          : MINI_APP_URL;
+      const rawUrl = typeof webApp.url === "string" ? webApp.url : undefined;
+      const url = businessSafeWebAppUrl(rawUrl);
       const next: Record<string, unknown> = { ...record, url };
       delete next.web_app;
       return next;

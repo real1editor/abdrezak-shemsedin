@@ -1152,9 +1152,9 @@ await test("routes edited_message and business_message updates", async () => {
   );
   assert.ok(
     businessButtons.some(
-      (button) => button.url === "https://abdrezak-shemsedin.vercel.app",
+      (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
     ),
-    "Open Mini App web_app converted to standard URL button",
+    "Open Mini App web_app converted to direct Telegram Mini App URL button",
   );
 
   const editedBase = messageUpdate({
@@ -1248,9 +1248,62 @@ await test("forwards business_connection_id through AI business chat streaming",
     );
     assert.ok(
       finalButtons.some(
-        (button) => button.url === "https://abdrezak-shemsedin.vercel.app",
+        (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
       ),
       "Mini App fallback URL button present",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
+  }
+});
+
+await test("business-mode project Mini App button uses direct startapp URL", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+  aiMock.chunks = ["@ashakimoBot is Abdrezak's official Telegram AI twin."];
+
+  try {
+    const base = messageUpdate({
+      userId: 9803,
+      text: "Tell me about @ashakimoBot",
+      languageCode: "en",
+    });
+    resetCalls();
+    const response = await postUpdate({
+      update_id: nextUpdateId(),
+      business_message: {
+        ...base.message,
+        business_connection_id: "biz-conn-project",
+      },
+    });
+    assert.equal(response.status, 200);
+
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(edits.length >= 1, "streaming edits sent");
+    const finalButtons = flatButtons(
+      edits[edits.length - 1].payload.reply_markup,
+    );
+    assert.ok(
+      finalButtons.every((button) => !("web_app" in button)),
+      "final business keyboard has no web_app buttons",
+    );
+    assert.ok(
+      finalButtons.some(
+        (button) =>
+          button.url ===
+          "https://t.me/ashakimoBot/abdrezak?startapp=ashakimo-bot",
+      ),
+      "project button converted to direct startapp URL",
+    );
+    assert.ok(
+      !finalButtons.some(
+        (button) =>
+          button.url?.startsWith("https://abdrezak-shemsedin.vercel.app") ??
+          false,
+      ),
+      "business-mode Mini App buttons no longer use website URLs",
     );
   } finally {
     resetAiMock();
@@ -1693,7 +1746,10 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
       "Open Mini App deep link button",
     );
     assert.ok(
-      buttons.some((button) => button.url === "https://t.me/ashakimoBot"),
+      buttons.some(
+        (button) =>
+          button.url === "https://t.me/ashakimoBot?start=from_business",
+      ),
       "Ask @ashakimoBot button",
     );
   }
