@@ -1,0 +1,74 @@
+name: Telegram Sync
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/lib/telegram/**"
+      - "src/data/**"
+      - "src/app/api/telegram/**"
+      - ".github/workflows/telegram-sync.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync portfolio knowledge to Telegram
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wait for Vercel deployment
+        run: sleep 45
+
+      - name: Trigger Telegram sync
+        env:
+          TELEGRAM_SETUP_SECRET: ${{ secrets.TELEGRAM_SETUP_SECRET }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${TELEGRAM_SETUP_SECRET}" ]; then
+            echo "::error::Missing TELEGRAM_SETUP_SECRET repository secret."
+            exit 1
+          fi
+
+          endpoint="https://abdrezak-shemsedin.vercel.app/api/telegram/sync"
+          max_attempts=3
+          attempt=1
+
+          while [ "$attempt" -le "$max_attempts" ]; do
+            echo "POST ${endpoint} (attempt ${attempt}/${max_attempts})"
+            rm -f response.json
+            status=$(curl -sS -o response.json -w "%{http_code}" \
+              --max-time 60 \
+              -X POST "${endpoint}" \
+              -H "Authorization: Bearer ${TELEGRAM_SETUP_SECRET}" \
+              -H "Content-Type: application/json" \
+              --data '{}') || status="000"
+            echo "HTTP status: ${status}"
+            if [ -s response.json ]; then
+              cat response.json
+              echo
+            fi
+
+            if [ "$status" -ge 200 ] && [ "$status" -lt 300 ] && \
+              grep -Eq '"ok"[[:space:]]*:[[:space:]]*true' response.json; then
+              echo "Telegram sync succeeded on attempt ${attempt}."
+              exit 0
+            fi
+
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              echo "Sync failed; retrying in 15 seconds..."
+              sleep 15
+            fi
+            attempt=$((attempt + 1))
+          done
+
+          echo "::error::Telegram sync failed after ${max_attempts} attempts."
+          exit 1
