@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { TELEGRAM_BUSINESS_OWNER_ID } from "@/lib/telegram/config";
 import { handleCallbackQuery } from "@/lib/telegram/handlers/callbacks";
 import { handleIncomingMessage } from "@/lib/telegram/handlers/commands";
 import { handleInlineQuery } from "@/lib/telegram/handlers/inline";
@@ -33,13 +34,25 @@ function rateLimitKey(update: TelegramUpdate): string | null {
   const inlineFromId = update.inline_query?.from?.id;
   if (typeof inlineFromId === "number") return `user:${inlineFromId}`;
   const message =
-    update.message ?? update.edited_message ?? update.business_message;
+    update.message ??
+    update.edited_message ??
+    update.business_message ??
+    update.edited_business_message;
   if (typeof message?.from?.id === "number") return `user:${message.from.id}`;
   if (typeof message?.chat?.id === "number") return `chat:${message.chat.id}`;
   return null;
 }
 
 async function dispatchUpdate(update: TelegramUpdate): Promise<void> {
+  if (update.business_connection) {
+    const connection = update.business_connection;
+    console.log(
+      `[telegram] business_connection update: id=${
+        typeof connection.id === "string" ? connection.id : "unknown"
+      }, enabled=${String(connection.is_enabled ?? "unknown")}`,
+    );
+    return;
+  }
   if (update.inline_query) {
     await handleInlineQuery(update.inline_query);
     return;
@@ -49,7 +62,10 @@ async function dispatchUpdate(update: TelegramUpdate): Promise<void> {
     return;
   }
   const message =
-    update.message ?? update.edited_message ?? update.business_message;
+    update.message ??
+    update.edited_message ??
+    update.business_message ??
+    update.edited_business_message;
   if (message) {
     await handleIncomingMessage(message);
   }
@@ -86,6 +102,13 @@ export async function POST(request: Request): Promise<Response> {
 
   if (!update || typeof update !== "object" || Array.isArray(update)) {
     return jsonResponse({ ok: false, error: "Invalid update payload." }, 400);
+  }
+
+  // Never reply to Abdrezak's own manual Business replies (would loop).
+  const businessMessage =
+    update.business_message ?? update.edited_business_message;
+  if (businessMessage?.from?.id === TELEGRAM_BUSINESS_OWNER_ID) {
+    return jsonResponse({ ok: true, ignored: true });
   }
 
   const key = rateLimitKey(update);

@@ -76,6 +76,7 @@ export interface TelegramMessage {
   chat: TelegramChat;
   from?: TelegramUser;
   text?: string;
+  business_connection_id?: string;
   [key: string]: unknown;
 }
 
@@ -198,6 +199,7 @@ export interface TelegramSendMessagePayload extends TelegramBasePayload {
   chat_id: number | string;
   text: string;
   message_thread_id?: number;
+  business_connection_id?: string;
   parse_mode?: "HTML" | "MarkdownV2" | "Markdown" | (string & {});
   entities?: readonly Record<string, unknown>[];
   link_preview_options?: Record<string, unknown>;
@@ -213,6 +215,7 @@ export interface TelegramEditMessageTextPayload extends TelegramBasePayload {
   chat_id?: number | string;
   message_id?: number;
   inline_message_id?: string;
+  business_connection_id?: string;
   text: string;
   parse_mode?: "HTML" | "MarkdownV2" | "Markdown" | (string & {});
   entities?: readonly Record<string, unknown>[];
@@ -241,6 +244,7 @@ export interface TelegramSendChatActionPayload extends TelegramBasePayload {
   chat_id: number | string;
   action: TelegramChatAction;
   message_thread_id?: number;
+  business_connection_id?: string;
 }
 
 export interface TelegramGetFilePayload extends TelegramBasePayload {

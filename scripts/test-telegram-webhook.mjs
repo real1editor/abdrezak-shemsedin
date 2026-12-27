@@ -32,6 +32,9 @@ delete process.env.OPENAI_BASE_URL;
 register(new URL("./ts-test-loader.mjs", import.meta.url).href);
 
 const { POST } = await import("../src/app/api/telegram/route.ts");
+const { GET: syncGET } = await import(
+  "../src/app/api/telegram/sync/route.ts"
+);
 const { getPortfolioKnowledge } = await import(
   "../src/lib/telegram/portfolio-knowledge.ts"
 );
@@ -1119,22 +1122,44 @@ await test("propagates message_thread_id for forum topics", async () => {
 
 await test("routes edited_message and business_message updates", async () => {
   const userId = 9800;
-  const base = messageUpdate({ userId, text: "/contact", languageCode: "en" });
+  const businessConnectionId = "biz-conn-9800";
+  const base = messageUpdate({ userId, text: "/start", languageCode: "en" });
   const businessUpdate = {
     update_id: nextUpdateId(),
-    business_message: base.message,
+    business_message: {
+      ...base.message,
+      business_connection_id: businessConnectionId,
+    },
   };
   resetCalls();
   let response = await postUpdate(businessUpdate);
   assert.equal(response.status, 200);
+  const businessReply = findCall("sendMessage");
   assert.ok(
-    findCall("sendMessage").payload.text.includes("Contact & Official Links"),
+    businessReply.payload.text.includes("Abdrezak Shemsedin"),
     "business_message handled",
+  );
+  assert.equal(
+    businessReply.payload.business_connection_id,
+    businessConnectionId,
+    "business_connection_id forwarded on sendMessage",
+  );
+  const businessButtons = flatButtons(businessReply.payload.reply_markup);
+  assert.ok(businessButtons.length > 0, "business reply carries buttons");
+  assert.ok(
+    businessButtons.every((button) => !("web_app" in button)),
+    "no web_app buttons in business reply",
+  );
+  assert.ok(
+    businessButtons.some(
+      (button) => button.url === "https://abdrezak-shemsedin.vercel.app",
+    ),
+    "Open Mini App web_app converted to standard URL button",
   );
 
   const editedBase = messageUpdate({
     userId: 9801,
-    text: "/language",
+    text: "/start",
     languageCode: "en",
   });
   const editedUpdate = {
@@ -1144,12 +1169,155 @@ await test("routes edited_message and business_message updates", async () => {
   resetCalls();
   response = await postUpdate(editedUpdate);
   assert.equal(response.status, 200);
+  const editedReply = findCall("sendMessage");
+  assert.equal(
+    editedReply.payload.business_connection_id,
+    undefined,
+    "normal message does not carry business_connection_id",
+  );
   assert.ok(
-    flatButtons(findCall("sendMessage").payload.reply_markup).some(
-      (button) => button.callback_data === "lang:am",
+    flatButtons(editedReply.payload.reply_markup).some(
+      (button) => button.callback_data === "nav:pillars",
     ),
     "edited_message handled",
   );
+  assert.ok(
+    flatButtons(editedReply.payload.reply_markup).some(
+      (button) => button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+    ),
+    "normal messages keep web_app buttons",
+  );
+});
+
+await test("forwards business_connection_id through AI business chat streaming", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+  aiMock.chunks = ["Business reply about Abdrezak's digital services."];
+
+  try {
+    const userId = 9802;
+    const businessConnectionId = "biz-conn-streaming";
+    const base = messageUpdate({
+      userId,
+      text: "Tell me about services",
+      languageCode: "en",
+    });
+    resetCalls();
+    const response = await postUpdate({
+      update_id: nextUpdateId(),
+      business_message: {
+        ...base.message,
+        business_connection_id: businessConnectionId,
+      },
+    });
+    assert.equal(response.status, 200);
+
+    const chatAction = calls.find((call) => call.method === "sendChatAction");
+    assert.ok(chatAction, "typing action sent");
+    assert.equal(
+      chatAction.payload.business_connection_id,
+      businessConnectionId,
+      "business_connection_id forwarded on sendChatAction",
+    );
+
+    const sends = calls.filter((call) => call.method === "sendMessage");
+    assert.ok(sends.length >= 1, "placeholder sent");
+    assert.ok(
+      sends.every(
+        (call) => call.payload.business_connection_id === businessConnectionId,
+      ),
+      "business_connection_id forwarded on all sendMessage calls",
+    );
+
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(edits.length >= 2, "streaming edits sent");
+    assert.ok(
+      edits.every(
+        (call) => call.payload.business_connection_id === businessConnectionId,
+      ),
+      "business_connection_id forwarded on streaming edits",
+    );
+
+    const finalButtons = flatButtons(
+      edits[edits.length - 1].payload.reply_markup,
+    );
+    assert.ok(finalButtons.length > 0, "final business reply has buttons");
+    assert.ok(
+      finalButtons.every((button) => !("web_app" in button)),
+      "final business keyboard has no web_app buttons",
+    );
+    assert.ok(
+      finalButtons.some(
+        (button) => button.url === "https://abdrezak-shemsedin.vercel.app",
+      ),
+      "Mini App fallback URL button present",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
+  }
+});
+
+await test("ignores business_message sent by Abdrezak himself", async () => {
+  const base = messageUpdate({
+    userId: 6103310477,
+    text: "Manual reply from my own account",
+    languageCode: "en",
+  });
+  resetCalls();
+  const response = await postUpdate({
+    update_id: nextUpdateId(),
+    business_message: {
+      ...base.message,
+      business_connection_id: "biz-conn-owner",
+    },
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(calls.length, 0, "owner business message triggers no Telegram calls");
+  assert.equal(aiRequests.length, 0, "owner business message triggers no AI calls");
+});
+
+await test("acknowledges business_connection updates cleanly", async () => {
+  resetCalls();
+  const response = await postUpdate({
+    update_id: nextUpdateId(),
+    business_connection: {
+      id: "biz-conn-1",
+      user: {
+        id: 6103310477,
+        is_bot: false,
+        first_name: "Abdrezak",
+      },
+      user_chat_id: 6103310477,
+      date: Math.floor(Date.now() / 1000),
+      can_reply: true,
+      is_enabled: true,
+    },
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(calls.length, 0, "business_connection update is side-effect free");
+});
+
+await test("sync allowed_updates includes Telegram Business update types", async () => {
+  const response = await syncGET();
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  const allowedUpdates = body.webhook?.allowedUpdates ?? [];
+  for (const updateType of [
+    "business_connection",
+    "business_message",
+    "edited_business_message",
+  ]) {
+    assert.ok(
+      allowedUpdates.includes(updateType),
+      `allowed_updates includes ${updateType}`,
+    );
+  }
 });
 
 await test("enforces per-user sliding-window rate limiting", async () => {

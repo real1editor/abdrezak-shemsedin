@@ -3,6 +3,7 @@
  */
 
 import type { TelegramMessage } from "../client";
+import { TELEGRAM_BUSINESS_OWNER_ID } from "../config";
 import { isLocaleCode, t, type LocaleCode } from "../i18n";
 import {
   clearAiHistory,
@@ -48,6 +49,14 @@ export function parseCommand(text: string): ParsedCommand | null {
 export async function handleIncomingMessage(
   message: TelegramMessage,
 ): Promise<void> {
+  // Never reply to Abdrezak's own manual replies inside a Business chat.
+  if (
+    message.business_connection_id &&
+    message.from?.id === TELEGRAM_BUSINESS_OWNER_ID
+  ) {
+    return;
+  }
+
   const target = targetFromMessage(message);
   if (!target) return;
 

@@ -7,6 +7,9 @@
 
 export const MINI_APP_URL = "https://abdrezak-shemsedin.vercel.app";
 
+/** Abdrezak's personal Telegram user ID (used to ignore his own Business replies). */
+export const TELEGRAM_BUSINESS_OWNER_ID = 6103310477;
+
 /**
  * Resolve the admin chat that receives lead alerts and notifications.
  * Matches the portfolio contact action convention:

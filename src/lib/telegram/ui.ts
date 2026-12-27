@@ -9,6 +9,7 @@ import {
   type TelegramReplyMarkup,
   type TelegramUser,
 } from "./client";
+import { MINI_APP_URL } from "./config";
 
 export interface TelegramCallbackQuery {
   id: string;
@@ -27,11 +28,23 @@ export interface TelegramInlineQuery {
   [key: string]: unknown;
 }
 
+export interface TelegramBusinessConnection {
+  id?: string;
+  user?: TelegramUser;
+  user_chat_id?: number;
+  date?: number;
+  can_reply?: boolean;
+  is_enabled?: boolean;
+  [key: string]: unknown;
+}
+
 export interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
   edited_message?: TelegramMessage;
   business_message?: TelegramMessage;
+  edited_business_message?: TelegramMessage;
+  business_connection?: TelegramBusinessConnection;
   callback_query?: TelegramCallbackQuery;
   inline_query?: TelegramInlineQuery;
   [key: string]: unknown;
@@ -51,6 +64,14 @@ export interface HandlerTarget {
   languageCode?: string;
   messageThreadId?: number;
   chatType?: string;
+  businessConnectionId?: string;
+}
+
+function readBusinessConnectionId(value: unknown): string | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = (value as { business_connection_id?: unknown })
+    .business_connection_id;
+  return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
 }
 
 export function targetFromMessage(message: TelegramMessage): HandlerTarget | null {
@@ -60,6 +81,7 @@ export function targetFromMessage(message: TelegramMessage): HandlerTarget | nul
     typeof message.message_thread_id === "number"
       ? message.message_thread_id
       : undefined;
+  const businessConnectionId = readBusinessConnectionId(message);
   return {
     chatId: message.chat.id,
     userId: from.id,
@@ -69,6 +91,7 @@ export function targetFromMessage(message: TelegramMessage): HandlerTarget | nul
     languageCode: from.language_code,
     messageThreadId: threadId,
     chatType: message.chat.type,
+    ...(businessConnectionId ? { businessConnectionId } : {}),
   };
 }
 
@@ -82,6 +105,9 @@ export function targetFromCallback(
     message && typeof message.message_thread_id === "number"
       ? message.message_thread_id
       : undefined;
+  const businessConnectionId =
+    readBusinessConnectionId(callbackQuery) ??
+    readBusinessConnectionId(message);
   return {
     chatId: message?.chat?.id ?? from.id,
     userId: from.id,
@@ -91,6 +117,7 @@ export function targetFromCallback(
     languageCode: from.language_code,
     messageThreadId: threadId,
     chatType: message?.chat?.type,
+    ...(businessConnectionId ? { businessConnectionId } : {}),
   };
 }
 
@@ -111,21 +138,68 @@ function threadFields(
     : {};
 }
 
+function businessFields(
+  target: HandlerTarget,
+): { business_connection_id?: string } {
+  return target.businessConnectionId
+    ? { business_connection_id: target.businessConnectionId }
+    : {};
+}
+
+/**
+ * Telegram Business Mode rejects `web_app` buttons with BUTTON_TYPE_INVALID.
+ * Swap them for regular URL buttons while preserving every other button type.
+ */
+export function businessSafeReplyMarkup(
+  replyMarkup: TelegramReplyMarkup | undefined,
+  isBusiness: boolean,
+): TelegramReplyMarkup | undefined {
+  if (!replyMarkup || !isBusiness) return replyMarkup;
+  const rows = (replyMarkup as { inline_keyboard?: unknown }).inline_keyboard;
+  if (!Array.isArray(rows)) return replyMarkup;
+
+  const nextRows = rows.map((row) => {
+    if (!Array.isArray(row)) return row;
+    return row.map((button) => {
+      if (!button || typeof button !== "object" || Array.isArray(button)) {
+        return button;
+      }
+      const record = button as Record<string, unknown>;
+      if (!record.web_app || typeof record.web_app !== "object") return record;
+      const webApp = record.web_app as { url?: unknown };
+      const url =
+        typeof webApp.url === "string" && webApp.url.trim()
+          ? webApp.url
+          : MINI_APP_URL;
+      const next: Record<string, unknown> = { ...record, url };
+      delete next.web_app;
+      return next;
+    });
+  });
+
+  return { ...replyMarkup, inline_keyboard: nextRows };
+}
+
 export async function sendMessage(
   target: HandlerTarget,
   text: string,
   replyMarkup?: TelegramReplyMarkup,
   options: MessageFormatOptions = {},
 ): Promise<TelegramMessage> {
+  const markup = businessSafeReplyMarkup(
+    replyMarkup,
+    Boolean(target.businessConnectionId),
+  );
   return callTelegram("sendMessage", {
     chat_id: target.chatId,
     text,
     ...threadFields(target),
+    ...businessFields(target),
     ...(options.parseMode ? { parse_mode: options.parseMode } : {}),
     ...(options.disableLinkPreview
       ? { link_preview_options: { is_disabled: true } }
       : {}),
-    ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+    ...(markup ? { reply_markup: markup } : {}),
   });
 }
 
@@ -144,16 +218,21 @@ export async function editOrSendMessage(
     await sendMessage(target, text, replyMarkup, options);
     return;
   }
+  const markup = businessSafeReplyMarkup(
+    replyMarkup,
+    Boolean(target.businessConnectionId),
+  );
   try {
     await callTelegram("editMessageText", {
       chat_id: target.chatId,
       message_id: messageId,
+      ...businessFields(target),
       text,
       ...(options.parseMode ? { parse_mode: options.parseMode } : {}),
       ...(options.disableLinkPreview
         ? { link_preview_options: { is_disabled: true } }
         : {}),
-      ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+      ...(markup ? { reply_markup: markup } : {}),
     });
   } catch (error) {
     if (
@@ -177,18 +256,23 @@ export async function editMessageTextSafe(
   replyMarkup?: TelegramReplyMarkup,
   options: MessageFormatOptions = {},
 ): Promise<boolean> {
+  const markup = businessSafeReplyMarkup(
+    replyMarkup,
+    Boolean(target.businessConnectionId),
+  );
   try {
     await callTelegram(
       "editMessageText",
       {
         chat_id: target.chatId,
         message_id: messageId,
+        ...businessFields(target),
         text,
         ...(options.parseMode ? { parse_mode: options.parseMode } : {}),
         ...(options.disableLinkPreview
           ? { link_preview_options: { is_disabled: true } }
           : {}),
-        ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+        ...(markup ? { reply_markup: markup } : {}),
       },
       { retries: 0 },
     );
@@ -216,6 +300,7 @@ export async function sendChatActionSafe(
         chat_id: target.chatId,
         action,
         ...threadFields(target),
+        ...businessFields(target),
       },
       { retries: 0 },
     );

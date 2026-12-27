@@ -22,6 +22,7 @@ const ALLOWED_UPDATES: TelegramAllowedUpdate[] = [
   "chosen_inline_result",
   "business_connection",
   "business_message",
+  "edited_business_message",
 ];
 
 type LocaleCode = "en" | "am" | "ar" | "zh";
