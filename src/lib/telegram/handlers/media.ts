@@ -375,7 +375,7 @@ export async function handleMediaMessage(
           target,
           locale,
           userMessage: [
-            "[The visitor sent a voice note. Its transcription is below. Answer the spoken request as Abdrezak's official AI twin using only the portfolio knowledge snapshot.]",
+            "[The visitor sent a voice note. Its transcription is below. Answer the spoken request in the first person using only the portfolio knowledge snapshot.]",
             `Voice transcription: ${transcript}${captionNote}`,
             `Reply in the visitor's language (${locale}).`,
           ].join("\n\n"),
@@ -397,7 +397,7 @@ export async function handleMediaMessage(
           target,
           locale,
           userMessage: [
-            "[The visitor sent a voice note. Listen to the attached audio and answer the spoken question as Abdrezak's official AI twin using only the portfolio knowledge snapshot. The speaker may use English, Amharic, Arabic, or Chinese.]",
+            "[The visitor sent a voice note. Listen to the attached audio and answer the spoken question in the first person using only the portfolio knowledge snapshot. The speaker may use English, Amharic, Arabic, or Chinese.]",
             descriptor.caption
               ? `Caption from the visitor: ${descriptor.caption}`
               : "No caption was provided.",
@@ -429,7 +429,7 @@ export async function handleMediaMessage(
         target,
         locale,
         userMessage: [
-          `[The visitor attached a document named "${fileName}"${descriptor.caption ? ` with caption: "${descriptor.caption}"` : ""}. Read it, summarize what matters, explain specifically how Abdrezak's skills and digital services apply, and recommend the best-fitting service category (web, ai, network, creative, or other).]`,
+          `[The visitor attached a document named "${fileName}"${descriptor.caption ? ` with caption: "${descriptor.caption}"` : ""}. Read it, summarize what matters, explain specifically how your verified skills and digital services apply, and recommend the best-fitting service category (web, ai, network, creative, or other).]`,
           `Reply in the visitor's language (${locale}).`,
         ].join("\n\n"),
         historyText: `[Document${descriptor.caption ? `: ${descriptor.caption}` : ""}]`,
@@ -464,7 +464,7 @@ export async function handleMediaMessage(
       target,
       locale,
       userMessage: [
-        "[The visitor attached an image/screenshot/diagram. Analyze what is shown and explain concretely how Abdrezak's skills and digital services apply. Recommend the best-fitting service category (web, ai, network, creative, or other) and suggest next steps.]",
+        "[The visitor attached an image/screenshot/diagram. Analyze what is shown and explain concretely how your verified skills and digital services apply. Recommend the best-fitting service category (web, ai, network, creative, or other) and suggest next steps.]",
         captionLine,
         `Reply in the visitor's language (${locale}).`,
       ].join("\n\n"),

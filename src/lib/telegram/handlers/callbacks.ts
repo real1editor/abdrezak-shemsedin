@@ -112,7 +112,11 @@ export async function handleCallbackQuery(
 
   switch (data) {
     case "nav:home":
-      await respond(welcomeView(locale, target.firstName));
+      await respond(
+        welcomeView(locale, target.firstName, {
+          businessMode: Boolean(target.businessConnectionId),
+        }),
+      );
       return;
     case "nav:pillars":
       await respond(pillarsView(locale));

@@ -78,6 +78,7 @@ export interface TelegramCopy {
     greeting: string;
     greetingGeneric: string;
     intro: string;
+    businessIntro: string;
     body: string;
   };
   buttons: {
@@ -179,7 +180,9 @@ const en: TelegramCopy = {
     greeting: "👋 Hello, {name}!",
     greetingGeneric: "👋 Hello!",
     intro:
-      "I'm the portfolio assistant for Abdrezak Shemsedin (@ashakimo) — Electrical & Computer Engineering student, full-stack developer, and AI systems engineer.",
+      "I'm the official AI twin of Abdrezak Shemsedin (@ashakimo) — I'm an Electrical & Computer Engineering student, full-stack developer, and AI systems engineer.",
+    businessIntro:
+      "I'm Abdrezak Shemsedin (@ashakimo) — I'm an Electrical & Computer Engineering student, full-stack developer, and AI systems engineer.",
     body: "Explore the 7 pillars, browse featured projects, view credentials, or request a digital service right here in chat.",
   },
   buttons: {
@@ -217,7 +220,7 @@ const en: TelegramCopy = {
   },
   services: {
     title: "💼 Digital Services",
-    intro: "Services offered by Abdrezak (@ashakimo):",
+    intro: "Services I offer (@ashakimo):",
     cta: "📩 Ready to start? Tap below to request a service.",
     items: [
       {
@@ -259,7 +262,7 @@ const en: TelegramCopy = {
   },
   contact: {
     title: "📬 Contact & Official Links",
-    intro: "Reach Abdrezak (@ashakimo):",
+    intro: "Reach me (@ashakimo):",
     telegramLabel: "Telegram",
     websiteLabel: "Website",
     githubLabel: "GitHub",
@@ -294,7 +297,7 @@ const en: TelegramCopy = {
     cancelled:
       "❌ Request cancelled. Send /hire anytime to start again.",
     completed:
-      "✅ Thank you, {name}! Your service request has been sent to Abdrezak. He'll get back to you soon.",
+      "✅ Thank you, {name}! Your service request has been sent to me. I'll get back to you soon.",
     expired:
       "⏳ This conversation has expired. Please send /hire to start again.",
     invalidCategory: "Please choose one of the service categories below.",
@@ -302,9 +305,9 @@ const en: TelegramCopy = {
   ai: {
     thinking: "💭 Thinking…",
     cleared:
-      "🧹 Conversation cleared. Ask me anything about Abdrezak's portfolio, projects, or digital services.",
+      "🧹 Conversation cleared. Ask me anything about my portfolio, projects, or digital services.",
     unavailable:
-      "The AI twin is temporarily unavailable. Explore the portfolio below or send /hire to request a service.",
+      "I'm temporarily unavailable. Explore my portfolio below or send /hire to request a service.",
     voiceTooLong:
       "🎙 That voice note is too long (max 120 seconds). Please send a shorter one or type your question.",
     fileTooLarge: "📎 That file is too large (max 20 MB).",
@@ -315,7 +318,7 @@ const en: TelegramCopy = {
     askBot: "💬 Ask @ashakimoBot",
   },
   freeText:
-    "I can guide you through Abdrezak's portfolio using the buttons below. Send /hire to request a service.",
+    "I can guide you through my portfolio using the buttons below. Send /hire to request a service.",
   unknownCommand: "Unknown command. Send /start to open the main menu.",
   rateLimited:
     "You're sending messages too quickly. Please wait a moment and try again.",
@@ -329,7 +332,9 @@ const am: TelegramCopy = {
     greeting: "👋 ሰላም {name}!",
     greetingGeneric: "👋 ሰላም!",
     intro:
-      "እኔ የአብድረዛቅ ሸምሰዲን (@ashakimo) ፖርትፎሊዮ ረዳት ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ ተማሪ፣ ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር።",
+      "እኔ የአብድረዛቅ ሸምሰዲን (@ashakimo) ይፋዊ የAI መንትያ ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ ተማሪ፣ ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
+    businessIntro:
+      "እኔ አብድረዛቅ ሸምሰዲን (@ashakimo) ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ ተማሪ፣ ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
     body: "7 አምዶቹን ያስሱ፣ ተመራጭ ፕሮጀክቶችን ይመልከቱ፣ ማስረጃዎችን ይመልከቱ ወይም የዲጂታል አገልግሎት እዚሁ በቻት ይጠይቁ።",
   },
   buttons: {
@@ -366,7 +371,7 @@ const am: TelegramCopy = {
   },
   services: {
     title: "💼 ዲጂታል አገልግሎቶች",
-    intro: "አብድረዛቅ (@ashakimo) የሚሰጣቸው አገልግሎቶች፦",
+    intro: "እኔ (@ashakimo) የምሰጣቸው አገልግሎቶች፦",
     cta: "📩 ለመጀመር ዝግጁ ነዎት? አገልግሎት ለመጠየቅ ከታች ይጫኑ።",
     items: [
       {
@@ -405,7 +410,7 @@ const am: TelegramCopy = {
   },
   contact: {
     title: "📬 እውቂያ እና ይፋዊ አገናኞች",
-    intro: "ከአብድረዛቅ (@ashakimo) ጋር ይገናኙ፦",
+    intro: "እኔን (@ashakimo) ያግኙ፦",
     telegramLabel: "ቴሌግራም",
     websiteLabel: "ዌብሳይት",
     githubLabel: "GitHub",
@@ -439,16 +444,16 @@ const am: TelegramCopy = {
       "እባክዎ ትክክለኛ የመገናኛ መረጃ ያጋሩ (ቢያንስ 3 ፊደሎች)፣ ወይም ለማቆም /cancel ይላኩ።",
     cancelled: "❌ ጥያቄው ተሰርዟል። እንደገና ለመጀመር በፈለጉ ጊዜ /hire ይላኩ።",
     completed:
-      "✅ አመሰግናለሁ {name}! የአገልግሎት ጥያቄዎ ወደ አብድረዛቅ ተልኳል። በቅርቡ ያገኝዎታል።",
+      "✅ አመሰግናለሁ {name}! የአገልግሎት ጥያቄዎ ወደ እኔ ተልኳል። በቅርቡ አገኝዎታለሁ።",
     expired: "⏳ ውይይቱ ጊዜው አልፏል። እባክዎ /hire በመጻፍ እንደገና ይጀምሩ።",
     invalidCategory: "እባክዎ ከታች ካሉት የአገልግሎት ምድቦች አንዱን ይምረጡ።",
   },
   ai: {
     thinking: "💭 በማሰብ ላይ…",
     cleared:
-      "🧹 ውይይቱ ጸድቷል። ስለ አብድረዛቅ ፖርትፎሊዮ፣ ፕሮጀክቶች ወይም ዲጂታል አገልግሎቶች ማንኛውንም ጥያቄ ይጠይቁ።",
+      "🧹 ውይይቱ ጸድቷል። ስለ እኔ ፖርትፎሊዮ፣ ፕሮጀክቶች ወይም ዲጂታል አገልግሎቶች ማንኛውንም ጥያቄ ይጠይቁ።",
     unavailable:
-      "የAI ረዳቱ ለጊዜው አይገኝም። ከታች ባሉት አዝራሮች ፖርትፎሊዮውን ያስሱ ወይም አገልግሎት ለመጠየቅ /hire ይላኩ።",
+      "ለጊዜው አልገኝም። ከታች ባሉት አዝራሮች ፖርትፎሊዮዬን ያስሱ ወይም አገልግሎት ለመጠየቅ /hire ይላኩ።",
     voiceTooLong:
       "🎙 የድምጽ መልእክቱ በጣም ረጅም ነው (ከፍተኛው 120 ሰከንድ)። እባክዎ አጭር ይላኩ ወይም ጥያቄዎን ይጻፉ።",
     fileTooLarge: "📎 ፋይሉ በጣም ትልቅ ነው (ከፍተኛው 20 MB)።",
@@ -459,7 +464,7 @@ const am: TelegramCopy = {
     askBot: "💬 @ashakimoBotን ይጠይቁ",
   },
   freeText:
-    "የአብድረዛቅን ፖርትፎሊዮ በዚህ መልእክት በታች ያሉትን አዝራሮች በመጠቀም ማሰስ እችላለሁ። አገልግሎት ለመጠየቅ /hire ይላኩ።",
+    "የእኔን ፖርትፎሊዮ በዚህ መልእክት በታች ያሉትን አዝራሮች በመጠቀም ማሰስ እችላለሁ። አገልግሎት ለመጠየቅ /hire ይላኩ።",
   unknownCommand: "ያልታወቀ ትዕዛዝ። ዋና ምናሌውን ለመክፈት /start ይላኩ።",
   rateLimited:
     "በጣም ቶሎ ብዙ መልእክቶችን እየላኩ ነው። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።",
@@ -473,7 +478,9 @@ const ar: TelegramCopy = {
     greeting: "👋 مرحبًا {name}!",
     greetingGeneric: "👋 مرحبًا!",
     intro:
-      "أنا مساعد معرض أعمال عبد الرزاق شمس الدين (@ashakimo) — طالب هندسة كهربائية وحاسوب، مطوّر متكامل، ومهندس أنظمة ذكاء اصطناعي.",
+      "أنا التوأم الذكي الرسمي لعبد الرزاق شمس الدين (@ashakimo) — طالب هندسة كهربائية وحاسوب، مطوّر متكامل، ومهندس أنظمة ذكاء اصطناعي.",
+    businessIntro:
+      "أنا عبد الرزاق شمس الدين (@ashakimo) — طالب هندسة كهربائية وحاسوب، مطوّر متكامل، ومهندس أنظمة ذكاء اصطناعي.",
     body: "استكشف الركائز السبع، وتصفّح المشاريع المميزة، واطّلع على الشهادات، أو اطلب خدمة رقمية مباشرة من المحادثة.",
   },
   buttons: {
@@ -510,7 +517,7 @@ const ar: TelegramCopy = {
   },
   services: {
     title: "💼 الخدمات الرقمية",
-    intro: "الخدمات التي يقدمها عبد الرزاق (@ashakimo):",
+    intro: "الخدمات التي أقدمها (@ashakimo):",
     cta: "📩 جاهز للبدء؟ اضغط لطلب خدمة.",
     items: [
       {
@@ -548,7 +555,7 @@ const ar: TelegramCopy = {
   },
   contact: {
     title: "📬 التواصل والروابط الرسمية",
-    intro: "تواصل مع عبد الرزاق (@ashakimo):",
+    intro: "تواصل معي (@ashakimo):",
     telegramLabel: "تيليجرام",
     websiteLabel: "الموقع",
     githubLabel: "GitHub",
@@ -582,16 +589,16 @@ const ar: TelegramCopy = {
       "يرجى تقديم وسيلة تواصل صالحة (3 أحرف على الأقل)، أو أرسل /cancel للإيقاف.",
     cancelled: "❌ تم إلغاء الطلب. أرسل /hire في أي وقت للبدء من جديد.",
     completed:
-      "✅ شكرًا لك {name}! تم إرسال طلب الخدمة إلى عبد الرزاق وسيتواصل معك قريبًا.",
+      "✅ شكرًا لك {name}! تم إرسال طلب الخدمة إليّ وسأتواصل معك قريبًا.",
     expired: "⏳ انتهت صلاحية المحادثة. يرجى إرسال /hire للبدء من جديد.",
     invalidCategory: "يرجى اختيار إحدى فئات الخدمة أدناه.",
   },
   ai: {
     thinking: "💭 أفكر…",
     cleared:
-      "🧹 تم مسح المحادثة. اسألني أي شيء عن معرض أعمال عبد الرزاق أو مشاريعه أو خدماته الرقمية.",
+      "🧹 تم مسح المحادثة. اسألني أي شيء عن معرض أعمالي أو مشاريعي أو خدماتي الرقمية.",
     unavailable:
-      "المساعد الذكي غير متاح مؤقتًا. استكشف المعرض عبر الأزرار أدناه أو أرسل /hire لطلب خدمة.",
+      "أنا غير متاح مؤقتًا. استكشف معرض أعمالي عبر الأزرار أدناه أو أرسل /hire لطلب خدمة.",
     voiceTooLong:
       "🎙 الرسالة الصوتية طويلة جدًا (الحد الأقصى 120 ثانية). أرسل رسالة أقصر أو اكتب سؤالك.",
     fileTooLarge: "📎 الملف كبير جدًا (الحد الأقصى 20 ميغابايت).",
@@ -602,7 +609,7 @@ const ar: TelegramCopy = {
     askBot: "💬 اسأل @ashakimoBot",
   },
   freeText:
-    "يمكنني مساعدتك في استكشاف معرض أعمال عبد الرزاق عبر الأزرار أدناه. أرسل /hire لطلب خدمة.",
+    "يمكنني مساعدتك في استكشاف معرض أعمالي عبر الأزرار أدناه. أرسل /hire لطلب خدمة.",
   unknownCommand: "أمر غير معروف. أرسل /start لفتح القائمة الرئيسية.",
   rateLimited:
     "أنت ترسل رسائل بسرعة كبيرة. يرجى الانتظار قليلًا والمحاولة مجددًا.",
@@ -616,7 +623,9 @@ const zh: TelegramCopy = {
     greeting: "👋 你好，{name}！",
     greetingGeneric: "👋 你好！",
     intro:
-      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的作品集助手——电气与计算机工程专业学生、全栈开发者、AI 系统工程师。",
+      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的官方 AI 分身——电气与计算机工程专业学生、全栈开发者、AI 系统工程师。",
+    businessIntro:
+      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）——电气与计算机工程专业学生、全栈开发者、AI 系统工程师。",
     body: "探索七大领域、浏览精选项目、查看证书，或直接在对话中申请数字服务。",
   },
   buttons: {
@@ -653,7 +662,7 @@ const zh: TelegramCopy = {
   },
   services: {
     title: "💼 数字服务",
-    intro: "阿布德雷扎克（@ashakimo）提供的服务：",
+    intro: "我提供的服务（@ashakimo）：",
     cta: "📩 准备好了吗？点击申请服务。",
     items: [
       {
@@ -690,7 +699,7 @@ const zh: TelegramCopy = {
   },
   contact: {
     title: "📬 联系与官方链接",
-    intro: "联系阿布德雷扎克（@ashakimo）：",
+    intro: "联系我（@ashakimo）：",
     telegramLabel: "Telegram",
     websiteLabel: "网站",
     githubLabel: "GitHub",
@@ -722,16 +731,16 @@ const zh: TelegramCopy = {
     invalidContact: "请提供有效的联系方式（至少 3 个字符），或发送 /cancel 取消。",
     cancelled: "❌ 已取消请求。随时发送 /hire 重新开始。",
     completed:
-      "✅ 谢谢 {name}！你的服务请求已发送给阿布德雷扎克，他会尽快回复你。",
+      "✅ 谢谢 {name}！你的服务请求已发送给我，我会尽快回复你。",
     expired: "⏳ 会话已过期。请发送 /hire 重新开始。",
     invalidCategory: "请选择下方的服务类别。",
   },
   ai: {
     thinking: "💭 思考中…",
     cleared:
-      "🧹 对话已清除。欢迎询问关于阿布德雷扎克的作品集、项目或数字服务的任何问题。",
+      "🧹 对话已清除。欢迎询问关于我的作品集、项目或数字服务的任何问题。",
     unavailable:
-      "AI 助手暂时不可用。请通过下方按钮浏览作品集，或发送 /hire 申请服务。",
+      "我暂时无法使用。请通过下方按钮浏览我的作品集，或发送 /hire 申请服务。",
     voiceTooLong: "🎙 语音消息过长（最多 120 秒）。请发送更短的语音或直接输入问题。",
     fileTooLarge: "📎 文件过大（最大 20 MB）。",
     mediaUnsupported: "📎 不支持的文件类型。请发送语音、照片或图片/文本文档。",
@@ -739,7 +748,7 @@ const zh: TelegramCopy = {
     askBot: "💬 询问 @ashakimoBot",
   },
   freeText:
-    "我可以帮你通过下方按钮探索阿布德雷扎克的作品集。发送 /hire 申请服务。",
+    "我可以帮你通过下方按钮探索我的作品集。发送 /hire 申请服务。",
   unknownCommand: "未知命令。发送 /start 打开主菜单。",
   rateLimited: "你发送消息太快了，请稍等片刻再试。",
   errorGeneric: "出了点问题。请重试或发送 /start。",

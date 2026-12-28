@@ -461,10 +461,31 @@ await test("rejects missing or invalid secret token with 401", async () => {
 
 await test("greets in all 4 languages on /start with auto-detection", async () => {
   const cases = [
-    { code: "en-US", userId: 9101, marker: "Abdrezak Shemsedin" },
-    { code: "am-ET", userId: 9102, marker: "አብድረዛቅ" },
-    { code: "ar-SA", userId: 9103, marker: "عبد الرزاق" },
-    { code: "zh-hans", userId: 9104, marker: "阿布德雷扎克" },
+    {
+      code: "en-US",
+      userId: 9101,
+      marker: "Abdrezak Shemsedin",
+      twinMarker: "I'm the official AI twin of Abdrezak Shemsedin",
+    },
+    {
+      code: "am-ET",
+      userId: 9102,
+      marker: "አብድረዛቅ",
+      twinMarker:
+        "እኔ የአብድረዛቅ ሸምሰዲን (@ashakimo) ይፋዊ የAI መንትያ ነኝ",
+    },
+    {
+      code: "ar-SA",
+      userId: 9103,
+      marker: "عبد الرزاق",
+      twinMarker: "أنا التوأم الذكي الرسمي لعبد الرزاق شمس الدين",
+    },
+    {
+      code: "zh-hans",
+      userId: 9104,
+      marker: "阿布德雷扎克",
+      twinMarker: "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的官方 AI 分身",
+    },
   ];
   for (const item of cases) {
     resetCalls();
@@ -482,6 +503,10 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
     assert.ok(
       send.payload.text.includes(item.marker),
       `localized greeting for ${item.code}`,
+    );
+    assert.ok(
+      send.payload.text.includes(item.twinMarker),
+      `first-person official AI twin greeting for ${item.code}`,
     );
     const buttons = flatButtons(send.payload.reply_markup);
     assert.ok(
@@ -513,6 +538,42 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       openMiniApp?.web_app?.url,
       "https://abdrezak-shemsedin.vercel.app",
       "Mini App web_app button URL",
+    );
+  }
+});
+
+await test("business /start greetings stay first-person without AI-twin framing in all locales", async () => {
+  const cases = [
+    { code: "en", forbidden: "AI twin" },
+    { code: "am", forbidden: "መንትያ" },
+    { code: "ar", forbidden: "التوأم الذكي" },
+    { code: "zh", forbidden: "AI 分身" },
+  ];
+  for (const [index, item] of cases.entries()) {
+    resetCalls();
+    const base = messageUpdate({
+      userId: 9150 + index,
+      text: "/start",
+      languageCode: item.code,
+      firstName: "Tester",
+    });
+    const response = await postUpdate({
+      update_id: nextUpdateId(),
+      business_message: {
+        ...base.message,
+        business_connection_id: `biz-greeting-${item.code}`,
+      },
+    });
+    assert.equal(response.status, 200);
+    const send = findCall("sendMessage");
+    assert.ok(send, `business sendMessage for ${item.code}`);
+    assert.ok(
+      send.payload.text.includes(i18n.t(item.code).welcome.businessIntro),
+      `localized business intro for ${item.code}`,
+    );
+    assert.ok(
+      !send.payload.text.includes(item.forbidden),
+      `no AI-twin framing in business greeting (${item.code})`,
     );
   }
 });
@@ -1142,6 +1203,14 @@ await test("routes edited_message and business_message updates", async () => {
     businessReply.payload.text.includes("Abdrezak Shemsedin"),
     "business_message handled",
   );
+  assert.ok(
+    businessReply.payload.text.includes("I'm Abdrezak Shemsedin"),
+    "business greeting speaks in the first person",
+  );
+  assert.ok(
+    !businessReply.payload.text.includes("AI twin"),
+    "business greeting has no AI-twin framing",
+  );
   assert.equal(
     businessReply.payload.business_connection_id,
     businessConnectionId,
@@ -1239,6 +1308,21 @@ await test("forwards business_connection_id through AI business chat streaming",
         (call) => call.payload.business_connection_id === businessConnectionId,
       ),
       "business_connection_id forwarded on streaming edits",
+    );
+
+    const businessPrompt =
+      aiRequests[0].body.systemInstruction.parts[0].text;
+    assert.ok(
+      businessPrompt.startsWith("You are Abdrezak Shemsedin (@ashakimo)."),
+      "business persona speaks as Abdrezak directly",
+    );
+    assert.ok(
+      businessPrompt.includes("first person as yourself"),
+      "business persona is explicitly first-person",
+    );
+    assert.ok(
+      !businessPrompt.includes("AI twin"),
+      "business prompt has no AI-twin framing",
     );
 
     const finalButtons = flatButtons(
@@ -1596,6 +1680,24 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     assert.ok(
       systemPrompt.includes(knowledge.versionHash),
       "knowledge versionHash injected",
+    );
+    assert.ok(
+      systemPrompt.includes(
+        "the official AI twin of Abdrezak Shemsedin (@ashakimo)",
+      ),
+      "direct persona frames the official AI twin",
+    );
+    assert.ok(
+      systemPrompt.includes("first person"),
+      "direct persona requires first-person voice",
+    );
+    assert.ok(
+      systemPrompt.includes("I am a 5th-year ECE"),
+      "identity facts are stated in the first person",
+    );
+    assert.ok(
+      !systemPrompt.includes("as his official AI twin"),
+      "no third-person twin framing in the system prompt",
     );
     assert.ok(systemPrompt.includes("@ashakimo"));
     assert.ok(systemPrompt.includes("real1editor"));

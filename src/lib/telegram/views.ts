@@ -287,14 +287,18 @@ export function leadCancelKeyboard(locale: LocaleCode): TelegramReplyMarkup {
 export function welcomeView(
   locale: LocaleCode,
   firstName?: string,
+  options: { businessMode?: boolean } = {},
 ): ViewContent {
   const copy = t(locale);
   const name = firstName?.trim();
   const greeting = name
     ? formatMessage(copy.welcome.greeting, { name })
     : copy.welcome.greetingGeneric;
+  const intro = options.businessMode
+    ? copy.welcome.businessIntro
+    : copy.welcome.intro;
   return {
-    text: `${greeting}\n\n${copy.welcome.intro}\n\n${copy.welcome.body}`,
+    text: `${greeting}\n\n${intro}\n\n${copy.welcome.body}`,
     replyMarkup: mainMenuKeyboard(locale),
   };
 }

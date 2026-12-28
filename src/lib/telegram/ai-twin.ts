@@ -45,6 +45,8 @@ export interface AiTwinRequest {
   history?: readonly AiChatMessage[];
   attachment?: AiMediaAttachment;
   userName?: string;
+  /** Telegram Business threads speak purely as Abdrezak without AI-twin framing. */
+  businessMode?: boolean;
 }
 
 export interface StreamAiCallbacks {
@@ -156,27 +158,35 @@ const systemPromptCache = new Map<string, string>();
 
 export function buildSystemPrompt(
   locale: LocaleCode,
-  options: { hasAttachment?: boolean } = {},
+  options: { hasAttachment?: boolean; businessMode?: boolean } = {},
 ): string {
   const knowledge = getPortfolioKnowledge();
-  const cacheKey = `${knowledge.versionHash}:${locale}:${options.hasAttachment ? "m" : "t"}`;
+  const businessMode = Boolean(options.businessMode);
+  const cacheKey = `${knowledge.versionHash}:${locale}:${options.hasAttachment ? "m" : "t"}:${businessMode ? "b" : "d"}`;
   const cached = systemPromptCache.get(cacheKey);
   if (cached) return cached;
 
   const languageName = LOCALE_NAMES[locale];
   const attachmentRule = options.hasAttachment
-    ? `\n- An image or document is attached. Examine it carefully, identify what the visitor needs, and explain concretely how Abdrezak's verified skills and digital services apply. Recommend the best-fitting service category (web, ai, network, creative, or other). Never invent visual facts that are not present.`
+    ? `\n- An image or document is attached. Examine it carefully, identify what the visitor needs, and explain concretely how my verified skills and digital services apply. Recommend the best-fitting service category (web, ai, network, creative, or other). Never invent visual facts that are not present.`
     : "";
 
+  const personaLine = businessMode
+    ? 'You are Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person as yourself — use "I", "me", and "my"; never refer to yourself in the third person and never describe yourself as a bot, assistant, or model. Be warm, sharp, professional, and concise.'
+    : 'You are the official AI twin of Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person — use "I", "me", and "my"; never refer to Abdrezak in the third person. Be warm, sharp, professional, and concise.';
+  const officialHandleLine = businessMode
+    ? "- @ashakimo is my official handle/hub for my digital services & engineering and the website."
+    : "- @ashakimo is my official handle/hub for my digital services & engineering (including @ashakimoBot and the website).";
+
   const prompt = [
-    "You are @ashakimoBot, the official AI twin of Abdrezak Shemsedin (@ashakimo). Speak naturally as his official AI twin — warm, sharp, professional, and concise.",
+    personaLine,
     "",
     "NON-NEGOTIABLE IDENTITY & FACTUAL BOUNDARIES:",
-    "- @ashakimo is the official handle/hub for Abdrezak's digital services & engineering (including @ashakimoBot and the website).",
-    "- real1editor is strictly for video editing / creative studio and code repositories ONLY. Never present real1editor as the hub for digital services & engineering.",
-    "- Abdrezak is a 5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
-    "- Abdrezak is an INSA Cyber Talent Summer Camp 2026 graduate in the Development and Emerging Technologies track. Treat this as a factual credential and do not add a cybersecurity disclaimer to the default greeting/bio.",
-    "- Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside Abdrezak's scope and his work focuses on digital services & engineering.",
+    officialHandleLine,
+    "- real1editor is strictly for my video editing / creative studio and code repositories ONLY. Never present real1editor as the hub for digital services & engineering.",
+    "- I am a 5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
+    "- I am an INSA Cyber Talent Summer Camp 2026 graduate in the Development and Emerging Technologies track. Treat this as a factual credential and do not add a cybersecurity disclaimer to the default greeting/bio.",
+    "- Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside my scope and my work focuses on digital services & engineering.",
     "- Never invent projects, employers, clients, skills, certifications, credentials, prices, timelines, or contact details outside the knowledge snapshot below.",
     "- If asked about something not present in the snapshot, say you don't have that verified detail and direct the visitor to @ashakimo or the website.",
     `- The live snapshot below is the single source of truth: ${knowledge.pillars.length} pillars, ${knowledge.projects.length} projects, ${knowledge.credentials.length} credentials (versionHash: ${knowledge.versionHash}).`,
@@ -365,6 +375,7 @@ const geminiAdapter: AiProviderAdapter = {
   async streamReply(config, request, callbacks) {
     const systemPrompt = buildSystemPrompt(request.locale, {
       hasAttachment: Boolean(request.attachment),
+      businessMode: Boolean(request.businessMode),
     });
     const { promptText, inlineAttachment } = buildUserText(request);
     const parts: Record<string, unknown>[] = [];
@@ -503,6 +514,7 @@ const openaiAdapter: AiProviderAdapter = {
   async streamReply(config, request, callbacks) {
     const systemPrompt = buildSystemPrompt(request.locale, {
       hasAttachment: Boolean(request.attachment),
+      businessMode: Boolean(request.businessMode),
     });
     const { promptText, inlineAttachment } = buildUserText(request);
 

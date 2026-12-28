@@ -113,7 +113,9 @@ export async function handleCommand(
     case "start":
     case "menu":
     case "help": {
-      const view = welcomeView(locale, target.firstName);
+      const view = welcomeView(locale, target.firstName, {
+        businessMode: Boolean(target.businessConnectionId),
+      });
       await sendMessage(target, view.text, view.replyMarkup);
       return;
     }

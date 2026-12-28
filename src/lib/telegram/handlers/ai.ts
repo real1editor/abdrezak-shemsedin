@@ -128,6 +128,7 @@ export async function handleAiTwinTurn(
         history,
         attachment: options.attachment,
         userName: target.firstName,
+        businessMode: Boolean(target.businessConnectionId),
       },
       {
         onDelta: async (text) => {

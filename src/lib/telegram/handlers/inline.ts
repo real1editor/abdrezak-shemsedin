@@ -68,7 +68,7 @@ function buildSearchEntries(): SearchEntry[] {
 
   /* ------------------------------ Profile card ----------------------------- */
   const profileHtml = [
-    `<b>${escapeHtml(identity.fullName)} — @ashakimo</b>`,
+    `<b>About me — ${escapeHtml(identity.fullName)} (@ashakimo)</b>`,
     escapeHtml(identity.headline),
     "",
     escapeHtml(identity.bio),
@@ -128,7 +128,7 @@ function buildSearchEntries(): SearchEntry[] {
     title: "Digital Services — @ashakimo",
     description: truncate(
       knowledge.services.map((service) => service.title).join(" · ") ||
-        "Digital services & engineering by Abdrezak (@ashakimo)",
+        "My digital services & engineering (@ashakimo)",
       120,
     ),
     keywords: [
@@ -138,7 +138,8 @@ function buildSearchEntries(): SearchEntry[] {
       "request",
       "work with",
       "freelance",
-      "what can he build",
+      "what can you build",
+      "what do you build",
       ...knowledge.services.flatMap((service) => service.title.split(/\s+/)),
     ],
     searchText: "",
@@ -158,7 +159,7 @@ function buildSearchEntries(): SearchEntry[] {
         "",
         escapeHtml(service.description),
         "",
-        "Provided by Abdrezak Shemsedin (@ashakimo) — digital services & engineering.",
+        "I'm Abdrezak Shemsedin (@ashakimo) — I provide digital services & engineering.",
         `Request this service in chat: ${escapeHtml(BOT_URL)} (send /hire)`,
       ].join("\n"),
     });
@@ -310,7 +311,7 @@ function buildSearchEntries(): SearchEntry[] {
     )
     .join("\n");
   const contactHtml = [
-    `<b>📬 Contact Abdrezak Shemsedin (@ashakimo)</b>`,
+    `<b>📬 Contact me — Abdrezak Shemsedin (@ashakimo)</b>`,
     "",
     `💬 <b>Official Telegram:</b> @ashakimo — ${escapeHtml(contact.telegram)}`,
     `🤖 <b>Official bot:</b> @ashakimoBot`,
@@ -371,7 +372,7 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
     .sort((a, b) => Number(b.featured) - Number(a.featured))
     .slice(0, 5);
   const topProjectsHtml = [
-    "<b>🚀 Top Projects — Abdrezak Shemsedin (@ashakimo)</b>",
+    "<b>🚀 My Top Projects — Abdrezak Shemsedin (@ashakimo)</b>",
     "",
     ...topProjects.map(
       (project, index) =>
@@ -402,12 +403,12 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
     keywords: ["mini app", "open", "portfolio", "website"],
     searchText: "",
     messageHtml: [
-      `<b>📱 Abdrezak Shemsedin (@ashakimo) — Portfolio Mini App</b>`,
+      `<b>📱 My Portfolio Mini App — Abdrezak Shemsedin (@ashakimo)</b>`,
       "",
       escapeHtml(knowledge.identity.headline),
       "",
       `Open the Mini App: ${escapeHtml(projectMiniAppUrl())}`,
-      `Ask the AI twin: ${escapeHtml(BOT_URL)}`,
+      `Ask me in chat: ${escapeHtml(BOT_URL)}`,
     ].join("\n"),
     featured: true,
   };

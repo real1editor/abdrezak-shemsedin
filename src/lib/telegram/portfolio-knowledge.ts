@@ -418,7 +418,7 @@ const ECOSYSTEM_REGISTRY: readonly EcosystemEntry[] = [
     pillarIds: ["fullstack"],
     aliases: ["visitwerabe", "Visit Werabe", "visit werabe"],
     summary:
-      "Full-stack web project listed in Abdrezak's portfolio ecosystem; a public case study is not yet published on the website.",
+      "Full-stack web project in my portfolio ecosystem; a public case study is not yet published on the website.",
   },
   {
     slug: "life-command-automation",
@@ -426,7 +426,7 @@ const ECOSYSTEM_REGISTRY: readonly EcosystemEntry[] = [
     pillarIds: ["ai"],
     aliases: ["life-command-automation", "Life Command Automation", "Life Command"],
     summary:
-      "AI systems / automation project in Abdrezak's portfolio ecosystem; a full case study is not yet published on the website.",
+      "AI systems / automation project in my portfolio ecosystem; a full case study is not yet published on the website.",
   },
   {
     slug: "ashakimo-bot",
@@ -434,7 +434,7 @@ const ECOSYSTEM_REGISTRY: readonly EcosystemEntry[] = [
     pillarIds: ["ai", "fullstack"],
     aliases: ["@ashakimoBot", "ashakimoBot", "ashakimo bot"],
     summary:
-      "Official Telegram AI twin and Mini App for Abdrezak Shemsedin (@ashakimo) — digital services & engineering. Ask by text or voice, search inline, or open the portfolio.",
+      "My official Telegram bot and Mini App — digital services & engineering. Ask me by text or voice, search inline, or open my portfolio.",
     links: [{ label: "Open in Telegram", href: "https://t.me/ashakimoBot" }],
   },
   {
@@ -443,7 +443,7 @@ const ECOSYSTEM_REGISTRY: readonly EcosystemEntry[] = [
     pillarIds: ["ai"],
     aliases: ["Sebegne AI", "Sebegne"],
     summary:
-      "AI system project in Abdrezak's portfolio ecosystem; a full case study is not yet published on the website.",
+      "AI system project in my portfolio ecosystem; a full case study is not yet published on the website.",
   },
   {
     slug: "biometric-face-recognition",
@@ -469,7 +469,7 @@ const ECOSYSTEM_REGISTRY: readonly EcosystemEntry[] = [
       "BTC price prediction",
     ],
     summary:
-      "Machine learning / deep learning project for Bitcoin price prediction in Abdrezak's portfolio ecosystem.",
+      "Machine learning / deep learning project for Bitcoin price prediction in my portfolio ecosystem.",
   },
 ];
 
@@ -496,6 +496,11 @@ function socialHref(id: string, fallback: string): string {
   return profile.socials.find((social) => social.id === id)?.href ?? fallback;
 }
 
+function toFirstPersonBio(bio: string, fullName: string): string {
+  const prefix = `${fullName} is `;
+  return bio.startsWith(prefix) ? `I'm ${bio.slice(prefix.length)}` : bio;
+}
+
 function buildIdentity(): PortfolioIdentity {
   const officialUrl = socialHref("telegram", "https://t.me/ashakimo");
 
@@ -512,7 +517,7 @@ function buildIdentity(): PortfolioIdentity {
     initials: profile.initials,
     headline: profile.headline,
     shortHeadline: profile.shortHeadline,
-    bio: profile.bio,
+    bio: toFirstPersonBio(profile.bio, profile.fullName),
     philosophy: profile.philosophy,
     philosophyPrinciples: [...profile.philosophyPrinciples],
     location: profile.location,
@@ -594,12 +599,12 @@ function buildIdentity(): PortfolioIdentity {
         "5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
       insa: "INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track).",
       cybersecurityClarification:
-        "Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside Abdrezak's scope and his work focuses on digital services & engineering.",
+        "Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside my scope and my work focuses on digital services & engineering.",
       rules: [
-        "@ashakimo is the official handle for digital services & engineering; @ashakimoBot is the official Telegram bot.",
-        "real1editor is strictly for video editing and code repositories only.",
-        "Abdrezak is a 5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
-        "Abdrezak is an INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track) — a factual credential. Do not volunteer a cybersecurity disclaimer unless the visitor explicitly asks about security/audit services.",
+        "@ashakimo is my official handle for digital services & engineering; @ashakimoBot is my official Telegram bot.",
+        "real1editor is strictly for my video editing and code repositories only.",
+        "I am a 5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
+        "I am an INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track) — a factual credential. Do not volunteer a cybersecurity disclaimer unless the visitor explicitly asks about security/audit services.",
       ],
     },
   };
