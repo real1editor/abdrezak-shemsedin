@@ -1,22 +1,123 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Menu, X, ChevronRight, Download } from "lucide-react";
 import { motion, useScroll, useSpring, AnimatePresence } from "framer-motion";
 import IsoLogo from "@/components/iso-logo";
 import { usePortfolio } from "@/components/portfolio-context";
 import { ThemeToggle } from "./shared";
 
+const PENDING_HASH_KEY = "portfolio:pending-section-hash";
+const HEADER_OFFSET = 96;
+
+function releaseBodyScrollLock() {
+  if (typeof document === "undefined") return;
+  document.body.style.overflow = "";
+  document.body.style.position = "";
+}
+
+function scrollToSection(hash: string): boolean {
+  const id = decodeURIComponent(hash.replace(/^#/, ""));
+  if (!id) return false;
+  const target = document.getElementById(id);
+  if (!target) return false;
+  const top = Math.max(
+    target.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET,
+    0,
+  );
+  const reduceMotion =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({
+    top,
+    behavior: reduceMotion ? "auto" : "smooth",
+  });
+  return true;
+}
+
 export default function Header() {
   const { data, meta } = usePortfolio();
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, {
     stiffness: 120,
     damping: 30,
     restDelta: 0.001,
   });
+
+  const isHome = pathname === "/" || pathname === "";
+
+  const closeMobileMenu = useCallback(() => {
+    setOpen(false);
+    releaseBodyScrollLock();
+  }, []);
+
+  const scrollAfterMenuClose = useCallback(
+    (hash: string, attempts = 0) => {
+      window.requestAnimationFrame(() => {
+        if (scrollToSection(hash)) return;
+        if (attempts < 10) {
+          window.setTimeout(
+            () => scrollAfterMenuClose(hash, attempts + 1),
+            50,
+          );
+        }
+      });
+    },
+    [],
+  );
+
+  // After routing from a subpage to /#section, scroll once the home page mounts.
+  useEffect(() => {
+    if (!isHome) return;
+    let pending: string | null = null;
+    try {
+      pending = window.sessionStorage.getItem(PENDING_HASH_KEY);
+    } catch {
+      pending = null;
+    }
+    if (!pending || !pending.startsWith("#")) return;
+    try {
+      window.sessionStorage.removeItem(PENDING_HASH_KEY);
+    } catch {
+      // sessionStorage may be unavailable; scroll still runs below.
+    }
+    if (window.location.hash !== pending) {
+      window.history.replaceState(null, "", pending);
+    }
+    const timer = window.setTimeout(() => {
+      releaseBodyScrollLock();
+      scrollAfterMenuClose(pending as string);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [isHome, scrollAfterMenuClose]);
+
+  const handleMobileHashClick = (
+    event: MouseEvent<HTMLAnchorElement>,
+    hash: string,
+  ) => {
+    event.preventDefault();
+    closeMobileMenu();
+    if (isHome) {
+      if (window.location.hash !== hash) {
+        window.history.pushState(null, "", hash);
+      }
+      scrollAfterMenuClose(hash);
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(PENDING_HASH_KEY, hash);
+    } catch {
+      // Fall back to a full navigation if sessionStorage is unavailable.
+      window.location.assign(`/${hash}`);
+      return;
+    }
+    router.push(`/${hash}`);
+  };
 
   const links = [
     { href: "#about", label: "About" },
@@ -101,7 +202,7 @@ export default function Header() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setOpen(false)}
+                    onClick={closeMobileMenu}
                     className={className}
                   >
                     {content}
@@ -110,7 +211,7 @@ export default function Header() {
                   <a
                     key={item.href}
                     href={item.href}
-                    onClick={() => setOpen(false)}
+                    onClick={(event) => handleMobileHashClick(event, item.href)}
                     className={className}
                   >
                     {content}
@@ -119,7 +220,7 @@ export default function Header() {
               })}
               <Link
                 href={data.resumeUrl}
-                onClick={() => setOpen(false)}
+                onClick={closeMobileMenu}
                 className="mt-2 flex items-center justify-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm font-medium text-emerald-300"
               >
                 <Download className="h-4 w-4" />
