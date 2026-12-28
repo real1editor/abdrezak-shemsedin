@@ -9,9 +9,9 @@
 
 import { callTelegram, type TelegramInlineQueryResult } from "../client";
 import {
-  MINI_APP_URL,
   TELEGRAM_BOT_START_URL,
   escapeHtml,
+  telegramMiniAppUrl,
 } from "../config";
 import {
   detectLocaleFromTelegram,
@@ -47,8 +47,7 @@ function sanitizeResultId(id: string): string {
 }
 
 function projectMiniAppUrl(slug?: string): string {
-  const base = MINI_APP_URL;
-  return slug ? `${base}?project=${encodeURIComponent(slug)}` : base;
+  return telegramMiniAppUrl(slug);
 }
 
 function inlineKeyboard(locale: LocaleCode, deepLink: string) {

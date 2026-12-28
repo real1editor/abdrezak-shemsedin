@@ -5,7 +5,10 @@ import {
   type TelegramAllowedUpdate,
   type TelegramBotCommand,
 } from "@/lib/telegram/client";
-import { resolveAdminChatId } from "@/lib/telegram/config";
+import {
+  TELEGRAM_MINI_APP_URL,
+  resolveAdminChatId,
+} from "@/lib/telegram/config";
 import { portfolioKnowledge } from "@/lib/telegram/portfolio-knowledge";
 
 export const runtime = "nodejs";
@@ -13,7 +16,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const WEBHOOK_URL = "https://abdrezak-shemsedin.vercel.app/api/telegram";
-const MINI_APP_URL = "https://abdrezak-shemsedin.vercel.app";
+const MINI_APP_URL = TELEGRAM_MINI_APP_URL;
 
 const ALLOWED_UPDATES: TelegramAllowedUpdate[] = [
   "message",

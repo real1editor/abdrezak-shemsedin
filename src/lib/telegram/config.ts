@@ -5,10 +5,22 @@
  * tests without pulling in any framework code.
  */
 
-export const MINI_APP_URL = "https://abdrezak-shemsedin.vercel.app";
+/** Public portfolio website URL (only for links explicitly labeled as the website). */
+export const WEBSITE_URL = "https://abdrezak-shemsedin.vercel.app";
 
-/** Direct Telegram Mini App link used where `web_app` buttons are not supported. */
+/** Backwards-compatible alias for the public portfolio website URL. */
+export const MINI_APP_URL = WEBSITE_URL;
+
+/** Direct Telegram Mini App link used for every Mini App button and link. */
 export const TELEGRAM_MINI_APP_URL = "https://t.me/ashakimoBot/abdrezak";
+
+/** Build a Telegram Mini App link, optionally deep-linking to a project via startapp. */
+export function telegramMiniAppUrl(startapp?: string): string {
+  const slug = startapp?.trim();
+  return slug
+    ? `${TELEGRAM_MINI_APP_URL}?startapp=${encodeURIComponent(slug)}`
+    : TELEGRAM_MINI_APP_URL;
+}
 
 /** Bot deep link used by inline fallback buttons to tag Business-originated starts. */
 export const TELEGRAM_BOT_START_URL = "https://t.me/ashakimoBot?start=from_business";
@@ -29,13 +41,13 @@ export function businessSafeWebAppUrl(rawUrl?: string): string {
     return candidate;
   }
 
-  const portfolioOrigin = new URL(MINI_APP_URL).origin;
+  const portfolioOrigin = new URL(WEBSITE_URL).origin;
   if (parsed.origin !== portfolioOrigin) return candidate;
   if (parsed.pathname && parsed.pathname !== "/") return candidate;
 
   const project = parsed.searchParams.get("project")?.trim();
   if (project) {
-    return `${TELEGRAM_MINI_APP_URL}?startapp=${encodeURIComponent(project)}`;
+    return telegramMiniAppUrl(project);
   }
   return TELEGRAM_MINI_APP_URL;
 }

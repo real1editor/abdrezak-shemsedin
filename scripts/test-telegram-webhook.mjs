@@ -533,11 +533,19 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       buttons.some((button) => button.callback_data === "nav:language"),
       "Language button",
     );
-    const openMiniApp = buttons.find((button) => button.web_app?.url);
+    const openMiniApp = buttons.find(
+      (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
+    );
     assert.equal(
-      openMiniApp?.web_app?.url,
-      "https://abdrezak-shemsedin.vercel.app",
-      "Mini App web_app button URL",
+      openMiniApp?.url,
+      "https://t.me/ashakimoBot/abdrezak",
+      "Mini App button uses the direct Telegram Mini App link",
+    );
+    assert.ok(
+      !buttons.some((button) =>
+        button.url?.startsWith("https://abdrezak-shemsedin.vercel.app"),
+      ),
+      "Mini App button never points to the website URL",
     );
   }
 });
@@ -736,11 +744,13 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
   assert.ok(card, "first project card sent");
   assert.ok(card.payload.text.includes(knowledge.projects[0].title));
   let buttons = flatButtons(card.payload.reply_markup);
-  let deepLink = buttons.find((button) => button.web_app?.url);
+  let deepLink = buttons.find((button) =>
+    button.url?.startsWith("https://t.me/ashakimoBot/abdrezak"),
+  );
   assert.equal(
-    deepLink?.web_app?.url,
-    `https://abdrezak-shemsedin.vercel.app?project=${knowledge.projects[0].slug}`,
-    "exact deep link for first project",
+    deepLink?.url,
+    `https://t.me/ashakimoBot/abdrezak?startapp=${knowledge.projects[0].slug}`,
+    "exact Telegram Mini App deep link for first project",
   );
   assert.ok(
     buttons.some((button) => button.callback_data === "prj:page:1"),
@@ -778,11 +788,13 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
       `tech stack on ${index}`,
     );
     buttons = flatButtons(card.payload.reply_markup);
-    deepLink = buttons.find((button) => button.web_app?.url);
+    deepLink = buttons.find((button) =>
+      button.url?.startsWith("https://t.me/ashakimoBot/abdrezak"),
+    );
     assert.equal(
-      deepLink?.web_app?.url,
-      `https://abdrezak-shemsedin.vercel.app?project=${project.slug}`,
-      `exact deep link for ${project.slug}`,
+      deepLink?.url,
+      `https://t.me/ashakimoBot/abdrezak?startapp=${project.slug}`,
+      `exact Telegram Mini App deep link for ${project.slug}`,
     );
     assert.ok(
       buttons.some(
@@ -875,6 +887,14 @@ await test("renders services, credentials, contact, and free-text fallback", asy
     contactButtons.some((button) => button.callback_data === "nav:hire"),
     "contact has one-tap hire button",
   );
+  assert.ok(
+    contactButtons.some(
+      (button) =>
+        button.text.includes("Website") &&
+        button.url === "https://abdrezak-shemsedin.vercel.app",
+    ),
+    "contact keeps the website link in its own Website button",
+  );
 
   resetCalls();
   await postUpdate(
@@ -888,9 +908,9 @@ await test("renders services, credentials, contact, and free-text fallback", asy
   assert.equal(fallback.payload.text, i18n.t("en").freeText);
   assert.ok(
     flatButtons(fallback.payload.reply_markup).some(
-      (button) => button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+      (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
     ),
-    "fallback carries main menu keyboard",
+    "fallback carries main menu keyboard with the direct Mini App link",
   );
 });
 
@@ -1255,9 +1275,9 @@ await test("routes edited_message and business_message updates", async () => {
   );
   assert.ok(
     flatButtons(editedReply.payload.reply_markup).some(
-      (button) => button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+      (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
     ),
-    "normal messages keep web_app buttons",
+    "normal messages use the direct Telegram Mini App link",
   );
 });
 
@@ -1666,10 +1686,9 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     const finalButtons = flatButtons(finalEdit.payload.reply_markup);
     assert.ok(
       finalButtons.some(
-        (button) =>
-          button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+        (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
       ),
-      "contextual Open Mini App button",
+      "contextual Open Mini App button uses the direct Telegram Mini App link",
     );
 
     // Grounding: versionHash, live pillars/projects/credentials + identity rules.
@@ -1938,9 +1957,9 @@ await test("photo attachment uses highest resolution, caption context, and hire 
     assert.ok(hireButton.text.includes("Hire / Request Service"));
     assert.ok(
       buttons.some(
-        (button) => button.web_app?.url === "https://abdrezak-shemsedin.vercel.app",
+        (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
       ),
-      "Open Mini App also present",
+      "Open Mini App also present with direct Telegram Mini App link",
     );
   } finally {
     resetAiMock();
@@ -1975,10 +1994,16 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
     assert.ok(result.input_message_content.message_text.length > 0);
     const buttons = flatButtons(result.reply_markup);
     assert.ok(
-      buttons.some((button) =>
+      buttons.some(
+        (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
+      ),
+      "Open Mini App button uses the direct Telegram Mini App link",
+    );
+    assert.ok(
+      !buttons.some((button) =>
         button.url?.startsWith("https://abdrezak-shemsedin.vercel.app"),
       ),
-      "Open Mini App deep link button",
+      "inline Mini App buttons never point to the website URL",
     );
     assert.ok(
       buttons.some(
@@ -1989,7 +2014,17 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
     );
   }
 
-  // Keyword search: Sebegne project + deep link with ?project=sebegne-ai
+  const profileCard = featured.find((result) =>
+    result.title.includes("Profile Overview"),
+  );
+  assert.ok(
+    profileCard.input_message_content.message_text.includes(
+      "Website:</b> https://abdrezak-shemsedin.vercel.app",
+    ),
+    "website stays in its own Website field on the profile card",
+  );
+
+  // Keyword search: Sebegne project + deep link with ?startapp=sebegne-ai
   resetCalls();
   await postUpdate(inlineUpdate({ userId, query: "Sebegne" }));
   answer = findCall("answerInlineQuery");
@@ -1998,10 +2033,11 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
   );
   assert.ok(sebegne, "Sebegne project found");
   assert.ok(
-    flatButtons(sebegne.reply_markup).some((button) =>
-      button.url?.includes("?project=sebegne-ai"),
+    flatButtons(sebegne.reply_markup).some(
+      (button) =>
+        button.url === "https://t.me/ashakimoBot/abdrezak?startapp=sebegne-ai",
     ),
-    "project deep link includes ?project=sebegne-ai",
+    "project deep link uses direct Telegram Mini App startapp URL",
   );
 
   // Keyword search: ECE pillar

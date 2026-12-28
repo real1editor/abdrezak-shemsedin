@@ -4,7 +4,7 @@
  */
 
 import type { TelegramReplyMarkup } from "./client";
-import { MINI_APP_URL } from "./config";
+import { WEBSITE_URL, telegramMiniAppUrl } from "./config";
 import {
   LANGUAGE_OPTIONS,
   formatMessage,
@@ -84,7 +84,7 @@ export function mainMenuKeyboard(locale: LocaleCode): TelegramReplyMarkup {
       { text: copy.buttons.language, callback_data: "nav:language" },
       {
         text: copy.buttons.openMiniApp,
-        web_app: { url: MINI_APP_URL },
+        url: telegramMiniAppUrl(),
       },
     ],
   ]);
@@ -157,9 +157,7 @@ function projectKeyboard(
   rows.push([
     {
       text: copy.projects.deepLinkButton,
-      web_app: {
-        url: `${MINI_APP_URL}?project=${encodeURIComponent(project.slug)}`,
-      },
+      url: telegramMiniAppUrl(project.slug),
     },
   ]);
 
@@ -217,7 +215,7 @@ export function contactKeyboard(locale: LocaleCode): TelegramReplyMarkup {
 
   const telegramUrl =
     knowledge.contact.telegram || "https://t.me/ashakimo";
-  const websiteUrl = knowledge.contact.website || MINI_APP_URL;
+  const websiteUrl = knowledge.contact.website || WEBSITE_URL;
   const githubUrl = hrefFor("github", "https://github.com/real1editor");
   const linkedinUrl = hrefFor(
     "linkedin",
@@ -476,7 +474,7 @@ export function contactView(locale: LocaleCode): ViewContent {
     knowledge.contact.links.find((link) => link.id === id)?.href ?? fallback;
 
   const telegramUrl = knowledge.contact.telegram || "https://t.me/ashakimo";
-  const websiteUrl = knowledge.contact.website || MINI_APP_URL;
+  const websiteUrl = knowledge.contact.website || WEBSITE_URL;
   const githubUrl = hrefFor("github", "https://github.com/real1editor");
   const linkedinUrl = hrefFor(
     "linkedin",
