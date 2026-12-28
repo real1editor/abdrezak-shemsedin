@@ -173,14 +173,10 @@ export function businessSafeReplyMarkup(
         const isWebApp =
           Boolean(record.web_app) && typeof record.web_app === "object";
 
-        // Drop the inline "Ask @ashakimoBot" URL button from business replies;
-        // Telegram Business Mode should keep only Mini App / Hire actions.
+        // Drop any inline button labeled @ashakimoBot from business replies,
+        // whether it is a URL button or the AI twin project mini-app button.
         const label = typeof record.text === "string" ? record.text : "";
-        if (
-          !isWebApp &&
-          typeof record.url === "string" &&
-          label.includes("@ashakimoBot")
-        ) {
+        if (label.toLowerCase().includes("@ashakimobot")) {
           continue;
         }
 

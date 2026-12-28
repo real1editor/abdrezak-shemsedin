@@ -1262,15 +1262,76 @@ await test("forwards business_connection_id through AI business chat streaming",
   }
 });
 
-await test("business-mode project Mini App button uses direct startapp URL", async () => {
+await test("business-mode replies remove the @ashakimoBot project button", async () => {
   process.env.GEMINI_API_KEY = "test-gemini-key";
   process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
-  aiMock.chunks = ["@ashakimoBot is Abdrezak's official Telegram AI twin."];
+  aiMock.chunks = ["Hi! I'm @ashakimoBot, Abdrezak's official Telegram AI twin."];
 
   try {
     const base = messageUpdate({
       userId: 9803,
-      text: "Tell me about @ashakimoBot",
+      text: "hi",
+      languageCode: "en",
+    });
+    resetCalls();
+    const response = await postUpdate({
+      update_id: nextUpdateId(),
+      business_message: {
+        ...base.message,
+        business_connection_id: "biz-conn-project",
+      },
+    });
+    assert.equal(response.status, 200);
+
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(edits.length >= 1, "streaming edits sent");
+    const finalButtons = flatButtons(
+      edits[edits.length - 1].payload.reply_markup,
+    );
+    assert.ok(
+      finalButtons.every((button) => !("web_app" in button)),
+      "final business keyboard has no web_app buttons",
+    );
+    assert.ok(
+      !finalButtons.some((button) => button.text.includes("@ashakimoBot")),
+      "no business-mode button is labeled @ashakimoBot",
+    );
+    assert.ok(
+      !finalButtons.some((button) =>
+        button.url?.includes("startapp=ashakimo-bot"),
+      ),
+      "no business-mode button uses the @ashakimoBot startapp URL",
+    );
+    assert.ok(
+      finalButtons.some(
+        (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
+      ),
+      "default Open Mini App button remains",
+    );
+    assert.ok(
+      !finalButtons.some(
+        (button) =>
+          button.url?.startsWith("https://abdrezak-shemsedin.vercel.app") ??
+          false,
+      ),
+      "business-mode Mini App buttons no longer use website URLs",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
+  }
+});
+
+await test("business-mode project Mini App button uses direct startapp URL", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+  aiMock.chunks = ["Sebegne AI is one of Abdrezak's AI projects."];
+
+  try {
+    const base = messageUpdate({
+      userId: 9804,
+      text: "Tell me about Sebegne AI",
       languageCode: "en",
     });
     resetCalls();
@@ -1296,17 +1357,9 @@ await test("business-mode project Mini App button uses direct startapp URL", asy
       finalButtons.some(
         (button) =>
           button.url ===
-          "https://t.me/ashakimoBot/abdrezak?startapp=ashakimo-bot",
+          "https://t.me/ashakimoBot/abdrezak?startapp=sebegne-ai",
       ),
       "project button converted to direct startapp URL",
-    );
-    assert.ok(
-      !finalButtons.some(
-        (button) =>
-          button.url?.startsWith("https://abdrezak-shemsedin.vercel.app") ??
-          false,
-      ),
-      "business-mode Mini App buttons no longer use website URLs",
     );
   } finally {
     resetAiMock();
@@ -1322,6 +1375,14 @@ await test("business-mode keyboards drop Ask @ashakimoBot while keeping Mini App
         [
           {
             text: "📱 Open Mini App",
+            web_app: {
+              url: "https://abdrezak-shemsedin.vercel.app/?project=ashakimo-bot",
+            },
+          },
+        ],
+        [
+          {
+            text: "📱 @ashakimoBot",
             web_app: {
               url: "https://abdrezak-shemsedin.vercel.app/?project=ashakimo-bot",
             },
@@ -1356,12 +1417,8 @@ await test("business-mode keyboards drop Ask @ashakimoBot while keeping Mini App
   );
 
   assert.ok(
-    !buttons.some(
-      (button) =>
-        button.text.includes("@ashakimoBot") &&
-        button.url === "https://t.me/ashakimoBot?start=from_business",
-    ),
-    "Ask @ashakimoBot inline URL button removed in business mode",
+    !buttons.some((button) => button.text.includes("@ashakimoBot")),
+    "all @ashakimoBot-labeled buttons removed in business mode",
   );
   assert.ok(
     !buttons.some((button) => button.url?.includes("?start=from_business")),
