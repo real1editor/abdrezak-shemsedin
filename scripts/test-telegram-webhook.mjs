@@ -1822,12 +1822,11 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
       "Open Mini App deep link button",
     );
     assert.ok(
-      !buttons.some(
+      buttons.some(
         (button) =>
-          button.text?.includes("@ashakimoBot") ||
           button.url === "https://t.me/ashakimoBot?start=from_business",
       ),
-      "Ask @ashakimoBot inline button removed",
+      "Ask @ashakimoBot button kept outside business connections",
     );
   }
 
