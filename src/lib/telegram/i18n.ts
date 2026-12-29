@@ -165,7 +165,6 @@ export interface TelegramCopy {
     fileTooLarge: string;
     mediaUnsupported: string;
     mediaFailed: string;
-    askBot: string;
   };
   freeText: string;
   unknownCommand: string;
@@ -315,7 +314,6 @@ const en: TelegramCopy = {
       "📎 Unsupported file type. Send a voice note, photo, or an image/text document.",
     mediaFailed:
       "⚠️ I couldn't process that attachment. Please try again or type your question.",
-    askBot: "💬 Ask @ashakimoBot",
   },
   freeText:
     "I can guide you through my portfolio using the buttons below. Send /hire to request a service.",
@@ -461,7 +459,6 @@ const am: TelegramCopy = {
       "📎 ያልተደገፈ የፋይል አይነት። የድምጽ መልእክት፣ ፎቶ ወይም የምስል/ጽሑፍ ሰነድ ይላኩ።",
     mediaFailed:
       "⚠️ ያንን አባሪ ማስተናገድ አልቻልኩም። እባክዎ እንደገና ይሞክሩ ወይም ጥያቄዎን ይጻፉ።",
-    askBot: "💬 @ashakimoBotን ይጠይቁ",
   },
   freeText:
     "የእኔን ፖርትፎሊዮ በዚህ መልእክት በታች ያሉትን አዝራሮች በመጠቀም ማሰስ እችላለሁ። አገልግሎት ለመጠየቅ /hire ይላኩ።",
@@ -606,7 +603,6 @@ const ar: TelegramCopy = {
       "📎 نوع الملف غير مدعوم. أرسل رسالة صوتية أو صورة أو مستندًا نصيًا/صوريًا.",
     mediaFailed:
       "⚠️ تعذّر معالجة هذا المرفق. حاول مرة أخرى أو اكتب سؤالك.",
-    askBot: "💬 اسأل @ashakimoBot",
   },
   freeText:
     "يمكنني مساعدتك في استكشاف معرض أعمالي عبر الأزرار أدناه. أرسل /hire لطلب خدمة.",
@@ -745,7 +741,6 @@ const zh: TelegramCopy = {
     fileTooLarge: "📎 文件过大（最大 20 MB）。",
     mediaUnsupported: "📎 不支持的文件类型。请发送语音、照片或图片/文本文档。",
     mediaFailed: "⚠️ 无法处理该附件。请重试或直接输入问题。",
-    askBot: "💬 询问 @ashakimoBot",
   },
   freeText:
     "我可以帮你通过下方按钮探索我的作品集。发送 /hire 申请服务。",

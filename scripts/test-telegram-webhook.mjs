@@ -1472,7 +1472,7 @@ await test("business-mode project Mini App button uses direct startapp URL", asy
   }
 });
 
-await test("business-mode keyboards drop Ask @ashakimoBot while keeping Mini App and Hire", () => {
+await test("business-mode keyboards keep Mini App and Hire only", () => {
   const safe = businessSafeReplyMarkup(
     {
       inline_keyboard: [
@@ -1482,20 +1482,6 @@ await test("business-mode keyboards drop Ask @ashakimoBot while keeping Mini App
             web_app: {
               url: "https://abdrezak-shemsedin.vercel.app/?project=ashakimo-bot",
             },
-          },
-        ],
-        [
-          {
-            text: "📱 @ashakimoBot",
-            web_app: {
-              url: "https://abdrezak-shemsedin.vercel.app/?project=ashakimo-bot",
-            },
-          },
-        ],
-        [
-          {
-            text: "💬 Ask @ashakimoBot",
-            url: "https://t.me/ashakimoBot?start=from_business",
           },
         ],
         [
@@ -1521,15 +1507,9 @@ await test("business-mode keyboards drop Ask @ashakimoBot while keeping Mini App
   );
 
   assert.ok(
-    !buttons.some((button) => button.text.includes("@ashakimoBot")),
-    "all @ashakimoBot-labeled buttons removed in business mode",
+    openMiniApps.length === 2,
+    "Open Mini App buttons preserved",
   );
-  assert.ok(
-    !buttons.some((button) => button.url?.includes("?start=from_business")),
-    "no business-mode button uses the Ask @ashakimoBot start URL",
-  );
-
-  assert.equal(openMiniApps.length, 2, "Open Mini App buttons preserved");
   assert.equal(
     openMiniApps[0]?.url,
     "https://t.me/ashakimoBot/abdrezak?startapp=ashakimo-bot",
@@ -2006,11 +1986,10 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
       "inline Mini App buttons never point to the website URL",
     );
     assert.ok(
-      buttons.some(
-        (button) =>
-          button.url === "https://t.me/ashakimoBot?start=from_business",
+      !buttons.some((button) =>
+        button.url?.includes("https://t.me/ashakimoBot?start=from_business"),
       ),
-      "Ask @ashakimoBot button kept outside business connections",
+      "no @ashakimoBot start link button",
     );
   }
 
@@ -2019,9 +1998,9 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
   );
   assert.ok(
     profileCard.input_message_content.message_text.includes(
-      "Website:</b> https://abdrezak-shemsedin.vercel.app",
+      '<a href="https://abdrezak-shemsedin.vercel.app">my website</a>',
     ),
-    "website stays in its own Website field on the profile card",
+    "website is rendered as a Telegram HTML link",
   );
 
   // Keyword search: Sebegne project + deep link with ?startapp=sebegne-ai

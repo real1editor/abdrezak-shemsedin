@@ -4,12 +4,11 @@
  * Dynamically searches the live portfolio knowledge snapshot across all
  * pillars, projects, digital services, credentials, and the quick contact card.
  * Empty queries surface top featured cards. Every result carries rich HTML
- * content plus an inline keyboard with a Mini App deep link and Ask @ashakimoBot.
+ * content plus an inline keyboard with a Mini App deep link.
  */
 
 import { callTelegram, type TelegramInlineQueryResult } from "../client";
 import {
-  TELEGRAM_BOT_START_URL,
   escapeHtml,
   telegramMiniAppUrl,
 } from "../config";
@@ -41,6 +40,10 @@ function truncate(text: string, max: number): string {
   return `${clean.slice(0, max - 1)}…`;
 }
 
+function htmlLink(url: string, label: string): string {
+  return `<a href="${escapeHtml(url)}">${escapeHtml(label)}</a>`;
+}
+
 function sanitizeResultId(id: string): string {
   const clean = id.replace(/[^A-Za-z0-9_-]/g, "-");
   return clean.slice(0, 64) || "result";
@@ -55,7 +58,6 @@ function inlineKeyboard(locale: LocaleCode, deepLink: string) {
   return {
     inline_keyboard: [
       [{ text: copy.buttons.openMiniApp, url: deepLink }],
-      [{ text: copy.ai.askBot, url: TELEGRAM_BOT_START_URL }],
     ],
   };
 }
@@ -77,7 +79,7 @@ function buildSearchEntries(): SearchEntry[] {
     `🎓 <b>Education:</b> ${escapeHtml(identity.education.summary)}`,
     `🛡 <b>INSA:</b> ${escapeHtml(identity.insa.clarification)}`,
     "",
-    `🌐 <b>Website:</b> ${escapeHtml(contact.website)}`,
+    `🌐 <b>Website:</b> ${htmlLink(contact.website, "my website")}`,
     `💬 <b>Official hub:</b> @ashakimo — digital services &amp; engineering`,
     `🎬 <b>real1editor:</b> video editing / code repositories only`,
   ].join("\n");
@@ -118,8 +120,8 @@ function buildSearchEntries(): SearchEntry[] {
         `${index + 1}. <b>${escapeHtml(service.title)}</b>\n${escapeHtml(service.description)}`,
     ),
     "",
-    `Request a service in chat: ${escapeHtml(BOT_URL)} (send /hire)`,
-    `Official hub: @ashakimo · ${escapeHtml(contact.website)}`,
+    `Request a service in chat: ${htmlLink(BOT_URL, "my bot")} (send /hire)`,
+    `Official hub: @ashakimo · ${htmlLink(contact.website, "my website")}`,
   ].join("\n");
 
   entries.push({
@@ -159,7 +161,7 @@ function buildSearchEntries(): SearchEntry[] {
         escapeHtml(service.description),
         "",
         "I'm Abdrezak Shemsedin (@ashakimo) — I provide digital services & engineering.",
-        `Request this service in chat: ${escapeHtml(BOT_URL)} (send /hire)`,
+        `Request this service in chat: ${htmlLink(BOT_URL, "my bot")} (send /hire)`,
       ].join("\n"),
     });
   });
@@ -170,7 +172,7 @@ function buildSearchEntries(): SearchEntry[] {
       .map((pillarId) => knowledge.pillars.find((p) => p.id === pillarId)?.title)
       .filter((title): title is string => Boolean(title));
     const linkLines = project.links.map(
-      (link) => `• ${escapeHtml(link.label)}: ${escapeHtml(link.href)}`,
+      (link) => `• ${escapeHtml(link.label)}: ${htmlLink(link.href, link.label)}`,
     );
     const htmlLines = [
       `<b>${escapeHtml(project.title)}</b>`,
@@ -199,7 +201,7 @@ function buildSearchEntries(): SearchEntry[] {
     }
     htmlLines.push(
       "",
-      `📱 Open in Mini App: ${escapeHtml(projectMiniAppUrl(project.slug))}`,
+      `📱 Open in Mini App: ${htmlLink(projectMiniAppUrl(project.slug), "my mini app")}`,
     );
 
     entries.push({
@@ -239,7 +241,7 @@ function buildSearchEntries(): SearchEntry[] {
       ...pillar.coreCompetencies.map((skill) => `• ${escapeHtml(skill)}`),
       ...pillar.subSkills.map((skill) => `• ${escapeHtml(skill)}`),
       "",
-      `🌐 ${escapeHtml(`${contact.website}${pillar.route}`)}`,
+      `🌐 ${htmlLink(`${contact.website}${pillar.route}`, "my website")}`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -276,7 +278,7 @@ function buildSearchEntries(): SearchEntry[] {
     }
     if (credential.verificationUrl) {
       lines.push(
-        `Verify: ${escapeHtml(credential.verificationLabel || "Verification link")} — ${escapeHtml(credential.verificationUrl)}`,
+        `Verify: ${escapeHtml(credential.verificationLabel || "Verification link")} — ${htmlLink(credential.verificationUrl, "verification link")}`,
       );
     }
     if (credential.archived) lines.push("Status: Vault / archived");
@@ -306,16 +308,16 @@ function buildSearchEntries(): SearchEntry[] {
   const contactLinks = contact.links
     .map(
       (link) =>
-        `• ${escapeHtml(link.label)}: ${escapeHtml(link.handle || link.href)} — ${escapeHtml(link.href)}`,
+        `• ${escapeHtml(link.label)}: ${htmlLink(link.href, link.label)}`,
     )
     .join("\n");
   const contactHtml = [
     `<b>📬 Contact me — Abdrezak Shemsedin (@ashakimo)</b>`,
     "",
-    `💬 <b>Official Telegram:</b> @ashakimo — ${escapeHtml(contact.telegram)}`,
+    `💬 <b>Official Telegram:</b> @ashakimo — ${htmlLink(contact.telegram, "my Telegram")}`,
     `🤖 <b>Official bot:</b> @ashakimoBot`,
     `📧 <b>Email:</b> ${escapeHtml(contact.primaryEmail)}`,
-    `🌐 <b>Website:</b> ${escapeHtml(contact.website)}`,
+    `🌐 <b>Website:</b> ${htmlLink(contact.website, "my website")}`,
     "",
     "<b>Links:</b>",
     contactLinks,
@@ -378,7 +380,7 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
         `${index + 1}. <b>${escapeHtml(project.title)}</b>\n${escapeHtml(truncate(project.summary, 180))}`,
     ),
     "",
-    `Explore all ${knowledge.projects.length} projects: ${escapeHtml(projectMiniAppUrl())}`,
+    `Explore all ${knowledge.projects.length} projects: ${htmlLink(projectMiniAppUrl(), "my mini app")}`,
   ].join("\n");
 
   const topProjectsEntry: SearchEntry = {
@@ -406,8 +408,8 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
       "",
       escapeHtml(knowledge.identity.headline),
       "",
-      `Open the Mini App: ${escapeHtml(projectMiniAppUrl())}`,
-      `Ask me in chat: ${escapeHtml(BOT_URL)}`,
+      `Open the Mini App: ${htmlLink(projectMiniAppUrl(), "my mini app")}`,
+      `Ask me in chat: ${htmlLink(BOT_URL, "my bot")}`,
     ].join("\n"),
     featured: true,
   };

@@ -173,13 +173,6 @@ export function businessSafeReplyMarkup(
         const isWebApp =
           Boolean(record.web_app) && typeof record.web_app === "object";
 
-        // Drop any inline button labeled @ashakimoBot from business replies,
-        // whether it is a URL button or the AI twin project mini-app button.
-        const label = typeof record.text === "string" ? record.text : "";
-        if (label.toLowerCase().includes("@ashakimobot")) {
-          continue;
-        }
-
         if (!isWebApp) {
           nextRow.push(record);
           continue;

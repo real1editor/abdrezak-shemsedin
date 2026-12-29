@@ -800,7 +800,7 @@ export function buildAiTwinKeyboard(
 
   const rows: { text: string; url?: string; callback_data?: string; web_app?: { url: string } }[][] = [];
 
-  if (project) {
+  if (project && !project.title.includes("@ashakimoBot")) {
     rows.push([
       {
         text: truncateLabel(`📱 ${project.title}`, 48),
