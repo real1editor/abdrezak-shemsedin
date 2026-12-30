@@ -2125,6 +2125,121 @@ await test("falls back gracefully when AI is unconfigured or errors out", async 
   }
 });
 
+/* ---------------------------- Sanitizer tests ---------------------------- */
+
+/**
+ * Helper: import the sanitizer from the built module.
+ * The test runner resolves via the ts-test-loader, so we require the source.
+ */
+import { sanitizeAiReply } from "../src/lib/telegram/ai-twin.ts";
+
+await test("sanitizer strips raw website URL when not explicitly requested", async () => {
+  const input = "Check out https://abdrezak-shemsedin.vercel.app for more info.";
+  const result = sanitizeAiReply(input, false);
+  // Should NOT contain the raw vercel.app domain
+  assert.ok(
+    !result.includes("abdrezak-shemsedin.vercel.app"),
+    "raw website URL stripped when not explicitly requested",
+  );
+  // Should mention "my website" as a generic reference
+  assert.ok(result.includes("my website"), "references 'my website' generically");
+});
+
+await test("sanitizer shows native HTML link when website explicitly requested", async () => {
+  const input = "Visit my website at https://abdrezak-shemsedin.vercel.app for projects.";
+  const result = sanitizeAiReply(input, true);
+  // Should contain the native HTML link
+  assert.ok(
+    result.includes('<a href="https://abdrezak-shemsedin.vercel.app">my website</a>'),
+    "shows native HTML link when explicitly requested",
+  );
+});
+
+await test("sanitizer strips raw t.me/ashakimoBot/abdrezak URLs", async () => {
+  const input = "You can find me at https://t.me/ashakimoBot/abdrezak";
+  const result = sanitizeAiReply(input, false);
+  // Should NOT contain the raw Telegram Mini App URL
+  assert.ok(
+    !result.includes("t.me/ashakimoBot/abdrezak"),
+    "strips raw t.me/ashakimoBot/abdrezak URL",
+  );
+});
+
+await test("sanitizer normalizes '5th Round' to '5th-year student'", async () => {
+  const input = "I'm in the 5th Round of the program.";
+  const result = sanitizeAiReply(input, false);
+  assert.ok(
+    result.includes("5th-year student"),
+    "normalizes '5th Round' to '5th-year student'",
+  );
+});
+
+await test("sanitizer removes 'CrewAI' mentions", async () => {
+  const input = "I use CrewAI for agent orchestration.";
+  const result = sanitizeAiReply(input, false);
+  assert.ok(
+    !result.includes("CrewAI"),
+    "removes 'CrewAI' mentions",
+  );
+});
+
+await test("sanitizer normalizes 'RAG pipelines' to 'knowledge retrieval'", async () => {
+  const input = "My RAG pipelines are powerful.";
+  const result = sanitizeAiReply(input, false);
+  assert.ok(
+    result.includes("knowledge retrieval"),
+    "normalizes 'RAG pipelines' to 'knowledge retrieval'",
+  );
+});
+
+await test("sanitizer normalizes third-person 'he/his' to first-person 'I/my'", async () => {
+  const input = "He mentioned his experience with Python.";
+  const result = sanitizeAiReply(input, false);
+  assert.ok(
+    result.includes("I") && result.includes("my"),
+    "normalizes 'he/his' to first-person 'I/my'",
+  );
+  assert.ok(
+    !result.includes("He") || !result.includes("his"),
+    "removes third-person pronouns",
+  );
+});
+
+await test("sanitizer preserves HTML code blocks and inline code", async () => {
+  const input = "Here is code: `const x = 1` and a block:\n```\nconsole.log('hi')\n```";
+  const result = sanitizeAiReply(input, false);
+  assert.ok(
+    result.includes("<code>const x = 1</code>"),
+    "preserves inline code formatting",
+  );
+  assert.ok(
+    result.includes("<pre>console.log('hi')</pre>"),
+    "preserves code block formatting",
+  );
+});
+
+await test("sanitizer handles multiple stale phrasings in one reply", async () => {
+  const input =
+    "I'm a 5th-year student using CrewAI and RAG pipelines. He knows his stuff.";
+  const result = sanitizeAiReply(input, false);
+  assert.ok(
+    result.includes("5th-year student"),
+    "normalizes '5th-year student'",
+  );
+  assert.ok(
+    !result.includes("CrewAI"),
+    "removes 'CrewAI'",
+  );
+  assert.ok(
+    result.includes("knowledge retrieval"),
+    "normalizes 'RAG pipelines'",
+  );
+  assert.ok(
+    result.includes("I") && result.includes("my"),
+    "normalizes 'he/his' to first-person",
+  );
+});
+
 /* -------------------------------- Summary --------------------------------- */
 
 console.log("");

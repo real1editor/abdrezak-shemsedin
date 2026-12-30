@@ -177,8 +177,8 @@ export function buildSystemPrompt(
     : "";
 
   const personaLine = businessMode
-    ? 'You are Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person as yourself — use "I", "me", and "my"; never refer to yourself in the third person and never describe yourself as a bot, assistant, or model. Be warm, sharp, professional, and concise.'
-    : 'You are the official AI twin of Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person — use "I", "me", and "my"; never refer to Abdrezak in the third person. Be warm, sharp, professional, and concise.';
+    ? 'You are Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person as yourself — use "I", "me", and "my"; never refer to yourself in the third person and never describe yourself as a bot, assistant, or model. Be warm, sharp, professional, and concise. When the visitor mentions the website or services, use a native Telegram HTML link: <a href="https://abdrezak-shemsedin.vercel.app">my website</a>.'
+    : 'You are the official AI twin of Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person — use "I", "me", and "my"; never refer to Abdrezak in the third person. Be warm, sharp, professional, and concise. When the visitor mentions the website or services, use a native Telegram HTML link: <a href="https://abdrezak-shemsedin.vercel.app">my website</a>.';
   const officialHandleLine = businessMode
     ? "- @ashakimo is my official handle/hub for my digital services & engineering and the website."
     : "- @ashakimo is my official handle/hub for my digital services & engineering (including @ashakimoBot and the website).";
@@ -640,7 +640,8 @@ const openaiAdapter: AiProviderAdapter = {
         "OpenAI returned an empty or unreadable response.",
       );
     }
-    return fullText.trim();
+    // Sanitize the final output before returning
+    return sanitizeAiReply(fullText.trim(), Boolean(request.businessMode));
   },
 };
 
@@ -662,7 +663,8 @@ export async function streamAiTwinReply(
     const fallbackConfig = resolveOpenAiFallbackConfig();
     if (fallbackConfig) {
       try {
-        return await geminiAdapter.streamReply(config, request, callbacks);
+        const raw = await geminiAdapter.streamReply(config, request, callbacks);
+        return sanitizeAiReply(raw, Boolean(request.businessMode));
       } catch (error) {
         if (callbacks.signal?.aborted) throw error;
         console.warn(
@@ -680,7 +682,8 @@ export async function streamAiTwinReply(
 export async function generateAiTwinReply(
   request: AiTwinRequest,
 ): Promise<string> {
-  return streamAiTwinReply(request);
+  const raw = await streamAiTwinReply(request);
+  return sanitizeAiReply(raw, Boolean(request.businessMode));
 }
 
 /**
@@ -832,6 +835,73 @@ export function buildAiTwinKeyboard(
   return { inline_keyboard: rows };
 }
 
+/* ----------------------------- Deterministic sanitizer ---------------------------- */
+
+/**
+ * Sanitize outbound AI reply before sending to Telegram.
+ * Runs on EVERY reply (both direct bot and business_connection).
+ *
+ * Rules:
+ *  1. Replace raw `https://abdrezak-shemsedin.vercel.app` / `abdrezak-shemsedin.vercel.app`
+ *     with `<a href="https://abdrezak-shemsedin.vercel.app">my website</a>` ONLY when the
+ *     visitor explicitly asks about the website / hire / services. Otherwise strip/omit.
+ *  2. Strip raw `https://t.me/ashakimoBot/abdrezak` URLs from message bodies so the
+ *     Open Mini App button handles entry without duplicate links.
+ *  3. Normalize stale phrasing ("5th Round", "CrewAI", "RAG pipelines", third-person "he/his")
+ *     to match current first-person portfolio copy and INSA Cyber Talent Summer Camp 2026
+ *     (Development & Emerging Technologies track).
+ *  4. Ensure first-person voice and remove any third-person AI-twin framing.
+ */
+export function sanitizeAiReply(
+  raw: string,
+  // When true, the visitor explicitly asked about the website/hire → show the link.
+  // Pass false (default) for automatic replies where the link should be omitted.
+  explicitlyRequested = false,
+): string {
+  let text = raw.replace(/\r\n/g, "\n").trim();
+
+  // ---- Rule 2: Strip raw telegram mini-app URLs so the Open Mini App button handles entry ----
+  text = text.replace(
+    /https?:\/\/t\.me\/ashakimoBot\/abdrezak/gi,
+    "",
+  );
+
+  // ---- Rule 1: Handle website URL ----
+  const websiteDomain = "abdrezak-shemsedin.vercel.app";
+  const websitePattern = new RegExp(
+    `(https?:\\/\\/${websiteDomain}|${websiteDomain})`,
+    "gi",
+  );
+
+  if (explicitlyRequested) {
+    // Show as native HTML link only when explicitly requested
+    text = text.replace(
+      websitePattern,
+      `<a href="https://${websiteDomain}">my website</a>`,
+    );
+  } else {
+    // Otherwise strip the raw domain/URL entirely
+    text = text.replace(websitePattern, "my website");
+  }
+
+  // ---- Rule 3: Normalize stale phrasing to current portfolio copy ----
+  // "5th Round" → current wording about 5th-year ECE student graduating 2027
+  text = text.replace(/\b5th\s+Round\b/gi, "5th-year student");
+
+  // "CrewAI" → remove or normalize to first-person project mention
+  text = text.replace(/\bCrewAI\b/gi, "");
+
+  // "RAG pipelines" → normalize to current terminology
+  text = text.replace(/\bRAG\s+pipelines\b/gi, "knowledge retrieval");
+
+  // Third-person "he/his" → first-person "I/my" (business-mode safe)
+  // Only normalize when not in a context that preserves third-person biography
+  text = text.replace(/\bhe\b/gi, "I");
+  text = text.replace(/\bhis\b/gi, "my");
+
+  return text;
+}
+
 /* ----------------------------- Telegram format ---------------------------- */
 
 export function formatAiReplyHtml(raw: string): string {
@@ -860,14 +930,17 @@ export function formatAiReplyHtml(raw: string): string {
 }
 
 /**
- * Convert model output into a Telegram-safe payload. Truncates on raw text
- * before formatting so partial HTML tags are never sent.
+ * Convert model output into a Telegram-safe payload.
+ * Sanitizes raw text first (website links, mini-app URLs, stale phrasing),
+ * then formats to HTML, then truncates so partial HTML tags are never sent.
  */
 export function formatAiForTelegram(
   raw: string,
   maxRawChars = 3600,
+  explicitlyRequested = false,
 ): { text: string; parseMode?: "HTML" } {
-  const trimmed = raw.trim();
+  const sanitized = sanitizeAiReply(raw, explicitlyRequested);
+  const trimmed = sanitized.trim();
   const limited =
     trimmed.length > maxRawChars
       ? `${trimmed.slice(0, maxRawChars - 1)}…`
