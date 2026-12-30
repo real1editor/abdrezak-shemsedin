@@ -13,9 +13,11 @@ import {
   formatAiForTelegram,
   resolveAiConfig,
   streamAiTwinReply,
+  userExplicitlyRequestedLinks,
   type AiMediaAttachment,
 } from "../ai-twin";
 import { t, type LocaleCode } from "../i18n";
+import { getPortfolioKnowledge } from "../portfolio-knowledge";
 import {
   appendAiHistory,
   getAiHistory,
@@ -69,13 +71,46 @@ async function editWithFallback(
   }
 }
 
+/** Detect questions about the INSA Cyber Talent credential/experience. */
+export function isInsaTopicQuestion(message: string): boolean {
+  return /\binsa\b|information\s+network\s+security|\bcyber\s+talent\b/i.test(
+    message,
+  );
+}
+
+/**
+ * Deterministic, knowledge-grounded INSA answer used when the provider errors,
+ * blocks, or returns an empty reply for an INSA question. This prevents the
+ * generic "temporarily unavailable" fallback on a topic with verified facts.
+ */
+export function buildInsaTopicReply(): string {
+  const { identity } = getPortfolioKnowledge();
+  const insa = identity.insa;
+  const record = insa.record;
+  const exercises = record.exercises.map((exercise) => exercise.title);
+  return [
+    `I'm a graduate of the ${insa.program} in the ${insa.track} track (${record.date}).`,
+    `It included hands-on labs and exercises: ${exercises.join(", ")}.`,
+    `Cohort: selected from ${record.cohort.applicants} applicants and completed as one of ${record.cohort.graduates} graduates.`,
+    `I also presented a seminar titled "${record.seminar.title}".`,
+    `Academic background: ${identity.education.summary}`,
+  ].join("\n\n");
+}
+
 export async function handleAiTwinTurn(
   options: AiTwinTurnOptions,
 ): Promise<void> {
   const { target, locale } = options;
   const copy = t(locale);
+  const explicitlyRequested = userExplicitlyRequestedLinks(options.userMessage);
+  const insaQuestion = isInsaTopicQuestion(options.userMessage);
 
   if (!resolveAiConfig()) {
+    if (insaQuestion) {
+      const insaReply = buildInsaTopicReply();
+      await sendMessage(target, insaReply, mainMenuKeyboard(locale));
+      return;
+    }
     const fallback =
       options.unconfiguredFallback === "aiUnavailable"
         ? copy.ai.unavailable
@@ -103,7 +138,7 @@ export async function handleAiTwinTurn(
   let lastEditedText = "";
 
   const pushProgress = async (text: string, force = false): Promise<void> => {
-    const payload = formatAiForTelegram(text, 3400);
+    const payload = formatAiForTelegram(text, 3400, explicitlyRequested);
     if (!payload.text || payload.text === lastEditedText) return;
     const now = Date.now();
     if (!force && now - lastEditAt < STREAM_EDIT_INTERVAL_MS) return;
@@ -138,8 +173,21 @@ export async function handleAiTwinTurn(
       },
     );
 
-    const finalText = (reply || cumulative).trim();
+    let finalText = (reply || cumulative).trim();
     if (!finalText) {
+      throw new Error("AI provider returned an empty reply.");
+    }
+
+    let finalPayload = formatAiForTelegram(
+      finalText,
+      3700,
+      explicitlyRequested,
+    );
+    if (!finalPayload.text && insaQuestion) {
+      finalText = buildInsaTopicReply();
+      finalPayload = formatAiForTelegram(finalText, 3700, false);
+    }
+    if (!finalPayload.text) {
       throw new Error("AI provider returned an empty reply.");
     }
 
@@ -150,7 +198,6 @@ export async function handleAiTwinTurn(
       leadCategory: options.leadCategory,
       forceProjectSlug: options.forceProjectSlug,
     });
-    const finalPayload = formatAiForTelegram(finalText, 3700);
     lastEditedText = finalPayload.text;
     await editWithFallback(
       target,
@@ -172,6 +219,25 @@ export async function handleAiTwinTurn(
       "[telegram] AI twin reply failed:",
       error instanceof Error ? error.message : error,
     );
+    if (insaQuestion) {
+      const insaReply = buildInsaTopicReply();
+      const insaPayload = formatAiForTelegram(insaReply, 3700, false);
+      await editWithFallback(
+        target,
+        messageId,
+        insaPayload,
+        mainMenuKeyboard(effectiveLocale),
+        effectiveCopy.ai.unavailable,
+      );
+      appendAiHistory(target.userId, [
+        {
+          role: "user",
+          content: (options.historyText ?? options.userMessage).slice(0, 4000),
+        },
+        { role: "assistant", content: insaReply.slice(0, 4000) },
+      ]);
+      return;
+    }
     await editMessageTextSafe(
       target,
       messageId,

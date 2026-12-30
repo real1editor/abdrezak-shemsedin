@@ -45,6 +45,11 @@ const i18n = await import("../src/lib/telegram/i18n.ts");
 const { businessSafeReplyMarkup } = await import(
   "../src/lib/telegram/ui.ts"
 );
+const {
+  formatAiForTelegram,
+  sanitizeAiReply,
+  userExplicitlyRequestedLinks,
+} = await import("../src/lib/telegram/ai-twin.ts");
 
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const RESET = "\x1b[0m";
@@ -2127,12 +2132,6 @@ await test("falls back gracefully when AI is unconfigured or errors out", async 
 
 /* ---------------------------- Sanitizer tests ---------------------------- */
 
-/**
- * Helper: import the sanitizer from the built module.
- * The test runner resolves via the ts-test-loader, so we require the source.
- */
-import { sanitizeAiReply } from "../src/lib/telegram/ai-twin.ts";
-
 await test("sanitizer strips raw website URL when not explicitly requested", async () => {
   const input = "Check out https://abdrezak-shemsedin.vercel.app for more info.";
   const result = sanitizeAiReply(input, false);
@@ -2201,6 +2200,36 @@ await test("sanitizer normalizes '5th Round' to '5th-year student'", async () =>
   );
 });
 
+await test("sanitizer normalizes 5th-Round, 5th round, and 5th-year student graduate", async () => {
+  for (const variant of ["5th-Round", "5th round", "5th-year student graduate"]) {
+    const result = sanitizeAiReply(
+      `I am a ${variant} INSA Cyber Talent graduate.`,
+      false,
+    );
+    assert.ok(
+      result.includes("5th-year student"),
+      `normalizes ${variant} to 5th-year student`,
+    );
+    assert.ok(
+      !/5th[-\s]+round/i.test(result),
+      `removes hyphen/space variant ${variant}`,
+    );
+    assert.ok(
+      !/5th-year student graduate/i.test(result),
+      `removes duplicate graduate after ${variant}`,
+    );
+  }
+});
+
+await test("sanitizer strips stray Markdown asterisks outside code", async () => {
+  const input = "**INSA** is a *great* credential.\n* item one\n`const x = 2 * 3`";
+  const result = sanitizeAiReply(input, false);
+  assert.ok(!result.includes("**"), "strips bold asterisk markers");
+  assert.ok(result.includes("INSA"), "keeps bold text content");
+  assert.ok(result.includes("great"), "keeps italic text content");
+  assert.ok(result.includes("`const x = 2 * 3`"), "keeps code untouched");
+});
+
 await test("sanitizer removes 'CrewAI' mentions", async () => {
   const input = "I use CrewAI for agent orchestration.";
   const result = sanitizeAiReply(input, false);
@@ -2234,7 +2263,7 @@ await test("sanitizer normalizes third-person 'he/his' to first-person 'I/my'", 
 
 await test("sanitizer preserves HTML code blocks and inline code", async () => {
   const input = "Here is code: `const x = 1` and a block:\n```\nconsole.log('hi')\n```";
-  const result = sanitizeAiReply(input, false);
+  const result = formatAiForTelegram(input, 3600, false).text;
   assert.ok(
     result.includes("<code>const x = 1</code>"),
     "preserves inline code formatting",
@@ -2243,6 +2272,159 @@ await test("sanitizer preserves HTML code blocks and inline code", async () => {
     result.includes("<pre>console.log('hi')</pre>"),
     "preserves code block formatting",
   );
+});
+
+await test("sanitizer removes empty CTA artifacts such as (), at , at ., and trailing or ... at", async () => {
+  const cases = [
+    "Visit my website () for more details.",
+    "Reach me at , or check my work at .",
+    "Explore my portfolio below or visit my website at",
+    "Open my Telegram Mini App () or message @ashakimoBot.",
+  ];
+  for (const input of cases) {
+    const result = sanitizeAiReply(input, false);
+    assert.ok(!result.includes("()"), `no empty parentheses for: ${input}`);
+    assert.ok(
+      !/\bat\s*[,.]/i.test(result),
+      `no dangling 'at ,' or 'at .' for: ${input}`,
+    );
+    assert.ok(
+      !/\bor\b[^.!?\n]*\bat\s*$/i.test(result),
+      `no trailing 'or ... at' for: ${input}`,
+    );
+    assert.ok(!/my\s+website/i.test(result), `no website mention for: ${input}`);
+    assert.ok(
+      !/mini\s*app/i.test(result),
+      `no Mini App mention for: ${input}`,
+    );
+    assert.ok(
+      !result.includes("@ashakimoBot"),
+      `no bot handle for: ${input}`,
+    );
+  }
+  assert.ok(
+    sanitizeAiReply("Reach me at , or check my work at .", false).includes(
+      "Reach me",
+    ),
+    "keeps remaining non-CTA text",
+  );
+  assert.ok(
+    sanitizeAiReply(
+      "Explore my portfolio below or visit my website at",
+      false,
+    ).includes("Explore my portfolio below"),
+    "keeps text before a stripped trailing CTA",
+  );
+});
+
+await test("strict default suppression strips website, Mini App, and bot phrasing even in meta questions", async () => {
+  const raw =
+    "I said visit my website () and open my Telegram Mini App (). Message @ashakimoBot or check https://abdrezak-shemsedin.vercel.app for details.";
+  const result = sanitizeAiReply(raw, false);
+  assert.ok(!result.includes("my website"), "no website phrase");
+  assert.ok(!result.includes("Mini App"), "no Mini App phrase");
+  assert.ok(!result.includes("@ashakimoBot"), "no bot handle");
+  assert.ok(!result.includes("abdrezak-shemsedin.vercel.app"), "no website URL");
+  assert.ok(!result.includes("()"), "no empty parentheses left behind");
+  assert.equal(
+    userExplicitlyRequestedLinks("Why did you say visit my website?"),
+    false,
+    "meta question about prior website mention does not unlock links",
+  );
+  assert.equal(
+    userExplicitlyRequestedLinks("What is your website?"),
+    true,
+    "direct website question unlocks the link",
+  );
+  assert.equal(
+    userExplicitlyRequestedLinks("Share your Mini App link"),
+    true,
+    "direct Mini App request unlocks it",
+  );
+  assert.equal(
+    userExplicitlyRequestedLinks("What is your bot handle?"),
+    true,
+    "direct bot handle request unlocks it",
+  );
+});
+
+await test("explicit website request renders a real, unescaped Telegram HTML link", async () => {
+  const payload = formatAiForTelegram(
+    "Visit my website at https://abdrezak-shemsedin.vercel.app for projects.",
+    3600,
+    true,
+  );
+  assert.ok(
+    payload.text.includes(
+      '<a href="https://abdrezak-shemsedin.vercel.app">my website</a>',
+    ),
+    "explicit request keeps a native HTML anchor",
+  );
+  assert.ok(
+    !payload.text.includes("&lt;a"),
+    "anchor is not HTML-escaped into literal text",
+  );
+});
+
+await test("INSA questions answer reliably even when the provider errors or returns empty", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+  try {
+    const userId = 10600;
+    aiMock.mode = "error";
+    resetCalls();
+    const response = await postUpdate(
+      messageUpdate({
+        userId,
+        text: "Tell about ur insa",
+        languageCode: "en",
+      }),
+    );
+    assert.equal(response.status, 200);
+    let edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(edits.length >= 1, "INSA reply finalized");
+    let finalEdit = edits[edits.length - 1];
+    assert.ok(
+      finalEdit.payload.text.includes("INSA"),
+      "INSA fallback includes INSA facts",
+    );
+    assert.ok(
+      finalEdit.payload.text.includes("Development and Emerging Technologies"),
+      "INSA fallback includes the track",
+    );
+    assert.ok(
+      !finalEdit.payload.text.includes("temporarily unavailable"),
+      "INSA fallback never says temporarily unavailable",
+    );
+
+    aiMock.mode = "success";
+    aiMock.chunks = [
+      "I'm an INSA Cyber Talent Summer Camp 2026 graduate in the Development and Emerging Technologies track.",
+    ];
+    resetCalls();
+    const okResponse = await postUpdate(
+      messageUpdate({
+        userId: userId + 1,
+        text: "Give me ur insa experience",
+        languageCode: "en",
+      }),
+    );
+    assert.equal(okResponse.status, 200);
+    edits = calls.filter((call) => call.method === "editMessageText");
+    finalEdit = edits[edits.length - 1];
+    assert.ok(
+      finalEdit.payload.text.includes("INSA Cyber Talent Summer Camp 2026"),
+      "successful INSA answer still streams through",
+    );
+    assert.ok(
+      !finalEdit.payload.text.includes("temporarily unavailable"),
+      "successful INSA answer is not unavailable",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
+  }
 });
 
 await test("sanitizer handles multiple stale phrasings in one reply", async () => {
