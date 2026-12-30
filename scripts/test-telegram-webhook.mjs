@@ -2141,8 +2141,11 @@ await test("sanitizer strips raw website URL when not explicitly requested", asy
     !result.includes("abdrezak-shemsedin.vercel.app"),
     "raw website URL stripped when not explicitly requested",
   );
-  // Should mention "my website" as a generic reference
-  assert.ok(result.includes("my website"), "references 'my website' generically");
+  // Should NOT mention "my website" when not explicitly requested
+  assert.ok(
+    !result.includes("my website"),
+    "does not reference 'my website' when not explicitly requested",
+  );
 });
 
 await test("sanitizer shows native HTML link when website explicitly requested", async () => {
@@ -2155,6 +2158,20 @@ await test("sanitizer shows native HTML link when website explicitly requested",
   );
 });
 
+await test("sanitizer omits website entirely when not explicitly requested", async () => {
+  const input = "Check out https://abdrezak-shemsedin.vercel.app for more info.";
+  const result = sanitizeAiReply(input, false);
+  // Should NOT contain the domain or "my website" reference
+  assert.ok(
+    !result.includes("abdrezak-shemsedin.vercel.app"),
+    "strips domain when not explicitly requested",
+  );
+  assert.ok(
+    !result.includes("my website"),
+    "omits 'my website' reference when not explicitly requested",
+  );
+});
+
 await test("sanitizer strips raw t.me/ashakimoBot/abdrezak URLs", async () => {
   const input = "You can find me at https://t.me/ashakimoBot/abdrezak";
   const result = sanitizeAiReply(input, false);
@@ -2162,6 +2179,16 @@ await test("sanitizer strips raw t.me/ashakimoBot/abdrezak URLs", async () => {
   assert.ok(
     !result.includes("t.me/ashakimoBot/abdrezak"),
     "strips raw t.me/ashakimoBot/abdrezak URL",
+  );
+});
+
+await test("sanitizer strips @ashakimoBot mentions", async () => {
+  const input = "Message @ashakimoBot for help.";
+  const result = sanitizeAiReply(input, false);
+  // Should NOT contain the bot mention
+  assert.ok(
+    !result.includes("@ashakimoBot"),
+    "strips @ashakimoBot mentions",
   );
 });
 

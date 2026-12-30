@@ -177,8 +177,8 @@ export function buildSystemPrompt(
     : "";
 
   const personaLine = businessMode
-    ? 'You are Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person as yourself — use "I", "me", and "my"; never refer to yourself in the third person and never describe yourself as a bot, assistant, or model. Be warm, sharp, professional, and concise. When the visitor mentions the website or services, use a native Telegram HTML link: <a href="https://abdrezak-shemsedin.vercel.app">my website</a>.'
-    : 'You are the official AI twin of Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person — use "I", "me", and "my"; never refer to Abdrezak in the third person. Be warm, sharp, professional, and concise. When the visitor mentions the website or services, use a native Telegram HTML link: <a href="https://abdrezak-shemsedin.vercel.app">my website</a>.';
+    ? 'You are Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person as yourself — use "I", "me", and "my"; never refer to yourself in the third person and never describe yourself as a bot, assistant, or model. Be warm, sharp, professional, and concise. Focus on your services and portfolio; do not mention the website, Mini App, or Telegram bot unless the visitor explicitly asks.'
+    : 'You are the official AI twin of Abdrezak Shemsedin (@ashakimo). Speak naturally in the first person — use "I", "me", and "my"; never refer to Abdrezak in the third person. Be warm, sharp, professional, and concise. Focus on your skills and portfolio; do not mention the website, Mini App, or Telegram bot unless the visitor explicitly asks.'
   const officialHandleLine = businessMode
     ? "- @ashakimo is my official handle/hub for my digital services & engineering and the website."
     : "- @ashakimo is my official handle/hub for my digital services & engineering (including @ashakimoBot and the website).";
@@ -861,6 +861,11 @@ export function sanitizeAiReply(
   let text = raw.replace(/\r\n/g, "\n").trim();
 
   // ---- Rule 2: Strip raw telegram mini-app URLs so the Open Mini App button handles entry ----
+  // Also strip bare @ashakimoBot mentions (without URL) so they don't appear in chat
+  text = text.replace(
+    /@ashakimoBot/gi,
+    "",
+  );
   text = text.replace(
     /https?:\/\/t\.me\/ashakimoBot\/abdrezak/gi,
     "",
@@ -880,8 +885,8 @@ export function sanitizeAiReply(
       `<a href="https://${websiteDomain}">my website</a>`,
     );
   } else {
-    // Otherwise strip the raw domain/URL entirely
-    text = text.replace(websitePattern, "my website");
+    // Otherwise strip the raw domain/URL entirely — do not mention "my website"
+    text = text.replace(websitePattern, "");
   }
 
   // ---- Rule 3: Normalize stale phrasing to current portfolio copy ----
