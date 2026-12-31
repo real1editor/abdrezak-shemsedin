@@ -111,7 +111,6 @@ export interface TelegramCopy {
     linksLabel: string;
     noLinks: string;
     empty: string;
-    deepLinkButton: string;
   };
   services: {
     title: string;
@@ -215,7 +214,6 @@ const en: TelegramCopy = {
     linksLabel: "🔗 Links",
     noLinks: "—",
     empty: "No projects available yet.",
-    deepLinkButton: "📱 Open Project in Mini App",
   },
   services: {
     title: "💼 Digital Services",
@@ -365,7 +363,6 @@ const am: TelegramCopy = {
     linksLabel: "🔗 አገናኞች",
     noLinks: "—",
     empty: "በአሁኑ ጊዜ ምንም ፕሮጀክት የለም።",
-    deepLinkButton: "📱 ፕሮጀክቱን በሚኒ አፕ ይክፈቱ",
   },
   services: {
     title: "💼 ዲጂታል አገልግሎቶች",
@@ -510,7 +507,6 @@ const ar: TelegramCopy = {
     linksLabel: "🔗 الروابط",
     noLinks: "—",
     empty: "لا توجد مشاريع حاليًا.",
-    deepLinkButton: "📱 افتح المشروع في التطبيق المصغر",
   },
   services: {
     title: "💼 الخدمات الرقمية",
@@ -654,7 +650,6 @@ const zh: TelegramCopy = {
     linksLabel: "🔗 链接",
     noLinks: "—",
     empty: "暂无项目。",
-    deepLinkButton: "📱 在小程序中打开项目",
   },
   services: {
     title: "💼 数字服务",

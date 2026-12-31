@@ -7,7 +7,7 @@
  * a fresh registry with zero hand-maintained word lists.
  */
 
-import { escapeHtml, telegramMiniAppUrl } from "./config";
+import { WEBSITE_URL, escapeHtml } from "./config";
 import {
   getPortfolioKnowledge,
   type PortfolioKnowledge,
@@ -193,10 +193,9 @@ function pickProjectHref(project: PortfolioProjectKnowledge): string | null {
     isHttpsHref(link.href),
   );
   if (httpsLinks.length === 0) {
-    // Projects without a published destination still resolve to their
-    // verified Mini App entry point (auto-derived from the project slug).
+    // Projects have no per-project Mini App; anchor to their portfolio card.
     if (!project.slug) return null;
-    return telegramMiniAppUrl(project.slug);
+    return `${WEBSITE_URL}/#project-${encodeURIComponent(project.slug)}`;
   }
 
   const nonRepoLinks = httpsLinks.filter(

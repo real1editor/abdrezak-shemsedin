@@ -208,11 +208,6 @@ function projectKeyboard(
     }
   }
 
-  buttons.push({
-    text: copy.projects.deepLinkButton,
-    url: telegramMiniAppUrl(project.slug),
-  });
-
   if (index > 0) {
     buttons.push({
       text: copy.buttons.previous,

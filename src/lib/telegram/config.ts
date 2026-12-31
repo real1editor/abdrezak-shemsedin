@@ -14,12 +14,9 @@ export const MINI_APP_URL = WEBSITE_URL;
 /** Direct Telegram Mini App link used for every Mini App button and link. */
 export const TELEGRAM_MINI_APP_URL = "https://t.me/ashakimoBot/abdrezak";
 
-/** Build a Telegram Mini App link, optionally deep-linking to a project via startapp. */
-export function telegramMiniAppUrl(startapp?: string): string {
-  const slug = startapp?.trim();
-  return slug
-    ? `${TELEGRAM_MINI_APP_URL}?startapp=${encodeURIComponent(slug)}`
-    : TELEGRAM_MINI_APP_URL;
+/** Build the shared Telegram Mini App link. There are no per-project Mini Apps. */
+export function telegramMiniAppUrl(): string {
+  return TELEGRAM_MINI_APP_URL;
 }
 
 /** Bot deep link used by inline fallback buttons to tag Business-originated starts. */
@@ -27,8 +24,8 @@ export const TELEGRAM_BOT_START_URL = "https://t.me/ashakimoBot?start=from_busin
 
 /**
  * Convert a portfolio `web_app` URL into a plain Telegram URL button target.
- * Project Mini App links become direct `startapp` links; other portfolio URLs
- * open the direct Mini App entry point. Unrelated URLs are left untouched.
+ * All portfolio Mini App URLs open the single shared Mini App entry point;
+ * unrelated URLs are left untouched.
  */
 export function businessSafeWebAppUrl(rawUrl?: string): string {
   const candidate = rawUrl?.trim();
@@ -45,10 +42,6 @@ export function businessSafeWebAppUrl(rawUrl?: string): string {
   if (parsed.origin !== portfolioOrigin) return candidate;
   if (parsed.pathname && parsed.pathname !== "/") return candidate;
 
-  const project = parsed.searchParams.get("project")?.trim();
-  if (project) {
-    return telegramMiniAppUrl(project);
-  }
   return TELEGRAM_MINI_APP_URL;
 }
 

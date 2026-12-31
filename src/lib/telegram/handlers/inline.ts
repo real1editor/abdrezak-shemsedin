@@ -4,7 +4,7 @@
  * Dynamically searches the live portfolio knowledge snapshot across all
  * pillars, projects, digital services, credentials, and the quick contact card.
  * Empty queries surface top featured cards. Every result carries rich HTML
- * content plus an inline keyboard with a Mini App deep link.
+ * content plus an inline keyboard with the shared portfolio Mini App link.
  */
 
 import { callTelegram, type TelegramInlineQueryResult } from "../client";
@@ -47,10 +47,6 @@ function htmlLink(url: string, label: string): string {
 function sanitizeResultId(id: string): string {
   const clean = id.replace(/[^A-Za-z0-9_-]/g, "-");
   return clean.slice(0, 64) || "result";
-}
-
-function projectMiniAppUrl(slug?: string): string {
-  return telegramMiniAppUrl(slug);
 }
 
 function inlineKeyboard(locale: LocaleCode, deepLink: string) {
@@ -198,11 +194,6 @@ function buildSearchEntries(): SearchEntry[] {
     if (linkLines.length > 0) {
       htmlLines.push("", "<b>Links:</b>", ...linkLines);
     }
-    htmlLines.push(
-      "",
-      `📱 Open in Mini App: ${htmlLink(projectMiniAppUrl(project.slug), "my mini app")}`,
-    );
-
     entries.push({
       id: `project-${project.slug}`,
       title: project.title,
@@ -379,7 +370,7 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
         `${index + 1}. <b>${escapeHtml(project.title)}</b>\n${escapeHtml(truncate(project.summary, 180))}`,
     ),
     "",
-    `Explore all ${knowledge.projects.length} projects: ${htmlLink(projectMiniAppUrl(), "my mini app")}`,
+    `Explore all ${knowledge.projects.length} projects: ${htmlLink(telegramMiniAppUrl(), "my mini app")}`,
   ].join("\n");
 
   const topProjectsEntry: SearchEntry = {
@@ -407,7 +398,7 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
       "",
       escapeHtml(knowledge.identity.headline),
       "",
-      `Open the Mini App: ${htmlLink(projectMiniAppUrl(), "my mini app")}`,
+      `Open the Mini App: ${htmlLink(telegramMiniAppUrl(), "my mini app")}`,
       `Ask me in chat: ${htmlLink(BOT_URL, "my bot")}`,
     ].join("\n"),
     featured: true,
@@ -466,7 +457,7 @@ function toInlineResult(
   entry: SearchEntry,
   locale: LocaleCode,
 ): TelegramInlineQueryResult {
-  const deepLink = projectMiniAppUrl(entry.projectSlug);
+  const deepLink = telegramMiniAppUrl();
   return {
     type: "article",
     id: sanitizeResultId(entry.id),

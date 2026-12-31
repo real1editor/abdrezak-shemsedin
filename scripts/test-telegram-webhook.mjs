@@ -878,7 +878,7 @@ await test("renders 7 pillars dynamically and drills into every pillar", async (
   );
 });
 
-await test("paginates project detail cards with exact Mini App deep links", async () => {
+await test("paginates project detail cards without per-project Mini App links", async () => {
   const userId = 9400;
   const knowledge = getPortfolioKnowledge();
   const total = knowledge.projects.length;
@@ -892,13 +892,15 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
   assert.ok(card, "first project card sent");
   assert.ok(card.payload.text.includes(knowledge.projects[0].title));
   let buttons = flatButtons(card.payload.reply_markup);
-  let deepLink = buttons.find((button) =>
-    button.url?.startsWith("https://t.me/ashakimoBot/abdrezak"),
+  assert.ok(
+    !buttons.some((button) =>
+      button.url?.startsWith("https://t.me/ashakimoBot/abdrezak?startapp="),
+    ),
+    "no per-project Mini App deep link button",
   );
-  assert.equal(
-    deepLink?.url,
-    `https://t.me/ashakimoBot/abdrezak?startapp=${knowledge.projects[0].slug}`,
-    "exact Telegram Mini App deep link for first project",
+  assert.ok(
+    !card.payload.text.includes("Open Project in Mini App"),
+    "no per-project Mini App copy in project card",
   );
   assert.ok(
     buttons.some((button) => button.callback_data === "prj:page:1"),
@@ -943,13 +945,11 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
       `tech stack on ${index}`,
     );
     buttons = flatButtons(card.payload.reply_markup);
-    deepLink = buttons.find((button) =>
-      button.url?.startsWith("https://t.me/ashakimoBot/abdrezak"),
-    );
-    assert.equal(
-      deepLink?.url,
-      `https://t.me/ashakimoBot/abdrezak?startapp=${project.slug}`,
-      `exact Telegram Mini App deep link for ${project.slug}`,
+    assert.ok(
+      !buttons.some((button) =>
+        button.url?.startsWith("https://t.me/ashakimoBot/abdrezak?startapp="),
+      ),
+      `no per-project Mini App deep link button for ${project.slug}`,
     );
     assert.ok(
       buttons.some(
@@ -1594,7 +1594,7 @@ await test("business-mode replies remove the @ashakimoBot project button", async
   }
 });
 
-await test("business-mode project Mini App button uses direct startapp URL", async () => {
+await test("business-mode project replies use the shared Mini App link only", async () => {
   process.env.GEMINI_API_KEY = "test-gemini-key";
   process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
   aiMock.chunks = ["Sebegne AI is one of Abdrezak's AI projects."];
@@ -1625,12 +1625,16 @@ await test("business-mode project Mini App button uses direct startapp URL", asy
       "final business keyboard has no web_app buttons",
     );
     assert.ok(
-      finalButtons.some(
-        (button) =>
-          button.url ===
-          "https://t.me/ashakimoBot/abdrezak?startapp=sebegne-ai",
+      !finalButtons.some((button) =>
+        button.url?.startsWith("https://t.me/ashakimoBot/abdrezak?startapp="),
       ),
-      "project button converted to direct startapp URL",
+      "no per-project Mini App deep link button",
+    );
+    assert.ok(
+      finalButtons.some(
+        (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
+      ),
+      "shared Mini App button remains",
     );
   } finally {
     resetAiMock();
@@ -1679,8 +1683,8 @@ await test("business-mode keyboards keep Mini App and Hire only", () => {
   );
   assert.equal(
     openMiniApps[0]?.url,
-    "https://t.me/ashakimoBot/abdrezak?startapp=ashakimo-bot",
-    "project Mini App button uses direct startapp URL",
+    "https://t.me/ashakimoBot/abdrezak",
+    "project web_app button uses shared Mini App link",
   );
   assert.equal(
     openMiniApps[1]?.url,
@@ -2070,14 +2074,19 @@ await test("packs AI keyboards two per row with Main Menu last", async () => {
       query: "Tell me about Sebegne AI",
       reply: "Sebegne AI is one of my AI projects.",
     });
-    const miniAppButtons = flatButtons(keyboard).filter(
-      (button) =>
-        typeof button.url === "string" &&
-        button.url.startsWith("https://t.me/ashakimoBot/abdrezak"),
-    );
+    const buttons = flatButtons(keyboard);
     assert.ok(
-      miniAppButtons.length >= 2,
-      `project + default Mini App buttons (${locale})`,
+      !buttons.some((button) =>
+        button.url?.startsWith("https://t.me/ashakimoBot/abdrezak?startapp="),
+      ),
+      `no per-project Mini App button (${locale})`,
+    );
+    assert.equal(
+      buttons.filter(
+        (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
+      ).length,
+      1,
+      `single shared Mini App button (${locale})`,
     );
     assertPackedKeyboard(keyboard, `AI keyboard (${locale})`);
 
@@ -2395,7 +2404,7 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
     "website is rendered as a Telegram HTML link",
   );
 
-  // Keyword search: Sebegne project + deep link with ?startapp=sebegne-ai
+  // Keyword search: Sebegne project uses the shared Mini App link only.
   resetCalls();
   await postUpdate(inlineUpdate({ userId, query: "Sebegne" }));
   answer = findCall("answerInlineQuery");
@@ -2403,12 +2412,20 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
     result.title.toLowerCase().includes("sebegne"),
   );
   assert.ok(sebegne, "Sebegne project found");
+  const sebegneButtons = flatButtons(sebegne.reply_markup);
   assert.ok(
-    flatButtons(sebegne.reply_markup).some(
-      (button) =>
-        button.url === "https://t.me/ashakimoBot/abdrezak?startapp=sebegne-ai",
+    sebegneButtons.some(
+      (button) => button.url === "https://t.me/ashakimoBot/abdrezak",
     ),
-    "project deep link uses direct Telegram Mini App startapp URL",
+    "project inline result uses shared Telegram Mini App URL",
+  );
+  assert.ok(
+    !sebegneButtons.some((button) => button.url?.includes("?startapp=")),
+    "project inline result has no per-project startapp deep link",
+  );
+  assert.ok(
+    !sebegne.input_message_content.message_text.includes("Open in Mini App"),
+    "project inline message has no per-project Mini App link",
   );
 
   // Keyword search: ECE pillar
@@ -3639,9 +3656,9 @@ await test("Business Mode restraint: casual greetings do not inject self-promo l
   );
   assert.ok(
     projectMention.includes(
-      '<a href="https://t.me/ashakimoBot/abdrezak?startapp=sebegne-ai">Sebegne AI</a>',
+      '<a href="https://abdrezak-shemsedin.vercel.app/#project-sebegne-ai">Sebegne AI</a>',
     ),
-    "second project mention links cleanly in business mode",
+    "second project mention links to its website anchor in business mode",
   );
   assert.ok(
     !projectMention.includes("[") && !projectMention.includes("]("),

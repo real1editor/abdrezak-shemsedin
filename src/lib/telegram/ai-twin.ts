@@ -1134,10 +1134,7 @@ export function buildAiTwinKeyboard(
   context: AiKeyboardContext = {},
 ): TelegramReplyMarkup {
   const copy = t(locale);
-  const knowledge = getPortfolioKnowledge();
   const query = context.query ?? "";
-  const haystack = `${query}\n${context.reply ?? ""}`;
-  const project = findMentionedProject(haystack, context.forceProjectSlug);
   const queryProject = findMentionedProject(query, context.forceProjectSlug);
   const wantsHire =
     Boolean(context.forceHire) ||
@@ -1145,13 +1142,6 @@ export function buildAiTwinKeyboard(
     userShowsHireIntent(query);
 
   const buttons: TelegramInlineButton[] = [];
-
-  if (project && !project.title.includes("@ashakimoBot")) {
-    buttons.push({
-      text: truncateLabel(`📱 ${project.title}`, 48),
-      url: telegramMiniAppUrl(project.slug),
-    });
-  }
 
   buttons.push({
     text: copy.buttons.openMiniApp,
