@@ -226,15 +226,29 @@ function projectKeyboard(
     { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   );
 
-  // Keep the Next pagination button in the right-hand slot of its row.
+  // Keep pagination aligned: Previous (when present) sits directly left of
+  // Next, and Next always lands in the right-hand slot of its row.
+  const prevIndex = buttons.findIndex(
+    (button) => button.callback_data === `prj:page:${index - 1}`,
+  );
   const nextIndex = buttons.findIndex(
     (button) => button.callback_data === `prj:page:${index + 1}`,
   );
-  if (nextIndex >= 0 && nextIndex % 2 === 0 && nextIndex + 1 < buttons.length) {
-    [buttons[nextIndex], buttons[nextIndex + 1]] = [
-      buttons[nextIndex + 1],
-      buttons[nextIndex],
-    ];
+  if (nextIndex >= 0) {
+    if (prevIndex >= 0) {
+      if (prevIndex % 2 === 1 && prevIndex > 0) {
+        const [moved] = buttons.splice(prevIndex - 1, 1);
+        const shiftedNext = buttons.findIndex(
+          (button) => button.callback_data === `prj:page:${index + 1}`,
+        );
+        buttons.splice(shiftedNext + 1, 0, moved);
+      }
+    } else if (nextIndex % 2 === 0 && nextIndex + 1 < buttons.length) {
+      [buttons[nextIndex], buttons[nextIndex + 1]] = [
+        buttons[nextIndex + 1],
+        buttons[nextIndex],
+      ];
+    }
   }
 
   return pairedInlineKeyboard(buttons);

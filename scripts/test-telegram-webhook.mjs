@@ -990,6 +990,16 @@ await test("paginates project detail cards without per-project Mini App links", 
         1,
         `next button sits on the right on page ${index}`,
       );
+      if (index > 0) {
+        const prevCallback = `prj:page:${index - 1}`;
+        const prevIndex = nextRow?.findIndex(
+          (button) => button.callback_data === prevCallback,
+        );
+        assert.ok(
+          prevIndex >= 0 && prevIndex < 1,
+          `Previous shares the row to the left of Next on page ${index}`,
+        );
+      }
     }
   }
 
