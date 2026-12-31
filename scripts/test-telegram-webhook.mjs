@@ -2019,12 +2019,20 @@ await test("places Main Menu beside every Mini App button across AI keyboards", 
       ),
     );
     assert.ok(miniAppRows.length >= 2, `project + default Mini App rows (${locale})`);
-    for (const row of miniAppRows) {
-      assert.ok(
+    const mainMenuButtons = rows
+      .flat()
+      .filter((button) => button.callback_data === "nav:home");
+    assert.equal(
+      mainMenuButtons.length,
+      1,
+      `Main Menu appears only once per keyboard (${locale})`,
+    );
+    assert.ok(
+      miniAppRows.some((row) =>
         row.some((button) => button.callback_data === "nav:home"),
-        `Main Menu sits beside Mini App button (${locale})`,
-      );
-    }
+      ),
+      `Main Menu sits beside a Mini App button (${locale})`,
+    );
   }
 });
 

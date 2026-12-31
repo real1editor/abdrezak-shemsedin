@@ -1153,7 +1153,6 @@ export function buildAiTwinKeyboard(
         text: truncateLabel(`📱 ${project.title}`, 48),
         url: telegramMiniAppUrl(project.slug),
       },
-      mainMenuButton,
     ]);
   }
 
