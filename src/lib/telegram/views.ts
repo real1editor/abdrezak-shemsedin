@@ -226,6 +226,17 @@ function projectKeyboard(
     { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   );
 
+  // Keep the Next pagination button in the right-hand slot of its row.
+  const nextIndex = buttons.findIndex(
+    (button) => button.callback_data === `prj:page:${index + 1}`,
+  );
+  if (nextIndex >= 0 && nextIndex % 2 === 0 && nextIndex + 1 < buttons.length) {
+    [buttons[nextIndex], buttons[nextIndex + 1]] = [
+      buttons[nextIndex + 1],
+      buttons[nextIndex],
+    ];
+  }
+
   return pairedInlineKeyboard(buttons);
 }
 

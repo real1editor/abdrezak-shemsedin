@@ -906,6 +906,14 @@ await test("paginates project detail cards without per-project Mini App links", 
     buttons.some((button) => button.callback_data === "prj:page:1"),
     "next button on first page",
   );
+  const firstNextRow = (card.payload.reply_markup.inline_keyboard ?? []).find(
+    (row) => row.some((button) => button.callback_data === "prj:page:1"),
+  );
+  assert.equal(
+    firstNextRow?.findIndex((button) => button.callback_data === "prj:page:1"),
+    1,
+    "next button sits on the right",
+  );
   assertPackedKeyboard(card.payload.reply_markup, "project card");
   assert.ok(
     !buttons.some((button) => button.callback_data === "prj:page:-1"),
@@ -970,6 +978,17 @@ await test("paginates project detail cards without per-project Mini App links", 
           (button) => button.callback_data === `prj:page:${index + 1}`,
         ),
         "next button present",
+      );
+      const nextRow = (card.payload.reply_markup.inline_keyboard ?? []).find(
+        (row) =>
+          row.some((button) => button.callback_data === `prj:page:${index + 1}`),
+      );
+      assert.equal(
+        nextRow?.findIndex(
+          (button) => button.callback_data === `prj:page:${index + 1}`,
+        ),
+        1,
+        `next button sits on the right on page ${index}`,
       );
     }
   }
