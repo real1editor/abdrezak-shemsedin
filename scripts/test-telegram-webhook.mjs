@@ -463,6 +463,15 @@ function flatButtons(replyMarkup) {
   return (replyMarkup?.inline_keyboard ?? []).flat();
 }
 
+function assertMaxTwoPerRow(replyMarkup, label) {
+  for (const row of replyMarkup?.inline_keyboard ?? []) {
+    assert.ok(
+      Array.isArray(row) && row.length <= 2,
+      `${label}: inline row must have at most 2 buttons (got ${row?.length})`,
+    );
+  }
+}
+
 function hasMainMenuBesideMiniApp(replyMarkup) {
   return (replyMarkup?.inline_keyboard ?? []).some((row) => {
     if (!Array.isArray(row)) return false;
@@ -618,6 +627,7 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       hasMainMenuBesideMiniApp(send.payload.reply_markup),
       "Main Menu button sits beside Mini App button",
     );
+    assertMaxTwoPerRow(send.payload.reply_markup, `main menu (${item.code})`);
   }
 });
 
@@ -849,6 +859,7 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
     hasMainMenuBesideMiniApp(card.payload.reply_markup),
     "Main Menu button sits beside project Mini App button",
   );
+  assertMaxTwoPerRow(card.payload.reply_markup, "project card");
   assert.ok(
     !buttons.some((button) => button.callback_data === "prj:page:-1"),
     "no previous button on first page",
@@ -2033,6 +2044,20 @@ await test("places Main Menu beside every Mini App button across AI keyboards", 
       ),
       `Main Menu sits beside a Mini App button (${locale})`,
     );
+    assertMaxTwoPerRow(keyboard, `AI keyboard (${locale})`);
+
+    const hireKeyboard = buildAiTwinKeyboard(locale, {
+      query: "I need a website for my clinic",
+      reply: "Happy to help with your website.",
+    });
+    assertMaxTwoPerRow(hireKeyboard, `AI keyboard with hire (${locale})`);
+    assert.equal(
+      flatButtons(hireKeyboard).filter(
+        (button) => button.callback_data === "nav:home",
+      ).length,
+      1,
+      `Main Menu still appears once with hire (${locale})`,
+    );
   }
 });
 
@@ -2330,6 +2355,7 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
       hasMainMenuBesideMiniApp(result.reply_markup),
       "inline result Main Menu button sits beside Mini App button",
     );
+    assertMaxTwoPerRow(result.reply_markup, "inline result");
     assert.ok(
       !buttons.some((button) =>
         button.url?.includes("https://t.me/ashakimoBot?start=from_business"),

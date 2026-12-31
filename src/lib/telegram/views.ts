@@ -149,8 +149,8 @@ export function mainMenuKeyboard(locale: LocaleCode): TelegramReplyMarkup {
       { text: copy.buttons.digitalServices, callback_data: "nav:services" },
       { text: copy.buttons.hire, callback_data: "nav:hire" },
     ],
+    [{ text: copy.buttons.language, callback_data: "nav:language" }],
     [
-      { text: copy.buttons.language, callback_data: "nav:language" },
       { text: copy.buttons.mainMenu, callback_data: "nav:home" },
       {
         text: copy.buttons.openMiniApp,
@@ -221,7 +221,9 @@ function projectKeyboard(
       text: truncate(`🔗 ${link.label}`, 40),
       url: link.href,
     }));
-    rows.push(linkButtons);
+    for (let index = 0; index < linkButtons.length; index += 2) {
+      rows.push(linkButtons.slice(index, index + 2));
+    }
   }
 
   rows.push([

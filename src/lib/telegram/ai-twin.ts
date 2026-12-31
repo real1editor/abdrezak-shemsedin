@@ -1156,26 +1156,27 @@ export function buildAiTwinKeyboard(
     ]);
   }
 
-  const bottomRow: { text: string; url?: string; callback_data?: string; web_app?: { url: string } }[] = [
+  rows.push([
     {
       text: copy.buttons.openMiniApp,
       url: telegramMiniAppUrl(),
     },
     mainMenuButton,
-  ];
+  ]);
   if (wantsHire) {
     const category = context.leadCategory;
-    bottomRow.push({
-      text: category
-        ? truncateLabel(
-            `${copy.buttons.hire} · ${copy.lead.categories[category]}`,
-            52,
-          )
-        : copy.buttons.hire,
-      callback_data: category ? `lead:cat:${category}` : "nav:hire",
-    });
+    rows.push([
+      {
+        text: category
+          ? truncateLabel(
+              `${copy.buttons.hire} · ${copy.lead.categories[category]}`,
+              52,
+            )
+          : copy.buttons.hire,
+        callback_data: category ? `lead:cat:${category}` : "nav:hire",
+      },
+    ]);
   }
-  rows.push(bottomRow);
 
   return { inline_keyboard: rows };
 }
