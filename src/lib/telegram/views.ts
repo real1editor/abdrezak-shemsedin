@@ -23,6 +23,7 @@ import {
   type LinkifyTelegramHtmlOptions,
 } from "./linkifier";
 import type { LeadServiceCategory } from "./session";
+import { pairedInlineKeyboard, type TelegramInlineButton } from "./ui";
 
 export interface ViewContent {
   text: string;
@@ -93,16 +94,7 @@ function viewAnchorOrText(href: string, label: string): string | { html: string 
     : escapeHtml(label);
 }
 
-interface InlineKeyboardButton {
-  text: string;
-  callback_data?: string;
-  url?: string;
-  web_app?: { url: string };
-}
-
-function keyboard(rows: InlineKeyboardButton[][]): TelegramReplyMarkup {
-  return { inline_keyboard: rows };
-}
+type InlineKeyboardButton = TelegramInlineButton;
 
 function truncate(text: string, max = 52): string {
   if (text.length <= max) return text;
@@ -139,24 +131,18 @@ function greetingFallback(locale: LocaleCode): string {
 
 export function mainMenuKeyboard(locale: LocaleCode): TelegramReplyMarkup {
   const copy = t(locale);
-  return keyboard([
-    [{ text: copy.buttons.sevenPillars, callback_data: "nav:pillars" }],
-    [
-      { text: copy.buttons.featuredProjects, callback_data: "nav:projects" },
-      { text: copy.buttons.credentials, callback_data: "nav:credentials" },
-    ],
-    [
-      { text: copy.buttons.digitalServices, callback_data: "nav:services" },
-      { text: copy.buttons.hire, callback_data: "nav:hire" },
-    ],
-    [{ text: copy.buttons.language, callback_data: "nav:language" }],
-    [
-      { text: copy.buttons.mainMenu, callback_data: "nav:home" },
-      {
-        text: copy.buttons.openMiniApp,
-        url: telegramMiniAppUrl(),
-      },
-    ],
+  return pairedInlineKeyboard([
+    { text: copy.buttons.sevenPillars, callback_data: "nav:pillars" },
+    { text: copy.buttons.featuredProjects, callback_data: "nav:projects" },
+    { text: copy.buttons.credentials, callback_data: "nav:credentials" },
+    { text: copy.buttons.digitalServices, callback_data: "nav:services" },
+    { text: copy.buttons.hire, callback_data: "nav:hire" },
+    { text: copy.buttons.language, callback_data: "nav:language" },
+    {
+      text: copy.buttons.openMiniApp,
+      url: telegramMiniAppUrl(),
+    },
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   ]);
 }
 
@@ -166,23 +152,20 @@ export function languageKeyboard(locale: LocaleCode): TelegramReplyMarkup {
     text: option.label,
     callback_data: `lang:${option.code}`,
   }));
-  return keyboard([
-    [options[0], options[1]],
-    [options[2], options[3]],
-    [{ text: copy.buttons.mainMenu, callback_data: "nav:home" }],
+  return pairedInlineKeyboard([
+    ...options,
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   ]);
 }
 
 export function pillarsKeyboard(locale: LocaleCode): TelegramReplyMarkup {
   const copy = t(locale);
-  const rows: InlineKeyboardButton[][] = sortedPillars().map((pillar) => [
-    {
-      text: `${pillar.order}. ${truncate(pillar.title, 52)}`,
-      callback_data: `pillar:${pillar.id}`,
-    },
-  ]);
-  rows.push([{ text: copy.buttons.mainMenu, callback_data: "nav:home" }]);
-  return keyboard(rows);
+  const buttons: InlineKeyboardButton[] = sortedPillars().map((pillar) => ({
+    text: `${pillar.order}. ${truncate(pillar.title, 52)}`,
+    callback_data: `pillar:${pillar.id}`,
+  }));
+  buttons.push({ text: copy.buttons.mainMenu, callback_data: "nav:home" });
+  return pairedInlineKeyboard(buttons);
 }
 
 function pillarDetailKeyboard(
@@ -191,20 +174,20 @@ function pillarDetailKeyboard(
 ): TelegramReplyMarkup {
   const copy = t(locale);
   const knowledge = getPortfolioKnowledge();
-  const rows: InlineKeyboardButton[][] = [];
+  const buttons: InlineKeyboardButton[] = [];
   for (const slug of pillar.projectSlugs) {
     const project = knowledge.projects.find((item) => item.slug === slug);
     if (!project) continue;
-    rows.push([
-      {
-        text: truncate(`📂 ${project.title}`, 56),
-        callback_data: `prj:s:${project.slug}`,
-      },
-    ]);
+    buttons.push({
+      text: truncate(`📂 ${project.title}`, 56),
+      callback_data: `prj:s:${project.slug}`,
+    });
   }
-  rows.push([{ text: copy.buttons.backToPillars, callback_data: "nav:pillars" }]);
-  rows.push([{ text: copy.buttons.mainMenu, callback_data: "nav:home" }]);
-  return keyboard(rows);
+  buttons.push(
+    { text: copy.buttons.backToPillars, callback_data: "nav:pillars" },
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
+  );
+  return pairedInlineKeyboard(buttons);
 }
 
 function projectKeyboard(
@@ -214,68 +197,61 @@ function projectKeyboard(
   total: number,
 ): TelegramReplyMarkup {
   const copy = t(locale);
-  const rows: InlineKeyboardButton[][] = [];
+  const buttons: InlineKeyboardButton[] = [];
 
   if (project.links.length > 0) {
-    const linkButtons = project.links.slice(0, 4).map((link) => ({
-      text: truncate(`🔗 ${link.label}`, 40),
-      url: link.href,
-    }));
-    for (let index = 0; index < linkButtons.length; index += 2) {
-      rows.push(linkButtons.slice(index, index + 2));
+    for (const link of project.links.slice(0, 4)) {
+      buttons.push({
+        text: truncate(`🔗 ${link.label}`, 40),
+        url: link.href,
+      });
     }
   }
 
-  rows.push([
-    {
-      text: copy.projects.deepLinkButton,
-      url: telegramMiniAppUrl(project.slug),
-    },
-    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
-  ]);
+  buttons.push({
+    text: copy.projects.deepLinkButton,
+    url: telegramMiniAppUrl(project.slug),
+  });
 
-  const navRow: InlineKeyboardButton[] = [];
   if (index > 0) {
-    navRow.push({
+    buttons.push({
       text: copy.buttons.previous,
       callback_data: `prj:page:${index - 1}`,
     });
   }
   if (index < total - 1) {
-    navRow.push({
+    buttons.push({
       text: copy.buttons.next,
       callback_data: `prj:page:${index + 1}`,
     });
   }
-  if (navRow.length > 0) rows.push(navRow);
 
-  rows.push([
+  buttons.push(
     { text: copy.buttons.backToPillars, callback_data: "nav:pillars" },
-  ]);
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
+  );
 
-  return keyboard(rows);
+  return pairedInlineKeyboard(buttons);
 }
 
 export function servicesKeyboard(locale: LocaleCode): TelegramReplyMarkup {
   const copy = t(locale);
-  return keyboard([
-    [{ text: copy.buttons.hire, callback_data: "nav:hire" }],
-    [{ text: copy.buttons.mainMenu, callback_data: "nav:home" }],
+  return pairedInlineKeyboard([
+    { text: copy.buttons.hire, callback_data: "nav:hire" },
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   ]);
 }
 
 export function credentialsKeyboard(locale: LocaleCode): TelegramReplyMarkup {
   const copy = t(locale);
   const knowledge = getPortfolioKnowledge();
-  return keyboard([
-    [
-      {
-        text: copy.buttons.viewResume,
-        url: `${knowledge.contact.website}/resume`,
-      },
-    ],
-    [{ text: copy.buttons.hire, callback_data: "nav:hire" }],
-    [{ text: copy.buttons.mainMenu, callback_data: "nav:home" }],
+  return pairedInlineKeyboard([
+    {
+      text: copy.buttons.viewResume,
+      url: `${knowledge.contact.website}/resume`,
+    },
+    { text: copy.buttons.hire, callback_data: "nav:hire" },
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   ]);
 }
 
@@ -298,18 +274,14 @@ export function contactKeyboard(locale: LocaleCode): TelegramReplyMarkup {
     "https://www.credly.com/users/abdrezak-shemsedin",
   );
 
-  return keyboard([
-    [
-      { text: "💬 @ashakimo", url: telegramUrl },
-      { text: `🌐 ${copy.contact.websiteLabel}`, url: websiteUrl },
-    ],
-    [
-      { text: "💻 GitHub · real1editor", url: githubUrl },
-      { text: "🔗 LinkedIn", url: linkedinUrl },
-    ],
-    [{ text: "🏅 Credly", url: credlyUrl }],
-    [{ text: copy.buttons.hire, callback_data: "nav:hire" }],
-    [{ text: copy.buttons.mainMenu, callback_data: "nav:home" }],
+  return pairedInlineKeyboard([
+    { text: "💬 @ashakimo", url: telegramUrl },
+    { text: `🌐 ${copy.contact.websiteLabel}`, url: websiteUrl },
+    { text: "💻 GitHub · real1editor", url: githubUrl },
+    { text: "🔗 LinkedIn", url: linkedinUrl },
+    { text: "🏅 Credly", url: credlyUrl },
+    { text: copy.buttons.hire, callback_data: "nav:hire" },
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   ]);
 }
 
@@ -319,11 +291,13 @@ export function leadCategoryKeyboard(locale: LocaleCode): TelegramReplyMarkup {
     text: copy.lead.categories[category],
     callback_data: `lead:cat:${category}`,
   });
-  return keyboard([
-    [button("web"), button("ai")],
-    [button("network"), button("creative")],
-    [button("other")],
-    [{ text: copy.lead.cancelButton, callback_data: "lead:cancel" }],
+  return pairedInlineKeyboard([
+    button("web"),
+    button("ai"),
+    button("network"),
+    button("creative"),
+    button("other"),
+    { text: copy.lead.cancelButton, callback_data: "lead:cancel" },
   ]);
 }
 
@@ -332,23 +306,21 @@ export function leadContactKeyboard(
   username?: string,
 ): TelegramReplyMarkup {
   const copy = t(locale);
-  const rows: InlineKeyboardButton[][] = [];
+  const buttons: InlineKeyboardButton[] = [];
   if (username) {
-    rows.push([
-      {
-        text: formatMessage(copy.lead.useUsername, { username }),
-        callback_data: "lead:useusername",
-      },
-    ]);
+    buttons.push({
+      text: formatMessage(copy.lead.useUsername, { username }),
+      callback_data: "lead:useusername",
+    });
   }
-  rows.push([{ text: copy.lead.cancelButton, callback_data: "lead:cancel" }]);
-  return keyboard(rows);
+  buttons.push({ text: copy.lead.cancelButton, callback_data: "lead:cancel" });
+  return pairedInlineKeyboard(buttons);
 }
 
 export function leadCancelKeyboard(locale: LocaleCode): TelegramReplyMarkup {
   const copy = t(locale);
-  return keyboard([
-    [{ text: copy.lead.cancelButton, callback_data: "lead:cancel" }],
+  return pairedInlineKeyboard([
+    { text: copy.lead.cancelButton, callback_data: "lead:cancel" },
   ]);
 }
 

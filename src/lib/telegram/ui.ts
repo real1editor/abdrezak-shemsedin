@@ -51,6 +51,28 @@ export interface TelegramUpdate {
   [key: string]: unknown;
 }
 
+export interface TelegramInlineButton {
+  text: string;
+  callback_data?: string;
+  url?: string;
+  web_app?: { url: string };
+}
+
+/**
+ * Pack inline buttons two per row. Callers append the Main Menu button last so
+ * it always lands in the final row: alone when the total count is odd, or on
+ * the right when the total count is even.
+ */
+export function pairedInlineKeyboard(
+  buttons: TelegramInlineButton[],
+): TelegramReplyMarkup {
+  const rows: TelegramInlineButton[][] = [];
+  for (let index = 0; index < buttons.length; index += 2) {
+    rows.push(buttons.slice(index, index + 2));
+  }
+  return { inline_keyboard: rows };
+}
+
 export interface MessageFormatOptions {
   parseMode?: "HTML" | "MarkdownV2" | "Markdown" | (string & {});
   disableLinkPreview?: boolean;

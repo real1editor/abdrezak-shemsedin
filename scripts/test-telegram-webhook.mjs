@@ -472,6 +472,54 @@ function assertMaxTwoPerRow(replyMarkup, label) {
   }
 }
 
+function assertMainMenuLastRow(replyMarkup, label) {
+  const rows = replyMarkup?.inline_keyboard ?? [];
+  const buttons = flatButtons(replyMarkup);
+  const mainMenuIndexes = buttons
+    .map((button, index) =>
+      button?.callback_data === "nav:home" ? index : -1,
+    )
+    .filter((index) => index >= 0);
+  if (mainMenuIndexes.length === 0) return;
+  assert.equal(
+    mainMenuIndexes.length,
+    1,
+    `${label}: Main Menu appears only once`,
+  );
+  assert.equal(
+    mainMenuIndexes[0],
+    buttons.length - 1,
+    `${label}: Main Menu is the last button`,
+  );
+  const lastRow = rows[rows.length - 1] ?? [];
+  assert.equal(
+    lastRow[lastRow.length - 1]?.callback_data,
+    "nav:home",
+    `${label}: Main Menu sits on the last row`,
+  );
+}
+
+function assertPackedKeyboard(replyMarkup, label) {
+  const rows = replyMarkup?.inline_keyboard ?? [];
+  assert.ok(rows.length > 0, `${label}: inline keyboard has rows`);
+  assertMaxTwoPerRow(replyMarkup, label);
+  for (let index = 0; index < rows.length - 1; index += 1) {
+    assert.equal(
+      rows[index].length,
+      2,
+      `${label}: non-final row ${index + 1} packs two buttons`,
+    );
+  }
+  const lastRow = rows[rows.length - 1];
+  const total = rows.flat().length;
+  assert.equal(
+    lastRow.length,
+    total % 2 === 0 ? 2 : 1,
+    `${label}: last row follows odd/even list length`,
+  );
+  assertMainMenuLastRow(replyMarkup, label);
+}
+
 function hasMainMenuBesideMiniApp(replyMarkup) {
   return (replyMarkup?.inline_keyboard ?? []).some((row) => {
     if (!Array.isArray(row)) return false;
@@ -627,7 +675,7 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       hasMainMenuBesideMiniApp(send.payload.reply_markup),
       "Main Menu button sits beside Mini App button",
     );
-    assertMaxTwoPerRow(send.payload.reply_markup, `main menu (${item.code})`);
+    assertPackedKeyboard(send.payload.reply_markup, `main menu (${item.code})`);
   }
 });
 
@@ -745,6 +793,7 @@ await test("renders 7 pillars dynamically and drills into every pillar", async (
   const listMessage = findCall("sendMessage");
   assert.ok(listMessage, "pillars list sent");
   assert.ok(listMessage.payload.text.includes("7 Pillars"));
+  assertPackedKeyboard(listMessage.payload.reply_markup, "pillars menu");
   const pillarButtons = flatButtons(
     listMessage.payload.reply_markup,
   ).filter((button) => button.callback_data?.startsWith("pillar:"));
@@ -855,11 +904,7 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
     buttons.some((button) => button.callback_data === "prj:page:1"),
     "next button on first page",
   );
-  assert.ok(
-    hasMainMenuBesideMiniApp(card.payload.reply_markup),
-    "Main Menu button sits beside project Mini App button",
-  );
-  assertMaxTwoPerRow(card.payload.reply_markup, "project card");
+  assertPackedKeyboard(card.payload.reply_markup, "project card");
   assert.ok(
     !buttons.some((button) => button.callback_data === "prj:page:-1"),
     "no previous button on first page",
@@ -966,6 +1011,7 @@ await test("renders services, credentials, contact, and free-text fallback", asy
     ),
     "services has direct hire button",
   );
+  assertPackedKeyboard(services.payload.reply_markup, "services menu");
 
   resetCalls();
   await postUpdate(
@@ -989,6 +1035,7 @@ await test("renders services, credentials, contact, and free-text fallback", asy
     "total certifications count shown",
   );
   assert.equal(knowledge.credentialSummary.total, 35);
+  assertPackedKeyboard(credentials.payload.reply_markup, "credentials menu");
 
   resetCalls();
   await postUpdate(
@@ -1013,6 +1060,7 @@ await test("renders services, credentials, contact, and free-text fallback", asy
     ),
     "contact keeps the website link in its own Website button",
   );
+  assertPackedKeyboard(contact.payload.reply_markup, "contact menu");
 
   resetCalls();
   await postUpdate(
@@ -1069,6 +1117,7 @@ await test("end-to-end lead capture forwards detailed admin alert card", async (
     buttons.some((button) => button.callback_data === "lead:cancel"),
     "cancel button",
   );
+  assertPackedKeyboard(send.payload.reply_markup, "lead categories");
   assert.equal(getLeadCapture(userId)?.step, "choose_category");
 
   // Step 1 -> 2: choose Web / Mini App
@@ -2015,49 +2064,28 @@ await test("enforces unwavering persona rules in business and direct prompts", a
   assert.ok(!insaReply.includes("14,646") && !insaReply.includes("1,140"));
 });
 
-await test("places Main Menu beside every Mini App button across AI keyboards", async () => {
+await test("packs AI keyboards two per row with Main Menu last", async () => {
   for (const locale of ["en", "am", "ar", "zh"]) {
     const keyboard = buildAiTwinKeyboard(locale, {
       query: "Tell me about Sebegne AI",
       reply: "Sebegne AI is one of my AI projects.",
     });
-    const rows = keyboard.inline_keyboard ?? [];
-    const miniAppRows = rows.filter((row) =>
-      row.some(
-        (button) =>
-          typeof button.url === "string" &&
-          button.url.startsWith("https://t.me/ashakimoBot/abdrezak"),
-      ),
-    );
-    assert.ok(miniAppRows.length >= 2, `project + default Mini App rows (${locale})`);
-    const mainMenuButtons = rows
-      .flat()
-      .filter((button) => button.callback_data === "nav:home");
-    assert.equal(
-      mainMenuButtons.length,
-      1,
-      `Main Menu appears only once per keyboard (${locale})`,
+    const miniAppButtons = flatButtons(keyboard).filter(
+      (button) =>
+        typeof button.url === "string" &&
+        button.url.startsWith("https://t.me/ashakimoBot/abdrezak"),
     );
     assert.ok(
-      miniAppRows.some((row) =>
-        row.some((button) => button.callback_data === "nav:home"),
-      ),
-      `Main Menu sits beside a Mini App button (${locale})`,
+      miniAppButtons.length >= 2,
+      `project + default Mini App buttons (${locale})`,
     );
-    assertMaxTwoPerRow(keyboard, `AI keyboard (${locale})`);
+    assertPackedKeyboard(keyboard, `AI keyboard (${locale})`);
 
     const hireKeyboard = buildAiTwinKeyboard(locale, {
       query: "I need a website for my clinic",
       reply: "Happy to help with your website.",
     });
-    assertMaxTwoPerRow(hireKeyboard, `AI keyboard with hire (${locale})`);
-    assert.equal(
-      flatButtons(hireKeyboard).filter(
-        (button) => button.callback_data === "nav:home",
-      ).length,
-      1,
-      `Main Menu still appears once with hire (${locale})`,
-    );
+    assertPackedKeyboard(hireKeyboard, `AI keyboard with hire (${locale})`);
   }
 });
 
@@ -2303,10 +2331,7 @@ await test("photo attachment uses highest resolution, caption context, and hire 
       ),
       "Open Mini App also present with direct Telegram Mini App link",
     );
-    assert.ok(
-      hasMainMenuBesideMiniApp(finalEdit.payload.reply_markup),
-      "AI reply Main Menu button sits beside Mini App button",
-    );
+    assertPackedKeyboard(finalEdit.payload.reply_markup, "AI photo reply");
   } finally {
     resetAiMock();
     delete process.env.GEMINI_API_KEY;
@@ -2351,11 +2376,7 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
       ),
       "inline Mini App buttons never point to the website URL",
     );
-    assert.ok(
-      hasMainMenuBesideMiniApp(result.reply_markup),
-      "inline result Main Menu button sits beside Mini App button",
-    );
-    assertMaxTwoPerRow(result.reply_markup, "inline result");
+    assertPackedKeyboard(result.reply_markup, "inline result");
     assert.ok(
       !buttons.some((button) =>
         button.url?.includes("https://t.me/ashakimoBot?start=from_business"),

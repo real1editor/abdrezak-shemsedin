@@ -27,7 +27,11 @@ import {
 } from "./linkifier";
 import { getPortfolioKnowledge } from "./portfolio-knowledge";
 import type { AiChatMessage, LeadServiceCategory } from "./session";
-import { stripTelegramHtmlTags } from "./ui";
+import {
+  pairedInlineKeyboard,
+  stripTelegramHtmlTags,
+  type TelegramInlineButton,
+} from "./ui";
 
 /* --------------------------------- Types ---------------------------------- */
 
@@ -1140,45 +1144,37 @@ export function buildAiTwinKeyboard(
     Boolean(queryProject) ||
     userShowsHireIntent(query);
 
-  const rows: { text: string; url?: string; callback_data?: string; web_app?: { url: string } }[][] = [];
-
-  const mainMenuButton = {
-    text: copy.buttons.mainMenu,
-    callback_data: "nav:home",
-  };
+  const buttons: TelegramInlineButton[] = [];
 
   if (project && !project.title.includes("@ashakimoBot")) {
-    rows.push([
-      {
-        text: truncateLabel(`📱 ${project.title}`, 48),
-        url: telegramMiniAppUrl(project.slug),
-      },
-    ]);
+    buttons.push({
+      text: truncateLabel(`📱 ${project.title}`, 48),
+      url: telegramMiniAppUrl(project.slug),
+    });
   }
 
-  rows.push([
-    {
-      text: copy.buttons.openMiniApp,
-      url: telegramMiniAppUrl(),
-    },
-    mainMenuButton,
-  ]);
+  buttons.push({
+    text: copy.buttons.openMiniApp,
+    url: telegramMiniAppUrl(),
+  });
   if (wantsHire) {
     const category = context.leadCategory;
-    rows.push([
-      {
-        text: category
-          ? truncateLabel(
-              `${copy.buttons.hire} · ${copy.lead.categories[category]}`,
-              52,
-            )
-          : copy.buttons.hire,
-        callback_data: category ? `lead:cat:${category}` : "nav:hire",
-      },
-    ]);
+    buttons.push({
+      text: category
+        ? truncateLabel(
+            `${copy.buttons.hire} · ${copy.lead.categories[category]}`,
+            52,
+          )
+        : copy.buttons.hire,
+      callback_data: category ? `lead:cat:${category}` : "nav:hire",
+    });
   }
+  buttons.push({
+    text: copy.buttons.mainMenu,
+    callback_data: "nav:home",
+  });
 
-  return { inline_keyboard: rows };
+  return pairedInlineKeyboard(buttons);
 }
 
 /* ----------------------------- Deterministic sanitizer ---------------------------- */

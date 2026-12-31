@@ -18,7 +18,7 @@ import {
   type LocaleCode,
 } from "../i18n";
 import { getPortfolioKnowledge } from "../portfolio-knowledge";
-import type { TelegramInlineQuery } from "../ui";
+import { pairedInlineKeyboard, type TelegramInlineQuery } from "../ui";
 
 const MAX_RESULTS = 20;
 const BOT_URL = "https://t.me/ashakimoBot";
@@ -55,14 +55,10 @@ function projectMiniAppUrl(slug?: string): string {
 
 function inlineKeyboard(locale: LocaleCode, deepLink: string) {
   const copy = t(locale);
-  return {
-    inline_keyboard: [
-      [
-        { text: copy.buttons.openMiniApp, url: deepLink },
-        { text: copy.buttons.mainMenu, callback_data: "nav:home" },
-      ],
-    ],
-  };
+  return pairedInlineKeyboard([
+    { text: copy.buttons.openMiniApp, url: deepLink },
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
+  ]);
 }
 
 function buildSearchEntries(): SearchEntry[] {
