@@ -61,10 +61,11 @@ function buildSearchEntries(): SearchEntry[] {
   const knowledge = getPortfolioKnowledge();
   const entries: SearchEntry[] = [];
   const { identity, contact } = knowledge;
+  const telegramProfileUrl = contact.telegram || "https://t.me/ashakimo";
 
   /* ------------------------------ Profile card ----------------------------- */
   const profileHtml = [
-    `<b>About me — ${escapeHtml(identity.fullName)} (@ashakimo)</b>`,
+    `<b>About me — ${htmlLink(telegramProfileUrl, identity.fullName)}</b>`,
     escapeHtml(identity.headline),
     "",
     escapeHtml(identity.bio),
@@ -81,7 +82,7 @@ function buildSearchEntries(): SearchEntry[] {
 
   entries.push({
     id: "profile-overview",
-    title: `Profile Overview — ${identity.fullName} (@ashakimo)`,
+    title: `Profile Overview — ${identity.fullName}`,
     description: truncate(
       `${identity.shortHeadline || identity.headline} · ${identity.education.summary}`,
       120,
@@ -108,7 +109,7 @@ function buildSearchEntries(): SearchEntry[] {
 
   /* ------------------------------ Services -------------------------------- */
   const servicesHtml = [
-    `<b>💼 Digital Services — @ashakimo</b>`,
+    `<b>💼 Digital Services — ${htmlLink(telegramProfileUrl, identity.displayName)}</b>`,
     "",
     ...knowledge.services.map(
       (service, index) =>
@@ -121,10 +122,10 @@ function buildSearchEntries(): SearchEntry[] {
 
   entries.push({
     id: "digital-services",
-    title: "Digital Services — @ashakimo",
+    title: `Digital Services — ${identity.displayName}`,
     description: truncate(
       knowledge.services.map((service) => service.title).join(" · ") ||
-        "My digital services & engineering (@ashakimo)",
+        "My digital services & engineering",
       120,
     ),
     keywords: [
@@ -155,7 +156,7 @@ function buildSearchEntries(): SearchEntry[] {
         "",
         escapeHtml(service.description),
         "",
-        "I'm Abdrezak Shemsedin (@ashakimo) — I provide digital services & engineering.",
+        `I'm ${htmlLink(telegramProfileUrl, identity.displayName)} — I provide digital services & engineering.`,
         `Request this service in chat: ${htmlLink(BOT_URL, "my bot")} (send /hire)`,
       ].join("\n"),
     });
@@ -302,7 +303,7 @@ function buildSearchEntries(): SearchEntry[] {
     )
     .join("\n");
   const contactHtml = [
-    `<b>📬 Contact me — Abdrezak Shemsedin (@ashakimo)</b>`,
+    `<b>📬 Contact me — ${htmlLink(telegramProfileUrl, identity.fullName)}</b>`,
     "",
     `💬 <b>Official Telegram:</b> @ashakimo — ${htmlLink(contact.telegram, "my Telegram")}`,
     `🤖 <b>Official bot:</b> @ashakimoBot`,
@@ -315,9 +316,9 @@ function buildSearchEntries(): SearchEntry[] {
 
   entries.push({
     id: "contact-card",
-    title: "Contact Card — @ashakimo",
+    title: `Contact Card — ${identity.displayName}`,
     description: truncate(
-      `Official hub @ashakimo · ${contact.primaryEmail} · ${contact.website}`,
+      `Official hub: ${identity.displayName} · ${contact.primaryEmail} · ${contact.website}`,
       120,
     ),
     keywords: [
@@ -363,7 +364,7 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
     .sort((a, b) => Number(b.featured) - Number(a.featured))
     .slice(0, 5);
   const topProjectsHtml = [
-    "<b>🚀 My Top Projects — Abdrezak Shemsedin (@ashakimo)</b>",
+    `<b>🚀 My Top Projects — ${htmlLink(knowledge.contact.telegram, knowledge.identity.fullName)}</b>`,
     "",
     ...topProjects.map(
       (project, index) =>
@@ -394,7 +395,7 @@ function buildFeaturedEntries(entries: SearchEntry[]): SearchEntry[] {
     keywords: ["mini app", "open", "portfolio", "website"],
     searchText: "",
     messageHtml: [
-      `<b>📱 My Portfolio Mini App — Abdrezak Shemsedin (@ashakimo)</b>`,
+      `<b>📱 My Portfolio Mini App — ${htmlLink(knowledge.contact.telegram, knowledge.identity.fullName)}</b>`,
       "",
       escapeHtml(knowledge.identity.headline),
       "",

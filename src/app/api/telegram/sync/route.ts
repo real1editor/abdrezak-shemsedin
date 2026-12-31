@@ -42,7 +42,7 @@ const LOCALIZED_PROFILES: LocalizedProfile[] = [
   {
     languageCode: "en",
     description:
-      "AI twin & Mini App of Abdrezak Shemsedin (@ashakimo) — digital services (ECE & INSA Cyber Talent background). Ask by text or voice, search inline, or open the portfolio.",
+      "AI twin & Mini App of Abdrezak Shemsedin — digital services (ECE & INSA Cyber Talent background). Ask by text or voice, search inline, or open the portfolio.",
     shortDescription:
       "ECE & INSA Cyber Talent alum · Digital services & engineering. Ask by text/voice or open the Mini App.",
     commands: [
@@ -57,7 +57,7 @@ const LOCALIZED_PROFILES: LocalizedProfile[] = [
   {
     languageCode: "am",
     description:
-      "የአብድረዛቅ ሸምሰዲን (@ashakimo) የAI መንትያ እና ሚኒ አፕ — ዲጂታል አገልግሎቶች (የECE እና የINSA ሳይበር ታለንት ዳራ)። በጽሑፍ ወይም በድምጽ ይጠይቁ፣ ኢንላይን ይፈልጉ፣ ወይም ፖርትፎሊዮውን ይክፈቱ።",
+      "የአብድረዛቅ ሸምሰዲን የAI መንትያ እና ሚኒ አፕ — ዲጂታል አገልግሎቶች (የECE እና የINSA ሳይበር ታለንት ዳራ)። በጽሑፍ ወይም በድምጽ ይጠይቁ፣ ኢንላይን ይፈልጉ፣ ወይም ፖርትፎሊዮውን ይክፈቱ።",
     shortDescription:
       "የECE እና INSA ሳይበር ታለንት ተመራቂ · ዲጂታል አገልግሎቶች እና ምህንድስና። በጽሑፍ/ድምጽ ይጠይቁ ወይም ሚኒ አፑን ይክፈቱ።",
     commands: [
@@ -72,7 +72,7 @@ const LOCALIZED_PROFILES: LocalizedProfile[] = [
   {
     languageCode: "ar",
     description:
-      "التوأم الذكي والتطبيق المصغر لعبد الرزاق شمس الدين (@ashakimo) — خدمات رقمية (خلفية في هندسة الحاسوب والاتصالات وبرنامج INSA للمواهب السيبرانية). اسأل نصًا أو صوتًا، ابحث مباشرة، أو افتح المعرض.",
+      "التوأم الذكي والتطبيق المصغر لعبد الرزاق شمس الدين — خدمات رقمية (خلفية في هندسة الحاسوب والاتصالات وبرنامج INSA للمواهب السيبرانية). اسأل نصًا أو صوتًا، ابحث مباشرة، أو افتح المعرض.",
     shortDescription:
       "خريج ECE وبرنامج INSA للمواهب السيبرانية · خدمات رقمية وهندسة. اسأل نصًا/صوتيًا أو افتح التطبيق المصغر.",
     commands: [
@@ -87,7 +87,7 @@ const LOCALIZED_PROFILES: LocalizedProfile[] = [
   {
     languageCode: "zh",
     description:
-      "阿布德雷扎克·谢姆塞丁 (@ashakimo) AI 分身与小程序 — 数字服务（具备 ECE 与 INSA 网络人才背景）。支持文字或语音提问、内联搜索，或打开作品集。",
+      "阿布德雷扎克·谢姆塞丁 AI 分身与小程序 — 数字服务（具备 ECE 与 INSA 网络人才背景）。支持文字或语音提问、内联搜索，或打开作品集。",
     shortDescription:
       "ECE 与 INSA 网络人才校友 · 数字服务与工程。支持文字/语音提问或打开小程序。",
     commands: [

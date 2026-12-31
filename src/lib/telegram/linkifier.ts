@@ -303,6 +303,19 @@ function buildRegistryEntries(
   addEntry(entries, seen, officialHandle, officialTelegramUrl, "social", {
     selfPromotion: true,
   });
+  const personNames = new Set<string>([
+    knowledge.identity.fullName,
+    knowledge.identity.displayName,
+    ...knowledge.identity.aliases.filter((alias) => alias.trim().includes(" ")),
+    "አብድረዛቅ ሸምሰዲን",
+    "عبد الرزاق شمس الدين",
+    "阿布德雷扎克·谢姆塞丁",
+  ]);
+  for (const name of personNames) {
+    addEntry(entries, seen, name, officialTelegramUrl, "social", {
+      selfPromotion: true,
+    });
+  }
   addEntry(entries, seen, `t.me/${officialHandle.replace(/^@/, "")}`, officialTelegramUrl, "social", {
     selfPromotion: true,
   });
@@ -722,6 +735,12 @@ export function linkifyTelegramHtml(
     /(?:https?:\/\/|mailto:|tel:)[^\s<>"']+/gi,
     (match) => protect(match),
   );
+
+  // Old-style "Name (@handle)" becomes "Name", which is then linked below to
+  // the same Telegram profile so the username stays behind the blue name link.
+  text = text
+    .replace(/\s*\(\s*@ashakimo\s*\)/gi, "")
+    .replace(/\s*（\s*@ashakimo\s*）/gi, "");
 
   /* ------------------------- 2. Match & linkify --------------------------- */
   const pattern = new RegExp(compiled.pattern.source, compiled.pattern.flags);

@@ -590,7 +590,7 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       userId: 9102,
       marker: "አብድረዛቅ",
       twinMarker:
-        "እኔ የአብድረዛቅ ሸምሰዲን (@ashakimo) ይፋዊ የAI መንትያ ነኝ",
+        "እኔ የአብድረዛቅ ሸምሰዲን ይፋዊ የAI መንትያ ነኝ",
     },
     {
       code: "ar-SA",
@@ -602,7 +602,7 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       code: "zh-hans",
       userId: 9104,
       marker: "阿布德雷扎克",
-      twinMarker: "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的官方 AI 分身",
+      twinMarker: "我是阿布德雷扎克·谢姆塞丁的官方 AI 分身",
     },
   ];
   for (const item of cases) {
@@ -631,6 +631,15 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
     assert.ok(
       plainText.includes(item.twinMarker),
       `first-person official AI twin greeting for ${item.code}`,
+    );
+    assert.ok(
+      !send.payload.text.includes("(@ashakimo)") &&
+        !send.payload.text.includes("（@ashakimo）"),
+      `no parenthetical Telegram handle in greeting (${item.code})`,
+    );
+    assert.ok(
+      send.payload.text.includes('<a href="https://t.me/ashakimo">'),
+      `name links to Telegram profile (${item.code})`,
     );
     const buttons = flatButtons(send.payload.reply_markup);
     assert.ok(
@@ -1529,7 +1538,7 @@ await test("forwards business_connection_id through AI business chat streaming",
     const businessPrompt =
       aiRequests[0].body.systemInstruction.parts[0].text;
     assert.ok(
-      businessPrompt.startsWith("You are Abdrezak Shemsedin (@ashakimo)."),
+      businessPrompt.startsWith("You are Abdrezak Shemsedin."),
       "business persona speaks as Abdrezak directly",
     );
     assert.ok(
@@ -1882,7 +1891,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     );
     assert.ok(
       systemPrompt.includes(
-        "the official AI twin of Abdrezak Shemsedin (@ashakimo)",
+        "the official AI twin of Abdrezak Shemsedin",
       ),
       "direct persona frames the official AI twin",
     );
@@ -2015,7 +2024,7 @@ await test("enforces unwavering persona rules in business and direct prompts", a
   const direct = buildSystemPrompt("en", { businessMode: false });
 
   assert.ok(
-    business.startsWith("You are Abdrezak Shemsedin (@ashakimo)."),
+    business.startsWith("You are Abdrezak Shemsedin."),
     "business prompt speaks as Abdrezak",
   );
   assert.ok(
@@ -2432,6 +2441,18 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
     ),
     "website is rendered as a Telegram HTML link",
   );
+  assert.ok(
+    profileCard.input_message_content.message_text.includes(
+      '<a href="https://t.me/ashakimo">Abdrezak Shemsedin Hakimo</a>',
+    ),
+    "name links to Telegram profile in inline card",
+  );
+  for (const result of featured) {
+    assert.ok(
+      !result.input_message_content.message_text.includes("(@ashakimo)"),
+      "inline cards never show parenthetical Telegram handle",
+    );
+  }
 
   // Keyword search: Sebegne project uses the shared Mini App link only.
   resetCalls();
@@ -3335,6 +3356,50 @@ function stripHtmlForAssert(html) {
 function countAnchors(html) {
   return (html.match(/<a\s+href=/gi) ?? []).length;
 }
+
+await test("linkifier turns old Name (@ashakimo) style into a linked name", async () => {
+  const english = linkifyTelegramHtml(
+    "I'm Abdrezak Shemsedin (@ashakimo).",
+  );
+  assert.ok(
+    english.includes(
+      '<a href="https://t.me/ashakimo">Abdrezak Shemsedin</a>',
+    ),
+    "short name links to Telegram profile",
+  );
+  assert.ok(
+    !english.includes("(@ashakimo)"),
+    "parenthetical handle removed",
+  );
+
+  const fullName = linkifyTelegramHtml(
+    "Contact Abdrezak Shemsedin Hakimo (@ashakimo).",
+  );
+  assert.ok(
+    fullName.includes(
+      '<a href="https://t.me/ashakimo">Abdrezak Shemsedin Hakimo</a>',
+    ),
+    "full name links to Telegram profile",
+  );
+  assert.ok(
+    !fullName.includes("(@ashakimo)"),
+    "full-name parenthetical handle removed",
+  );
+
+  const chinese = linkifyTelegramHtml(
+    "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的官方 AI 分身。",
+  );
+  assert.ok(
+    chinese.includes(
+      '<a href="https://t.me/ashakimo">阿布德雷扎克·谢姆塞丁</a>',
+    ),
+    "localized name links to Telegram profile",
+  );
+  assert.ok(
+    !chinese.includes("（@ashakimo）"),
+    "fullwidth parenthetical handle removed",
+  );
+});
 
 await test("auto-updating registry covers projects, verified socials/contact, and ignores generic stop-terms", async () => {
   const knowledge = getPortfolioKnowledge();

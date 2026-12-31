@@ -178,9 +178,9 @@ const en: TelegramCopy = {
     greeting: "👋 Hello, {name}!",
     greetingGeneric: "👋 Hello!",
     intro:
-      "I'm the official AI twin of Abdrezak Shemsedin (@ashakimo) — I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — and I'm a full-stack developer and AI systems engineer.",
+      "I'm the official AI twin of Abdrezak Shemsedin — I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — and I'm a full-stack developer and AI systems engineer.",
     businessIntro:
-      "I'm Abdrezak Shemsedin (@ashakimo) — Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — full-stack developer and AI systems engineer.",
+      "I'm Abdrezak Shemsedin — Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — full-stack developer and AI systems engineer.",
     body: "Explore the 7 pillars, browse featured projects, view credentials, or request a digital service right here in chat.",
   },
   buttons: {
@@ -217,7 +217,7 @@ const en: TelegramCopy = {
   },
   services: {
     title: "💼 Digital Services",
-    intro: "Services I offer (@ashakimo):",
+    intro: "Services I offer:",
     cta: "📩 Ready to start? Tap below to request a service.",
     items: [
       {
@@ -259,7 +259,7 @@ const en: TelegramCopy = {
   },
   contact: {
     title: "📬 Contact & Official Links",
-    intro: "Reach me (@ashakimo):",
+    intro: "Reach me:",
     telegramLabel: "Telegram",
     websiteLabel: "Website",
     githubLabel: "GitHub",
@@ -328,9 +328,9 @@ const am: TelegramCopy = {
     greeting: "👋 ሰላም {name}!",
     greetingGeneric: "👋 ሰላም!",
     intro:
-      "እኔ የአብድረዛቅ ሸምሰዲን (@ashakimo) ይፋዊ የAI መንትያ ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
+      "እኔ የአብድረዛቅ ሸምሰዲን ይፋዊ የAI መንትያ ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
     businessIntro:
-      "እኔ አብድረዛቅ ሸምሰዲን (@ashakimo) ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
+      "እኔ አብድረዛቅ ሸምሰዲን ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
     body: "7 አምዶቹን ያስሱ፣ ተመራጭ ፕሮጀክቶችን ይመልከቱ፣ ማስረጃዎችን ይመልከቱ ወይም የዲጂታል አገልግሎት እዚሁ በቻት ይጠይቁ።",
   },
   buttons: {
@@ -366,7 +366,7 @@ const am: TelegramCopy = {
   },
   services: {
     title: "💼 ዲጂታል አገልግሎቶች",
-    intro: "እኔ (@ashakimo) የምሰጣቸው አገልግሎቶች፦",
+    intro: "የምሰጣቸው አገልግሎቶች፦",
     cta: "📩 ለመጀመር ዝግጁ ነዎት? አገልግሎት ለመጠየቅ ከታች ይጫኑ።",
     items: [
       {
@@ -405,7 +405,7 @@ const am: TelegramCopy = {
   },
   contact: {
     title: "📬 እውቂያ እና ይፋዊ አገናኞች",
-    intro: "እኔን (@ashakimo) ያግኙ፦",
+    intro: "እኔን ያግኙ፦",
     telegramLabel: "ቴሌግራም",
     websiteLabel: "ዌብሳይት",
     githubLabel: "GitHub",
@@ -472,9 +472,9 @@ const ar: TelegramCopy = {
     greeting: "👋 مرحبًا {name}!",
     greetingGeneric: "👋 مرحبًا!",
     intro:
-      "أنا التوأم الذكي الرسمي لعبد الرزاق شمس الدين (@ashakimo) — هندسة كهربائية وحاسوب (مسار الحاسوب) — تخرج في فبراير 2027، جامعة ولايتا سودو — مطوّر متكامل ومهندس أنظمة ذكاء اصطناعي.",
+      "أنا التوأم الذكي الرسمي لعبد الرزاق شمس الدين — هندسة كهربائية وحاسوب (مسار الحاسوب) — تخرج في فبراير 2027، جامعة ولايتا سودو — مطوّر متكامل ومهندس أنظمة ذكاء اصطناعي.",
     businessIntro:
-      "أنا عبد الرزاق شمس الدين (@ashakimo) — هندسة كهربائية وحاسوب (مسار الحاسوب) — تخرج في فبراير 2027، جامعة ولايتا سودو — مطوّر متكامل ومهندس أنظمة ذكاء اصطناعي.",
+      "أنا عبد الرزاق شمس الدين — هندسة كهربائية وحاسوب (مسار الحاسوب) — تخرج في فبراير 2027، جامعة ولايتا سودو — مطوّر متكامل ومهندس أنظمة ذكاء اصطناعي.",
     body: "استكشف الركائز السبع، وتصفّح المشاريع المميزة، واطّلع على الشهادات، أو اطلب خدمة رقمية مباشرة من المحادثة.",
   },
   buttons: {
@@ -510,7 +510,7 @@ const ar: TelegramCopy = {
   },
   services: {
     title: "💼 الخدمات الرقمية",
-    intro: "الخدمات التي أقدمها (@ashakimo):",
+    intro: "الخدمات التي أقدمها:",
     cta: "📩 جاهز للبدء؟ اضغط لطلب خدمة.",
     items: [
       {
@@ -548,7 +548,7 @@ const ar: TelegramCopy = {
   },
   contact: {
     title: "📬 التواصل والروابط الرسمية",
-    intro: "تواصل معي (@ashakimo):",
+    intro: "تواصل معي:",
     telegramLabel: "تيليجرام",
     websiteLabel: "الموقع",
     githubLabel: "GitHub",
@@ -615,9 +615,9 @@ const zh: TelegramCopy = {
     greeting: "👋 你好，{name}！",
     greetingGeneric: "👋 你好！",
     intro:
-      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的官方 AI 分身——电气与计算机工程（计算机方向）——2027 年 2 月毕业于沃拉伊塔索多大学——全栈开发者、AI 系统工程师。",
+      "我是阿布德雷扎克·谢姆塞丁的官方 AI 分身——电气与计算机工程（计算机方向）——2027 年 2 月毕业于沃拉伊塔索多大学——全栈开发者、AI 系统工程师。",
     businessIntro:
-      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）——电气与计算机工程（计算机方向）——2027 年 2 月毕业于沃拉伊塔索多大学——全栈开发者、AI 系统工程师。",
+      "我是阿布德雷扎克·谢姆塞丁——电气与计算机工程（计算机方向）——2027 年 2 月毕业于沃拉伊塔索多大学——全栈开发者、AI 系统工程师。",
     body: "探索七大领域、浏览精选项目、查看证书，或直接在对话中申请数字服务。",
   },
   buttons: {
@@ -653,7 +653,7 @@ const zh: TelegramCopy = {
   },
   services: {
     title: "💼 数字服务",
-    intro: "我提供的服务（@ashakimo）：",
+    intro: "我提供的服务：",
     cta: "📩 准备好了吗？点击申请服务。",
     items: [
       {
@@ -690,7 +690,7 @@ const zh: TelegramCopy = {
   },
   contact: {
     title: "📬 联系与官方链接",
-    intro: "联系我（@ashakimo）：",
+    intro: "联系我：",
     telegramLabel: "Telegram",
     websiteLabel: "网站",
     githubLabel: "GitHub",
