@@ -165,7 +165,7 @@ export const profile: Profile = {
   alias: "real1editor",
   initials: "ASH",
   headline:
-    "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University · INSA Cyber Talent Graduate",
+    "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University · INSA Cyber Talent Graduate",
   shortHeadline: "ECE Graduate · Full-Stack · AI Systems · Data",
   philosophy:
     "Relentless execution, grounded humility, and engineering excellence (Itqan). Building scalable software, intelligent agents, and visual stories that solve real-world problems.",
@@ -174,7 +174,7 @@ export const profile: Profile = {
     "Grounded humility: measure the result, not the narrative.",
     "Itqan — finish the work to the standard it deserves.",
   ],
-  bio: "Abdrezak Shemsedin Hakimo — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem. See /education and /experience/insa for the full record.",
+  bio: "Abdrezak Shemsedin Hakimo — Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem. See /education and /experience/insa for the full record.",
   location: "Wolaita Sodo / Butajira, Ethiopia",
   availability: "Open to high-impact engineering roles, collaborations, and select freelance work.",
   siteUrl: "https://abdrezak-shemsedin.vercel.app",
@@ -184,7 +184,7 @@ export const profile: Profile = {
     degree: "BSc in Electrical & Computer Engineering",
     stream: "Computer Stream",
     institution: "Wolaita Sodo University",
-    standing: "Graduated on February 2027",
+    standing: "Graduating in February 2027",
     expectedGraduation: "February 2027",
   },
   socials: [
@@ -443,13 +443,13 @@ export const EDUCATION_HISTORY: EducationHistoryStage[] = [
     period: "2022 — February 2027",
     status: "completed",
     summary:
-      "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. Five-year program structured across 11 semesters of mathematics, hardware, software, networking, AI, and professional practice.",
+      "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University. Five-year program structured across 11 semesters of mathematics, hardware, software, networking, AI, and professional practice.",
     highlights: [
       "11-semester course structure",
       "Computer stream specialization",
       "University life: coding clubs and hackathons",
       "Butajira Polytechnic College internship",
-      "Graduated: February 2027",
+      "Expected graduation: February 2027",
     ],
     folder: "/education/university",
     universityLife: [

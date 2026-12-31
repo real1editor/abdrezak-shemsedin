@@ -116,33 +116,45 @@ export async function handleCommand(
       const view = welcomeView(locale, target.firstName, {
         businessMode: Boolean(target.businessConnectionId),
       });
-      await sendMessage(target, view.text, view.replyMarkup);
+      await sendMessage(target, view.text, view.replyMarkup, {
+        parseMode: "HTML",
+      });
       return;
     }
     case "portfolio": {
       const view = pillarsView(locale);
-      await sendMessage(target, view.text, view.replyMarkup);
+      await sendMessage(target, view.text, view.replyMarkup, {
+        parseMode: "HTML",
+      });
       return;
     }
     case "projects": {
       const view = projectsView(locale, 0);
-      await sendMessage(target, view.text, view.replyMarkup);
+      await sendMessage(target, view.text, view.replyMarkup, {
+        parseMode: "HTML",
+      });
       return;
     }
     case "services": {
       const view = servicesView(locale);
-      await sendMessage(target, view.text, view.replyMarkup);
+      await sendMessage(target, view.text, view.replyMarkup, {
+        parseMode: "HTML",
+      });
       return;
     }
     case "credentials":
     case "creds": {
       const view = credentialsView(locale);
-      await sendMessage(target, view.text, view.replyMarkup);
+      await sendMessage(target, view.text, view.replyMarkup, {
+        parseMode: "HTML",
+      });
       return;
     }
     case "contact": {
       const view = contactView(locale);
-      await sendMessage(target, view.text, view.replyMarkup);
+      await sendMessage(target, view.text, view.replyMarkup, {
+        parseMode: "HTML",
+      });
       return;
     }
     case "language": {
@@ -150,11 +162,15 @@ export async function handleCommand(
       if (requested && isLocaleCode(requested)) {
         locale = setUserLocale(target.userId, requested);
         const view = languageUpdatedView(locale);
-        await sendMessage(target, view.text, view.replyMarkup);
+        await sendMessage(target, view.text, view.replyMarkup, {
+          parseMode: "HTML",
+        });
         return;
       }
       const view = languageView(locale);
-      await sendMessage(target, view.text, view.replyMarkup);
+      await sendMessage(target, view.text, view.replyMarkup, {
+        parseMode: "HTML",
+      });
       return;
     }
     case "hire":

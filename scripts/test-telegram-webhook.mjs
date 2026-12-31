@@ -42,9 +42,26 @@ const { getAiHistory, getLeadCapture, getStoredLocale } = await import(
   "../src/lib/telegram/session.ts"
 );
 const i18n = await import("../src/lib/telegram/i18n.ts");
-const { businessSafeReplyMarkup } = await import(
-  "../src/lib/telegram/ui.ts"
+const {
+  businessSafeReplyMarkup,
+  editOrSendMessage,
+  sendMessage,
+  stripTelegramHtmlTags,
+} = await import("../src/lib/telegram/ui.ts");
+const {
+  buildPortfolioLinkRegistry,
+  isVerifiedPortfolioHref,
+  linkifyTelegramHtml,
+} = await import("../src/lib/telegram/linkifier.ts");
+const { addPortfolioProject, computePortfolioVersionHash } = await import(
+  "../src/lib/telegram/portfolio-knowledge.ts"
 );
+const {
+  contactView,
+  credentialsView,
+  projectsView,
+  welcomeView,
+} = await import("../src/lib/telegram/views.ts");
 const {
   buildAiTwinKeyboard,
   buildSystemPrompt,
@@ -446,6 +463,21 @@ function flatButtons(replyMarkup) {
   return (replyMarkup?.inline_keyboard ?? []).flat();
 }
 
+function hasMainMenuBesideMiniApp(replyMarkup) {
+  return (replyMarkup?.inline_keyboard ?? []).some((row) => {
+    if (!Array.isArray(row)) return false;
+    const hasMiniApp = row.some(
+      (button) =>
+        typeof button?.url === "string" &&
+        button.url.startsWith("https://t.me/ashakimoBot/abdrezak"),
+    );
+    const hasMainMenu = row.some(
+      (button) => button?.callback_data === "nav:home",
+    );
+    return hasMiniApp && hasMainMenu;
+  });
+}
+
 function findCall(method) {
   return calls.find((call) => call.method === method);
 }
@@ -533,8 +565,14 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       send.payload.text.includes(item.marker),
       `localized greeting for ${item.code}`,
     );
+    const plainText = send.payload.text
+      .replace(/<[^>]*>/g, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&");
     assert.ok(
-      send.payload.text.includes(item.twinMarker),
+      plainText.includes(item.twinMarker),
       `first-person official AI twin greeting for ${item.code}`,
     );
     const buttons = flatButtons(send.payload.reply_markup);
@@ -576,6 +614,10 @@ await test("greets in all 4 languages on /start with auto-detection", async () =
       ),
       "Mini App button never points to the website URL",
     );
+    assert.ok(
+      hasMainMenuBesideMiniApp(send.payload.reply_markup),
+      "Main Menu button sits beside Mini App button",
+    );
   }
 });
 
@@ -604,8 +646,14 @@ await test("business /start greetings stay first-person without AI-twin framing 
     assert.equal(response.status, 200);
     const send = findCall("sendMessage");
     assert.ok(send, `business sendMessage for ${item.code}`);
+    const plainBizText = send.payload.text
+      .replace(/<[^>]*>/g, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&");
     assert.ok(
-      send.payload.text.includes(i18n.t(item.code).welcome.businessIntro),
+      plainBizText.includes(i18n.t(item.code).welcome.businessIntro),
       `localized business intro for ${item.code}`,
     );
     assert.ok(
@@ -715,12 +763,18 @@ await test("renders 7 pillars dynamically and drills into every pillar", async (
     assert.equal(calls[0]?.method, "answerCallbackQuery");
     const edit = findCall("editMessageText");
     assert.ok(edit, `pillar detail edited for ${pillar.id}`);
+    const plainPillarText = edit.payload.text
+      .replace(/<[^>]*>/g, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&");
     assert.ok(
-      edit.payload.text.includes(pillar.title),
+      plainPillarText.includes(pillar.title),
       `pillar title shown for ${pillar.id}`,
     );
     assert.ok(
-      edit.payload.text.includes(pillar.focus),
+      plainPillarText.includes(pillar.focus),
       `pillar focus shown for ${pillar.id}`,
     );
     const detailButtons = flatButtons(edit.payload.reply_markup);
@@ -749,8 +803,14 @@ await test("renders 7 pillars dynamically and drills into every pillar", async (
     }),
   );
   const eceEdit = findCall("editMessageText");
+  const plainEceText = eceEdit.payload.text
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
   assert.ok(
-    eceEdit.payload.text.includes("Computer Networking & Systems Engineering"),
+    plainEceText.includes("Computer Networking & Systems Engineering"),
     "ECE detail lists Computer Networking & Systems Engineering",
   );
   assert.ok(
@@ -786,6 +846,10 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
     "next button on first page",
   );
   assert.ok(
+    hasMainMenuBesideMiniApp(card.payload.reply_markup),
+    "Main Menu button sits beside project Mini App button",
+  );
+  assert.ok(
     !buttons.some((button) => button.callback_data === "prj:page:-1"),
     "no previous button on first page",
   );
@@ -809,7 +873,13 @@ await test("paginates project detail cards with exact Mini App deep links", asyn
       card.payload.text.includes(`(${index + 1}/${total})`),
       `page counter for ${index}`,
     );
-    assert.ok(card.payload.text.includes(project.title), `title ${index}`);
+    const plainCardText = card.payload.text
+      .replace(/<[^>]*>/g, "")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&amp;/g, "&");
+    assert.ok(plainCardText.includes(project.title), `title ${index}`);
     assert.ok(
       card.payload.text.includes(
         project.stack.length > 0 ? project.stack[0] : "—",
@@ -869,8 +939,16 @@ await test("renders services, credentials, contact, and free-text fallback", asy
     messageUpdate({ userId, text: "/services", languageCode: "en" }),
   );
   const services = findCall("sendMessage");
-  assert.ok(services.payload.text.includes("Full-Stack Web & Mini Apps"));
-  assert.ok(services.payload.text.includes("QA & Data Operations"));
+  assert.ok(
+    services.payload.text.includes("Full-Stack Web &amp; Mini Apps") ||
+      services.payload.text.includes("Full-Stack Web & Mini Apps"),
+    "full-stack web service listed",
+  );
+  assert.ok(
+    services.payload.text.includes("QA &amp; Data Operations") ||
+      services.payload.text.includes("QA & Data Operations"),
+    "QA & data service listed",
+  );
   assert.ok(
     flatButtons(services.payload.reply_markup).some(
       (button) => button.callback_data === "nav:hire",
@@ -1657,7 +1735,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
   process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
   aiMock.chunks = [
     "Hello! Abdrezak holds a BSc in Electrical & Computer Engineering ",
-    "(Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
+    "(Computer Stream) — Graduating in February 2027, Wolaita Sodo University.",
   ];
 
   try {
@@ -1685,7 +1763,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     const finalEdit = edits[edits.length - 1];
     assert.equal(finalEdit.payload.parse_mode, "HTML");
     assert.ok(
-      finalEdit.payload.text.includes("Graduated on February 2027"),
+      finalEdit.payload.text.includes("Graduating in February 2027"),
       "streamed reply finalized",
     );
     assert.ok(
@@ -1721,7 +1799,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     );
     assert.ok(
       systemPrompt.includes(
-        "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027",
+        "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027",
       ),
       "identity facts are stated in the first person",
     );
@@ -1793,7 +1871,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     assert.equal(followUpContents[1].role, "model");
     assert.ok(
       followUpContents[1].parts.some((part) =>
-        part.text?.includes("Graduated on February 2027"),
+        part.text?.includes("Graduating in February 2027"),
       ),
     );
     const latestParts = followUpContents[followUpContents.length - 1].parts;
@@ -1924,6 +2002,30 @@ await test("enforces unwavering persona rules in business and direct prompts", a
 
   const insaReply = buildInsaTopicReply();
   assert.ok(!insaReply.includes("14,646") && !insaReply.includes("1,140"));
+});
+
+await test("places Main Menu beside every Mini App button across AI keyboards", async () => {
+  for (const locale of ["en", "am", "ar", "zh"]) {
+    const keyboard = buildAiTwinKeyboard(locale, {
+      query: "Tell me about Sebegne AI",
+      reply: "Sebegne AI is one of my AI projects.",
+    });
+    const rows = keyboard.inline_keyboard ?? [];
+    const miniAppRows = rows.filter((row) =>
+      row.some(
+        (button) =>
+          typeof button.url === "string" &&
+          button.url.startsWith("https://t.me/ashakimoBot/abdrezak"),
+      ),
+    );
+    assert.ok(miniAppRows.length >= 2, `project + default Mini App rows (${locale})`);
+    for (const row of miniAppRows) {
+      assert.ok(
+        row.some((button) => button.callback_data === "nav:home"),
+        `Main Menu sits beside Mini App button (${locale})`,
+      );
+    }
+  }
 });
 
 await test("only includes /hire on project, service, pricing, or collaboration intent", async () => {
@@ -2168,6 +2270,10 @@ await test("photo attachment uses highest resolution, caption context, and hire 
       ),
       "Open Mini App also present with direct Telegram Mini App link",
     );
+    assert.ok(
+      hasMainMenuBesideMiniApp(finalEdit.payload.reply_markup),
+      "AI reply Main Menu button sits beside Mini App button",
+    );
   } finally {
     resetAiMock();
     delete process.env.GEMINI_API_KEY;
@@ -2211,6 +2317,10 @@ await test("answers inline queries: empty featured cards + keyword search", asyn
         button.url?.startsWith("https://abdrezak-shemsedin.vercel.app"),
       ),
       "inline Mini App buttons never point to the website URL",
+    );
+    assert.ok(
+      hasMainMenuBesideMiniApp(result.reply_markup),
+      "inline result Main Menu button sits beside Mini App button",
     );
     assert.ok(
       !buttons.some((button) =>
@@ -2647,7 +2757,7 @@ await test("sanitizer normalizes stale 5th-year student status to graduated stat
   const result = sanitizeAiReply(input, false);
   assert.ok(
     result.includes(
-      "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University",
+      "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University",
     ),
     "uses the graduated academic status",
   );
@@ -2667,7 +2777,7 @@ await test("sanitizer normalizes stale academic candidate variants", async () =>
       false,
     );
     assert.ok(
-      result.includes("Graduated on February 2027"),
+      result.includes("Graduating in February 2027"),
       `normalizes ${variant} to the graduated status`,
     );
     assert.ok(
@@ -2897,7 +3007,7 @@ await test("sanitizer handles multiple stale phrasings in one reply", async () =
     "I'm a 5th-year student using CrewAI and RAG pipelines. He knows his stuff.";
   const result = sanitizeAiReply(input, false);
   assert.ok(
-    result.includes("Graduated on February 2027"),
+    result.includes("Graduating in February 2027"),
     "normalizes stale 5th-year student status",
   );
   assert.ok(
@@ -3107,6 +3217,533 @@ await test("sanitizer renders explicit website and Mini App links as clean HTML"
   assert.ok(
     !rawBoth.text.includes("[)"),
     "both explicit anchors format without broken [) fragments",
+  );
+});
+
+/* ------------- Milestone 3/4: clean HTML linkification tests --------------- */
+
+function stripHtmlForAssert(html) {
+  return html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
+}
+
+function countAnchors(html) {
+  return (html.match(/<a\s+href=/gi) ?? []).length;
+}
+
+await test("auto-updating registry covers projects, verified socials/contact, and ignores generic stop-terms", async () => {
+  const knowledge = getPortfolioKnowledge();
+  const registry = buildPortfolioLinkRegistry();
+  assert.equal(
+    registry.versionHash,
+    knowledge.versionHash,
+    "registry cache keyed to knowledge versionHash",
+  );
+
+  const terms = new Set(registry.entries.map((entry) => entry.term.toLowerCase()));
+  for (const term of [
+    "nurotewedede",
+    "enough",
+    "butajira polytechnic net management",
+    "visitwerabe",
+    "sebegne ai",
+    "@ashakimo",
+    "github.com/real1editor",
+    "linkedin.com/in/abdrezak-shemsedin",
+    "real1editor@gmail.com",
+    "+251947758994",
+  ]) {
+    assert.ok(terms.has(term), `registry includes ${term}`);
+  }
+
+  const linked = linkifyTelegramHtml(
+    "NuroTewedede, Enough, Butajira Polytechnic Net Management, visitwerabe, Sebegne AI, @ashakimo, github.com/real1editor, real1editor@gmail.com, +251947758994",
+  );
+  for (const term of [
+    "NuroTewedede",
+    "Enough",
+    "Butajira Polytechnic Net Management",
+    "visitwerabe",
+    "Sebegne AI",
+    "@ashakimo",
+    "github.com/real1editor",
+    "real1editor@gmail.com",
+    "+251947758994",
+  ]) {
+    assert.match(
+      linked,
+      new RegExp(`<a href="[^"]+">${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</a>`),
+      `clean inline anchor for ${term}`,
+    );
+  }
+  assert.ok(
+    !/<a\b[^>]*>\s*(?:React|Python|AI|ECE)\s*<\/a>/.test(linked),
+    "generic stop-terms are never linked",
+  );
+  const stopText = linkifyTelegramHtml("React, Python, AI, ECE");
+  assert.equal(stopText, "React, Python, AI, ECE", "stop-terms stay untouched");
+  assert.equal(
+    isVerifiedPortfolioHref("https://t.me/ashakimo"),
+    true,
+    "verified destination recognized",
+  );
+  assert.equal(
+    isVerifiedPortfolioHref("https://untrusted.example.org/phishing"),
+    false,
+    "unverified destination rejected",
+  );
+});
+
+await test("auto-updating registry picks up a new project entry with a new versionHash", async () => {
+  const originalHash = getPortfolioKnowledge().versionHash;
+  const added = addPortfolioProject({
+    slug: "quantum-relay-hub",
+    title: "Quantum Relay Hub",
+    aliases: [],
+    category: "Portfolio ecosystem project",
+    year: "2026",
+    role: null,
+    status: "Live",
+    summary: "Runtime-seeded project for registry verification.",
+    problem: null,
+    solution: null,
+    architecture: [],
+    impact: [],
+    stack: [],
+    pillars: [],
+    featured: false,
+    links: [{ label: "Live", href: "https://quantum-relay.example.com" }],
+  });
+  assert.ok(added, "runtime project added");
+
+  try {
+    const nextRegistry = buildPortfolioLinkRegistry();
+    assert.notEqual(
+      nextRegistry.versionHash,
+      originalHash,
+      "versionHash changes when portfolio data changes",
+    );
+    assert.equal(
+      nextRegistry.versionHash,
+      getPortfolioKnowledge().versionHash,
+      "registry follows knowledge hash without manual edits",
+    );
+    assert.ok(
+      nextRegistry.entries.some(
+        (entry) =>
+          entry.term === "Quantum Relay Hub" &&
+          entry.href === "https://quantum-relay.example.com",
+      ),
+      "new project title and destination auto-registered",
+    );
+    const linked = linkifyTelegramHtml("I built Quantum Relay Hub recently.");
+    assert.ok(
+      linked.includes(
+        '<a href="https://quantum-relay.example.com">Quantum Relay Hub</a>',
+      ),
+      "new project title links automatically",
+    );
+  } finally {
+    // Restore the in-memory portfolio snapshot and recompute its versionHash.
+    const knowledge = getPortfolioKnowledge();
+    const at = knowledge.projects.findIndex(
+      (project) => project.slug === "quantum-relay-hub",
+    );
+    if (at >= 0) knowledge.projects.splice(at, 1);
+    const { versionHash: _dropped, ...content } = knowledge;
+    knowledge.versionHash = computePortfolioVersionHash(content);
+    assert.equal(
+      knowledge.versionHash,
+      originalHash,
+      "knowledge snapshot restored",
+    );
+  }
+});
+
+await test("HTML linkifier preserves casing, protects code/anchors/raw URLs, dedupes, and matches longest phrase first", async () => {
+  // Original casing preserved.
+  const cased = linkifyTelegramHtml("NuroTewedede");
+  assert.equal(
+    cased,
+    '<a href="https://nurotewedede.vercel.app">NuroTewedede</a>',
+    "preserves original casing NuroTewedede",
+  );
+
+  // Never nests anchors or linkifies inside <a>, <code>, <pre>, or raw URLs.
+  const existingAnchor =
+    '<a href="https://example.org/custom">NuroTewedede</a>';
+  assert.equal(
+    linkifyTelegramHtml(existingAnchor),
+    existingAnchor,
+    "no nested anchors inside existing <a>",
+  );
+  const code = linkifyTelegramHtml(
+    "<code>NuroTewedede</code> and <pre>Sebegne AI</pre>",
+  );
+  assert.equal(
+    code,
+    "<code>NuroTewedede</code> and <pre>Sebegne AI</pre>",
+    "does not linkify inside <code> or <pre>",
+  );
+  const rawUrl = "https://enough-delta-wine.vercel.app/";
+  assert.ok(
+    linkifyTelegramHtml(`Visit ${rawUrl} today`).includes(rawUrl),
+    "raw URLs stay untouched",
+  );
+  assert.equal(
+    countAnchors(linkifyTelegramHtml(`Visit ${rawUrl} today`)),
+    0,
+    "no anchor wrapping raw URLs",
+  );
+
+  // Dedupe repeated mentions of the same destination URL (link first occurrence).
+  const repeated = linkifyTelegramHtml("NuroTewedede and NuroTewedede again");
+  assert.equal(countAnchors(repeated), 1, "only first occurrence linked");
+  assert.ok(
+    repeated.includes('>NuroTewedede</a> and NuroTewedede again'),
+    "second mention stays plain text",
+  );
+
+  // Longest phrase first: full canonical title linked, not a partial inner word.
+  const longest = linkifyTelegramHtml(
+    "Butajira Polytechnic Net Management was delivered.",
+  );
+  assert.equal(countAnchors(longest), 1, "single anchor for longest phrase");
+  assert.ok(
+    /<a href="[^"]+">Butajira Polytechnic Net Management<\/a>/.test(longest),
+    "full title linked cleanly as one anchor",
+  );
+});
+
+await test("interactive menu/callback views send parse_mode HTML with clean inline links", async () => {
+  const userId = 11200;
+
+  for (const [label, update] of [
+    [
+      "/contact command",
+      messageUpdate({ userId, text: "/contact", languageCode: "en" }),
+    ],
+    [
+      "nav:contact callback",
+      callbackUpdate({ userId, data: "nav:contact", languageCode: "en" }),
+    ],
+  ]) {
+    resetCalls();
+    await postUpdate(update);
+    const call = findCall("sendMessage") ?? findCall("editMessageText");
+    assert.ok(call, `${label} sends/edits a message`);
+    assert.equal(call.payload.parse_mode, "HTML", `${label} uses parse_mode HTML`);
+    const text = call.payload.text;
+    assert.ok(
+      text.includes('<a href="https://t.me/ashakimo">@ashakimo</a>'),
+      `${label} links Telegram handle`,
+    );
+    assert.ok(
+      text.includes(
+        '<a href="https://abdrezak-shemsedin.vercel.app">abdrezak-shemsedin.vercel.app</a>',
+      ),
+      `${label} links website without raw URL dump`,
+    );
+    assert.ok(
+      text.includes('<a href="https://github.com/real1editor">real1editor</a>'),
+      `${label} links GitHub handle`,
+    );
+    assert.ok(
+      /<a href="https:\/\/www\.linkedin\.com\/in\/abdrezak-shemsedin">[^<]+<\/a>/.test(
+        text,
+      ),
+      `${label} links LinkedIn`,
+    );
+    assert.ok(
+      /<a href="https:\/\/www\.credly\.com\/users\/abdrezak-shemsedin">[^<]+<\/a>/.test(
+        text,
+      ),
+      `${label} links Credly`,
+    );
+    assert.ok(
+      !/\[[^\]]+\]\(https?:\/\//.test(text),
+      `${label} contains no Markdown bracketed links`,
+    );
+    assert.ok(
+      !/—\s*https?:\/\//.test(text),
+      `${label} does not dump raw URLs beside labels`,
+    );
+  }
+
+  // Project detail views link both the project title and verified link labels.
+  for (const [label, update] of [
+    [
+      "/projects command",
+      messageUpdate({ userId, text: "/projects", languageCode: "en" }),
+    ],
+    [
+      "prj:page:0 callback",
+      callbackUpdate({ userId, data: "prj:page:0", languageCode: "en" }),
+    ],
+  ]) {
+    resetCalls();
+    await postUpdate(update);
+    const call = findCall("sendMessage") ?? findCall("editMessageText");
+    assert.ok(call, `${label} sends/edits a message`);
+    assert.equal(call.payload.parse_mode, "HTML", `${label} uses parse_mode HTML`);
+    assert.ok(
+      /<a href="[^"]+">Enough<\/a>/.test(call.payload.text),
+      `${label} links project title inline`,
+    );
+    assert.ok(
+      call.payload.text.includes(
+        '<a href="https://enough-delta-wine.vercel.app/">Live website</a>',
+      ),
+      `${label} links verified project destination as a clean anchor`,
+    );
+  }
+
+  // Credentials view uses parse_mode HTML and links verified credentials.
+  resetCalls();
+  await postUpdate(
+    messageUpdate({ userId, text: "/credentials", languageCode: "en" }),
+  );
+  let credentialCall = findCall("sendMessage");
+  assert.equal(credentialCall.payload.parse_mode, "HTML");
+  assert.ok(
+    credentialCall.payload.text.includes(
+      '<a href="https://abdrezak-shemsedin.vercel.app/certs/insa-2026.pdf">INSA Cyber Talent Summer Camp 2026</a>',
+    ),
+    "credentials view links INSA credential title inline",
+  );
+
+  resetCalls();
+  await postUpdate(
+    callbackUpdate({ userId, data: "nav:credentials", languageCode: "en" }),
+  );
+  credentialCall = findCall("editMessageText");
+  assert.equal(credentialCall.payload.parse_mode, "HTML");
+  assert.ok(
+    /<a href="[^"]+">INSA Cyber Talent Summer Camp 2026<\/a>/.test(
+      credentialCall.payload.text,
+    ),
+    "credentials callback view links credential title inline",
+  );
+
+  // Pure view builders remain clean HTML without raw URLs or brackets.
+  const contact = contactView("en");
+  assert.ok(!/\[[^\]]+\]\(https?:\/\//.test(contact.text));
+  assert.ok(countAnchors(contact.text) >= 5, "contact view has inline anchors");
+  const projects = projectsView("en", 2);
+  assert.ok(
+    /<a href="[^"]+">Butajira Polytechnic Net Management<\/a>/.test(
+      projects.text,
+    ),
+    "longest project title links cleanly in detail view",
+  );
+  assert.ok(
+    credentialsView("en").text.includes("<a href="),
+    "credentials view includes inline credential anchors",
+  );
+});
+
+await test("Business Mode restraint: casual greetings do not inject self-promo links, but project/contact mentions link cleanly", async () => {
+  for (const greeting of ["Hi", "Ok"]) {
+    const businessWelcome = welcomeView("en", "Client", {
+      businessMode: true,
+      userMessage: greeting,
+    });
+    assert.equal(
+      countAnchors(businessWelcome.text),
+      0,
+      `no self-promo links for casual business greeting "${greeting}"`,
+    );
+    assert.ok(
+      !businessWelcome.text.includes("https://abdrezak-shemsedin.vercel.app") &&
+        !businessWelcome.text.includes("https://t.me/ashakimoBot/abdrezak"),
+      `no website/Mini App URLs for "${greeting}"`,
+    );
+    assert.equal(
+      linkifyTelegramHtml(greeting, {
+        businessMode: true,
+        userMessage: greeting,
+      }),
+      greeting,
+      `linkifier leaves "${greeting}" untouched in business mode`,
+    );
+  }
+
+  const projectMention = linkifyTelegramHtml(
+    "I built NuroTewedede and Sebegne AI.",
+    { businessMode: true, userMessage: "Tell me about NuroTewedede" },
+  );
+  assert.ok(
+    projectMention.includes(
+      '<a href="https://nurotewedede.vercel.app">NuroTewedede</a>',
+    ),
+    "project mention links cleanly in business mode",
+  );
+  assert.ok(
+    projectMention.includes(
+      '<a href="https://t.me/ashakimoBot/abdrezak?startapp=sebegne-ai">Sebegne AI</a>',
+    ),
+    "second project mention links cleanly in business mode",
+  );
+  assert.ok(
+    !projectMention.includes("[") && !projectMention.includes("]("),
+    "no brackets in business project link",
+  );
+
+  const contactMention = linkifyTelegramHtml(
+    "Reach me at real1editor@gmail.com or +251947758994.",
+    { businessMode: true, userMessage: "How can I contact you?" },
+  );
+  assert.ok(
+    contactMention.includes(
+      '<a href="mailto:real1editor@gmail.com">real1editor@gmail.com</a>',
+    ),
+    "email links cleanly inline in business mode",
+  );
+  assert.ok(
+    contactMention.includes('<a href="tel:+251947758994">+251947758994</a>'),
+    "phone links cleanly inline in business mode",
+  );
+  assert.ok(
+    !contactMention.includes("(") && !contactMention.includes(")"),
+    "no Label (url) noise in contact links",
+  );
+});
+
+await test("HTML entities parse error falls back to stripped plain text once for sendMessage and editOrSendMessage", async () => {
+  const originalFetch = globalThis.fetch;
+  let htmlAttempts = 0;
+  globalThis.fetch = async (_url, init = {}) => {
+    const payload = init.body && typeof init.body === "string"
+      ? JSON.parse(init.body)
+      : {};
+    const method = String(_url).split("/").pop();
+    calls.push({ method, payload });
+    if (payload.parse_mode === "HTML") {
+      htmlAttempts += 1;
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error_code: 400,
+          description:
+            "Bad Request: can't parse entities: Can't find end of the entity starting at byte offset 12",
+        }),
+        { status: 400, headers: { "content-type": "application/json" } },
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        result: {
+          message_id: 7001,
+          date: Math.floor(Date.now() / 1000),
+          chat: { id: 11250, type: "private" },
+          text: payload.text,
+        },
+      }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  };
+
+  const target = {
+    chatId: 11250,
+    userId: 11250,
+    firstName: "Fallback",
+  };
+  const html =
+    'Check <a href="https://t.me/ashakimo">@ashakimo</a> for details.';
+
+  try {
+    resetCalls();
+    htmlAttempts = 0;
+    await sendMessage(target, html, undefined, { parseMode: "HTML" });
+    assert.equal(calls.length, 2, "sendMessage retries once");
+    assert.equal(calls[0].payload.parse_mode, "HTML", "first attempt uses HTML");
+    assert.equal(
+      calls[1].payload.parse_mode,
+      undefined,
+      "retry omits parse_mode",
+    );
+    assert.equal(
+      calls[1].payload.text,
+      "Check @ashakimo for details.",
+      "anchors stripped cleanly to labels",
+    );
+    assert.equal(htmlAttempts, 1, "HTML parse error only triggered once");
+
+    resetCalls();
+    htmlAttempts = 0;
+    await editOrSendMessage(target, 555, html, undefined, {
+      parseMode: "HTML",
+    });
+    assert.equal(calls.length, 2, "editOrSendMessage retries once");
+    assert.equal(calls[0].method, "editMessageText");
+    assert.equal(calls[0].payload.parse_mode, "HTML");
+    assert.equal(calls[1].method, "editMessageText");
+    assert.equal(calls[1].payload.parse_mode, undefined);
+    assert.equal(calls[1].payload.text, "Check @ashakimo for details.");
+
+    // Non-entity 400 errors are not swallowed.
+    resetCalls();
+    globalThis.fetch = async (_url, init = {}) => {
+      const payload = JSON.parse(init.body);
+      calls.push({ method: String(_url).split("/").pop(), payload });
+      return new Response(
+        JSON.stringify({
+          ok: false,
+          error_code: 400,
+          description: "Bad Request: chat not found",
+        }),
+        { status: 400, headers: { "content-type": "application/json" } },
+      );
+    };
+    await assert.rejects(
+      sendMessage(target, html, undefined, { parseMode: "HTML" }),
+      /chat not found/,
+      "unrelated Telegram errors still propagate",
+    );
+    assert.equal(calls.length, 1, "no blind retry on unrelated errors");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+await test(">4000 char plain-text fallback strips HTML anchors to labels, never Label (url)", async () => {
+  assert.equal(
+    stripTelegramHtmlTags(
+      'See <a href="https://t.me/ashakimo">@ashakimo</a> and <a href="mailto:real1editor@gmail.com">real1editor@gmail.com</a>.',
+    ),
+    "See @ashakimo and real1editor@gmail.com.",
+    "stripTelegramHtmlTags removes anchors without appending URLs",
+  );
+
+  const longRaw =
+    "Visit [my website](my website) or [my Telegram Mini App](my Telegram Mini App) for NuroTewedede details.\n" +
+    "Long portfolio overview: ".repeat(300);
+  const payload = formatAiForTelegram(longRaw, 8000, true);
+  assert.equal(payload.parseMode, undefined, "long reply sent as plain text");
+  assert.ok(payload.text.length <= 4000, "long reply within Telegram limit");
+  assert.ok(
+    !payload.text.includes("<a ") &&
+      !payload.text.includes("</a>") &&
+      !payload.text.includes("href="),
+    "no HTML tags leak into the plain-text fallback",
+  );
+  assert.ok(
+    payload.text.includes("my website") &&
+      payload.text.includes("my Telegram Mini App"),
+    "anchor labels preserved cleanly",
+  );
+  assert.ok(
+    !/\([^)]*(?:vercel\.app|t\.me\/ashakimoBot)/.test(payload.text),
+    "never emits Label (url)",
+  );
+  assert.ok(
+    !payload.text.includes("["),
+    "no bracketed Markdown links left behind",
   );
 });
 

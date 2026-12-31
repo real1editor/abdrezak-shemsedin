@@ -57,7 +57,10 @@ function inlineKeyboard(locale: LocaleCode, deepLink: string) {
   const copy = t(locale);
   return {
     inline_keyboard: [
-      [{ text: copy.buttons.openMiniApp, url: deepLink }],
+      [
+        { text: copy.buttons.openMiniApp, url: deepLink },
+        { text: copy.buttons.mainMenu, callback_data: "nav:home" },
+      ],
     ],
   };
 }

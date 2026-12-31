@@ -8,11 +8,11 @@ export const portfolioData: PortfolioData = {
   initials: "AS",
   role: "Full-Stack Developer",
   roleShort: "Full-Stack Developer",
-  bio: "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and I'm a Full-Stack Developer & AI Systems Engineer. Architecting high-performance web applications, scalable Supabase systems, and production-ready Python pipelines for modern digital products. This portfolio showcases my work as an Ethiopian engineer dedicated to building efficient, high-impact software for local and global users.",
+  bio: "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — and I'm a Full-Stack Developer & AI Systems Engineer. Architecting high-performance web applications, scalable Supabase systems, and production-ready Python pipelines for modern digital products. This portfolio showcases my work as an Ethiopian engineer dedicated to building efficient, high-impact software for local and global users.",
   profilePhoto:
     "https://res.cloudinary.com/thco145k/image/upload/f_auto,q_auto,w_800,h_1000,c_fill/photo_2026-08-31_12-22-01",
   about: [
-    "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. Engineering fundamentals meet modern web, AI, and data engineering in everything I ship.",
+    "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University. Engineering fundamentals meet modern web, AI, and data engineering in everything I ship.",
     "My main areas are full-stack web development, mobile app development, e-commerce platforms, SaaS products, AI/ML integration, and data analysis with Python.",
     "I work with Next.js, React, TypeScript, Tailwind CSS, JavaScript, Supabase, Python, and Git to build fast, reliable, production-ready systems.",
     "I use AI/ML tooling like TensorFlow, scikit-learn, OpenAI API, and LangChain alongside data tooling like NumPy, Pandas, Matplotlib, and Seaborn — shipping through Git, GitHub, Vercel, and VS Code.",
@@ -41,7 +41,7 @@ export const portfolioData: PortfolioData = {
     { value: "6+", label: "Featured Projects" },
     { value: "15+", label: "Tech & Frameworks" },
     { value: "5", label: "Languages Fluent" },
-    { value: "2027", label: "Graduated · CE WSU" },
+    { value: "2027", label: "Graduating Feb 2027 · CE WSU" },
   ],
   languages: [
     {
@@ -216,7 +216,7 @@ export const portfolioData: PortfolioData = {
       degree: "BSc in Electrical & Computer Engineering (Computer Stream)",
       period: "2022 — February 2027",
       description:
-        "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. Focus on software systems, AI/ML, and applied data engineering. Active in coding clubs and hackathons.",
+        "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University. Focus on software systems, AI/ML, and applied data engineering. Active in coding clubs and hackathons.",
       status: "completed",
     },
     {
@@ -397,7 +397,7 @@ export const portfolioData: PortfolioData = {
     {
       question: "Who is Abdrezak Shemsedin?",
       answer:
-        "Abdrezak Shemsedin is a full-stack developer — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — based in Wolaita Sodo, Ethiopia.",
+        "Abdrezak Shemsedin is a full-stack developer — Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — based in Wolaita Sodo, Ethiopia.",
     },
     {
       question: "What tech stack does he use?",

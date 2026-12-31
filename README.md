@@ -1,7 +1,7 @@
 # Abdrezak Shemsedin — Master Portfolio + Six Domain Portfolios
 
 Personal portfolio for **Abdrezak Shemsedin Hakimo** — Electrical & Computer Engineering
-(Computer Stream) — Graduated on February 2027, Wolaita Sodo University, full-stack developer, AI systems engineer,
+(Computer Stream) — Graduating in February 2027, Wolaita Sodo University, full-stack developer, AI systems engineer,
 data analyst, and creative producer.
 
 The master site lives at `/` and carries the complete record: every domain, every project,

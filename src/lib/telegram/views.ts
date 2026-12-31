@@ -4,7 +4,7 @@
  */
 
 import type { TelegramReplyMarkup } from "./client";
-import { WEBSITE_URL, telegramMiniAppUrl } from "./config";
+import { WEBSITE_URL, escapeHtml, telegramMiniAppUrl } from "./config";
 import {
   LANGUAGE_OPTIONS,
   formatMessage,
@@ -17,11 +17,80 @@ import {
   type PortfolioPillarKnowledge,
   type PortfolioProjectKnowledge,
 } from "./portfolio-knowledge";
+import {
+  isVerifiedPortfolioHref,
+  linkifyTelegramHtml,
+  type LinkifyTelegramHtmlOptions,
+} from "./linkifier";
 import type { LeadServiceCategory } from "./session";
 
 export interface ViewContent {
   text: string;
   replyMarkup: TelegramReplyMarkup;
+}
+
+/** Options forwarded to the dynamic registry linkifier for view texts. */
+export interface ViewHtmlOptions extends LinkifyTelegramHtmlOptions {}
+
+/**
+ * Render a view's plain-text lines as Telegram HTML: static copy is escaped
+ * with `escapeHtml()`, then verified portfolio entities (project names,
+ * credential titles, handles, email, phone) become clean
+ * `<a href="...">Label</a>` links via `linkifyTelegramHtml()`.
+ */
+function renderViewText(text: string, options: ViewHtmlOptions = {}): string {
+  return linkifyTelegramHtml(escapeHtml(text), options);
+}
+
+/**
+ * Escape a verified destination and label into a clean Telegram HTML anchor.
+ * Used by views that display explicit link destinations (project links and
+ * contact/social rows) instead of dumping raw URLs or Markdown-style brackets.
+ */
+function htmlAnchor(href: string, label: string): string {
+  const safeHref = href
+    .trim()
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return `<a href="${safeHref}">${escapeHtml(label)}</a>`;
+}
+
+/**
+ * Build view text from a mix of plain strings (escaped) and trusted HTML
+ * fragments (already escaped anchors), then run the dynamic linkifier over the
+ * result. `linkifyTelegramHtml()` protects existing anchors, so no nested <a>.
+ */
+function renderViewSegments(
+  segments: Array<string | { html: string }>,
+  options: ViewHtmlOptions = {},
+): string {
+  const html = segments
+    .map((segment) =>
+      typeof segment === "string" ? escapeHtml(segment) : segment.html,
+    )
+    .join("\n");
+  return linkifyTelegramHtml(html, options);
+}
+
+/**
+ * Views may point to the portfolio website/Mini App even though those URLs are
+ * not always present as a contact link in the dynamic registry.
+ */
+function isTrustedViewHref(href: string): boolean {
+  const clean = href.trim();
+  return (
+    isVerifiedPortfolioHref(clean) ||
+    /^https:\/\/abdrezak-shemsedin\.vercel\.app(?:\/|$)/i.test(clean) ||
+    /^https:\/\/t\.me\/ashakimoBot\/abdrezak(?:\?|$)/i.test(clean)
+  );
+}
+
+function viewAnchorOrText(href: string, label: string): string | { html: string } {
+  return isTrustedViewHref(href)
+    ? { html: htmlAnchor(href, label) }
+    : escapeHtml(label);
 }
 
 interface InlineKeyboardButton {
@@ -82,6 +151,7 @@ export function mainMenuKeyboard(locale: LocaleCode): TelegramReplyMarkup {
     ],
     [
       { text: copy.buttons.language, callback_data: "nav:language" },
+      { text: copy.buttons.mainMenu, callback_data: "nav:home" },
       {
         text: copy.buttons.openMiniApp,
         url: telegramMiniAppUrl(),
@@ -159,6 +229,7 @@ function projectKeyboard(
       text: copy.projects.deepLinkButton,
       url: telegramMiniAppUrl(project.slug),
     },
+    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   ]);
 
   const navRow: InlineKeyboardButton[] = [];
@@ -178,7 +249,6 @@ function projectKeyboard(
 
   rows.push([
     { text: copy.buttons.backToPillars, callback_data: "nav:pillars" },
-    { text: copy.buttons.mainMenu, callback_data: "nav:home" },
   ]);
 
   return keyboard(rows);
@@ -285,7 +355,7 @@ export function leadCancelKeyboard(locale: LocaleCode): TelegramReplyMarkup {
 export function welcomeView(
   locale: LocaleCode,
   firstName?: string,
-  options: { businessMode?: boolean } = {},
+  options: ViewHtmlOptions = {},
 ): ViewContent {
   const copy = t(locale);
   const name = firstName?.trim();
@@ -296,12 +366,15 @@ export function welcomeView(
     ? copy.welcome.businessIntro
     : copy.welcome.intro;
   return {
-    text: `${greeting}\n\n${intro}\n\n${copy.welcome.body}`,
+    text: renderViewText(
+      `${greeting}\n\n${intro}\n\n${copy.welcome.body}`,
+      options,
+    ),
     replyMarkup: mainMenuKeyboard(locale),
   };
 }
 
-export function pillarsView(locale: LocaleCode): ViewContent {
+export function pillarsView(locale: LocaleCode, options: ViewHtmlOptions = {}): ViewContent {
   const copy = t(locale);
   const pillars = sortedPillars();
   const lines: string[] = [copy.pillars.title, "", copy.pillars.intro, ""];
@@ -310,7 +383,7 @@ export function pillarsView(locale: LocaleCode): ViewContent {
     lines.push(`   ${pillar.tagline}`);
   }
   return {
-    text: lines.join("\n"),
+    text: renderViewText(lines.join("\n"), options),
     replyMarkup: pillarsKeyboard(locale),
   };
 }
@@ -318,6 +391,7 @@ export function pillarsView(locale: LocaleCode): ViewContent {
 export function pillarDetailView(
   locale: LocaleCode,
   pillarId: string,
+  options: ViewHtmlOptions = {},
 ): ViewContent | null {
   const knowledge = getPortfolioKnowledge();
   const pillar = knowledge.pillars.find((item) => item.id === pillarId);
@@ -346,7 +420,7 @@ export function pillarDetailView(
   );
 
   return {
-    text: lines.join("\n"),
+    text: renderViewText(lines.join("\n"), options),
     replyMarkup: pillarDetailKeyboard(locale, pillar),
   };
 }
@@ -354,6 +428,7 @@ export function pillarDetailView(
 function projectViewAt(
   locale: LocaleCode,
   index: number,
+  options: ViewHtmlOptions = {},
 ): ViewContent | null {
   const knowledge = getPortfolioKnowledge();
   const projects = knowledge.projects;
@@ -370,7 +445,7 @@ function projectViewAt(
   if (project.year) metaParts.push(project.year);
   if (project.status) metaParts.push(project.status);
 
-  const lines: string[] = [
+  const lines: Array<string | { html: string }> = [
     formatMessage(copy.projects.title, {
       page: clamped + 1,
       total: projects.length,
@@ -392,24 +467,35 @@ function projectViewAt(
 
   if (project.links.length > 0) {
     for (const link of project.links) {
-      lines.push(`• ${link.label}: ${link.href}`);
+      // Render verified link destinations as clean inline <a> anchors;
+      // raw URLs and [Label](url) text are never dumped into view text.
+      const content = viewAnchorOrText(link.href, link.label);
+      lines.push(
+        typeof content === "string"
+          ? `• ${content}`
+          : { html: `• ${content.html}` },
+      );
     }
   } else {
     lines.push(`• ${copy.projects.noLinks}`);
   }
 
   return {
-    text: lines.join("\n"),
+    text: renderViewSegments(lines, options),
     replyMarkup: projectKeyboard(locale, project, clamped, projects.length),
   };
 }
 
-export function projectsView(locale: LocaleCode, pageIndex = 0): ViewContent {
-  const view = projectViewAt(locale, pageIndex);
+export function projectsView(
+  locale: LocaleCode,
+  pageIndex = 0,
+  options: ViewHtmlOptions = {},
+): ViewContent {
+  const view = projectViewAt(locale, pageIndex, options);
   if (!view) {
     const copy = t(locale);
     return {
-      text: copy.projects.empty,
+      text: renderViewText(copy.projects.empty, options),
       replyMarkup: mainMenuKeyboard(locale),
     };
   }
@@ -419,14 +505,18 @@ export function projectsView(locale: LocaleCode, pageIndex = 0): ViewContent {
 export function projectBySlugView(
   locale: LocaleCode,
   slug: string,
+  options: ViewHtmlOptions = {},
 ): ViewContent | null {
   const knowledge = getPortfolioKnowledge();
   const index = knowledge.projects.findIndex((item) => item.slug === slug);
   if (index < 0) return null;
-  return projectViewAt(locale, index);
+  return projectViewAt(locale, index, options);
 }
 
-export function servicesView(locale: LocaleCode): ViewContent {
+export function servicesView(
+  locale: LocaleCode,
+  options: ViewHtmlOptions = {},
+): ViewContent {
   const copy = t(locale);
   const lines: string[] = [copy.services.title, "", copy.services.intro, ""];
   copy.services.items.forEach((item, index) => {
@@ -434,10 +524,13 @@ export function servicesView(locale: LocaleCode): ViewContent {
     lines.push(`   ${item.description}`);
   });
   lines.push("", copy.services.cta);
-  return { text: lines.join("\n"), replyMarkup: servicesKeyboard(locale) };
+  return { text: renderViewText(lines.join("\n"), options), replyMarkup: servicesKeyboard(locale) };
 }
 
-export function credentialsView(locale: LocaleCode): ViewContent {
+export function credentialsView(
+  locale: LocaleCode,
+  options: ViewHtmlOptions = {},
+): ViewContent {
   const copy = t(locale);
   const knowledge = getPortfolioKnowledge();
   const total = knowledge.credentialSummary.total;
@@ -462,12 +555,15 @@ export function credentialsView(locale: LocaleCode): ViewContent {
     );
   }
   return {
-    text: lines.join("\n"),
+    text: renderViewText(lines.join("\n"), options),
     replyMarkup: credentialsKeyboard(locale),
   };
 }
 
-export function contactView(locale: LocaleCode): ViewContent {
+export function contactView(
+  locale: LocaleCode,
+  options: ViewHtmlOptions = {},
+): ViewContent {
   const copy = t(locale);
   const knowledge = getPortfolioKnowledge();
   const hrefFor = (id: string, fallback: string): string =>
@@ -485,40 +581,64 @@ export function contactView(locale: LocaleCode): ViewContent {
     "https://www.credly.com/users/abdrezak-shemsedin",
   );
 
-  const lines: string[] = [
+  const telegramHandle =
+    knowledge.identity.handles.official.handle || "@ashakimo";
+  const githubHandle =
+    knowledge.identity.handles.videoAndCode.handle || "real1editor";
+
+  const lines: Array<string | { html: string }> = [
     copy.contact.title,
     "",
     copy.contact.intro,
     "",
-    `• ${copy.contact.telegramLabel}: @ashakimo — ${telegramUrl}`,
-    `• ${copy.contact.websiteLabel}: ${websiteUrl}`,
-    `• ${copy.contact.githubLabel}: real1editor — ${githubUrl}`,
-    `• ${copy.contact.linkedinLabel}: ${linkedinUrl}`,
-    `• ${copy.contact.credlyLabel}: ${credlyUrl}`,
+    {
+      html: `• ${escapeHtml(copy.contact.telegramLabel)}: ${htmlAnchor(telegramUrl, telegramHandle)}`,
+    },
+    {
+      html: `• ${escapeHtml(copy.contact.websiteLabel)}: ${htmlAnchor(websiteUrl, websiteUrl.replace(/^https?:\/\//i, ""))}`,
+    },
+    {
+      html: `• ${escapeHtml(copy.contact.githubLabel)}: ${htmlAnchor(githubUrl, githubHandle)}`,
+    },
+    {
+      html: `• ${escapeHtml(copy.contact.linkedinLabel)}: ${htmlAnchor(linkedinUrl, linkedinUrl.replace(/^https?:\/\/(?:www\.)?/i, ""))}`,
+    },
+    {
+      html: `• ${escapeHtml(copy.contact.credlyLabel)}: ${htmlAnchor(credlyUrl, credlyUrl.replace(/^https?:\/\/(?:www\.)?/i, ""))}`,
+    },
   ];
-  return { text: lines.join("\n"), replyMarkup: contactKeyboard(locale) };
+  return {
+    text: renderViewSegments(lines, options),
+    replyMarkup: contactKeyboard(locale),
+  };
 }
 
-export function languageView(locale: LocaleCode): ViewContent {
+export function languageView(locale: LocaleCode, options: ViewHtmlOptions = {}): ViewContent {
   const copy = t(locale);
   return {
-    text: copy.language.pick,
+    text: renderViewText(copy.language.pick, options),
     replyMarkup: languageKeyboard(locale),
   };
 }
 
-export function languageUpdatedView(locale: LocaleCode): ViewContent {
+export function languageUpdatedView(
+  locale: LocaleCode,
+  options: ViewHtmlOptions = {},
+): ViewContent {
   const copy = t(locale);
   return {
-    text: copy.language.updated,
+    text: renderViewText(copy.language.updated, options),
     replyMarkup: mainMenuKeyboard(locale),
   };
 }
 
-export function leadCategoryView(locale: LocaleCode): ViewContent {
+export function leadCategoryView(
+  locale: LocaleCode,
+  options: ViewHtmlOptions = {},
+): ViewContent {
   const copy = t(locale);
   return {
-    text: `${copy.lead.title}\n\n${copy.lead.chooseCategory}`,
+    text: renderViewText(`${copy.lead.title}\n\n${copy.lead.chooseCategory}`, options),
     replyMarkup: leadCategoryKeyboard(locale),
   };
 }
@@ -526,13 +646,14 @@ export function leadCategoryView(locale: LocaleCode): ViewContent {
 export function leadScopeView(
   locale: LocaleCode,
   category: LeadServiceCategory,
+  options: ViewHtmlOptions = {},
 ): ViewContent {
   const copy = t(locale);
   const selected = formatMessage(copy.lead.selected, {
     category: categoryLabel(copy, category),
   });
   return {
-    text: `${selected}\n\n${copy.lead.askScope}`,
+    text: renderViewText(`${selected}\n\n${copy.lead.askScope}`, options),
     replyMarkup: leadCancelKeyboard(locale),
   };
 }
@@ -542,6 +663,7 @@ export function leadContactView(
   category: LeadServiceCategory,
   scope: string,
   username?: string,
+  options: ViewHtmlOptions = {},
 ): ViewContent {
   const copy = t(locale);
   const lines = [
@@ -555,7 +677,7 @@ export function leadContactView(
     copy.lead.askContact,
   ];
   return {
-    text: lines.join("\n"),
+    text: renderViewText(lines.join("\n"), options),
     replyMarkup: leadContactKeyboard(locale, username),
   };
 }

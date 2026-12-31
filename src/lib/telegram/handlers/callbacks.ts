@@ -53,7 +53,9 @@ export async function handleCallbackQuery(
   const messageId = callbackMessageId(callbackQuery);
 
   const respond = async (view: ViewContent): Promise<void> => {
-    await editOrSendMessage(target, messageId, view.text, view.replyMarkup);
+    await editOrSendMessage(target, messageId, view.text, view.replyMarkup, {
+      parseMode: "HTML",
+    });
   };
 
   if (data.startsWith("lang:")) {

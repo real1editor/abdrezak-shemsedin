@@ -5,7 +5,7 @@ const content = {
   title: "ECE Graduate Developer",
   eyebrow: "Engineering · Code",
   intro:
-    "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. I combine engineering fundamentals with modern software development — building products where systems thinking meets clean, practical code.",
+    "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University. I combine engineering fundamentals with modern software development — building products where systems thinking meets clean, practical code.",
   bullets: [
     "Engineering-driven problem solving and systems thinking",
     "Applied web and mobile development across real projects",
@@ -25,7 +25,7 @@ const content = {
 export const metadata: Metadata = {
   title: content.title,
   description:
-    "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. Building web and mobile applications with a strong engineering foundation.",
+    "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University. Building web and mobile applications with a strong engineering foundation.",
   alternates: { canonical: content.route },
   openGraph: {
     title: content.title,

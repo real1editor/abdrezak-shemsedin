@@ -179,9 +179,9 @@ const en: TelegramCopy = {
     greeting: "👋 Hello, {name}!",
     greetingGeneric: "👋 Hello!",
     intro:
-      "I'm the official AI twin of Abdrezak Shemsedin (@ashakimo) — I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and I'm a full-stack developer and AI systems engineer.",
+      "I'm the official AI twin of Abdrezak Shemsedin (@ashakimo) — I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — and I'm a full-stack developer and AI systems engineer.",
     businessIntro:
-      "I'm Abdrezak Shemsedin (@ashakimo) — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — full-stack developer and AI systems engineer.",
+      "I'm Abdrezak Shemsedin (@ashakimo) — Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — full-stack developer and AI systems engineer.",
     body: "Explore the 7 pillars, browse featured projects, view credentials, or request a digital service right here in chat.",
   },
   buttons: {
@@ -253,7 +253,7 @@ const en: TelegramCopy = {
     title: "🎓 Credentials & INSA",
     academicTitle: "🏛 Academic background",
     academicBody:
-      "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
+      "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University.",
     insaTitle: "🛡 INSA Cyber Talent Summer Camp 2026",
     insaBody:
       "Graduate — Development and Emerging Technologies track.",

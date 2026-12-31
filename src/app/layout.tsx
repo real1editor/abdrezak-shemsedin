@@ -38,7 +38,7 @@ const shortName = "Abdrezak Shemsedin";
 const titleDefault = `${shortName} - ECE, AI & Full-Stack Developer`;
 const titleTemplate = `%s | ${shortName}`;
 const description =
-  "Abdrezak Shemsedin Hakimo - Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University, INSA Cyber Talent graduate, full-stack developer.";
+  "Abdrezak Shemsedin Hakimo - Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University, INSA Cyber Talent graduate, full-stack developer.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -90,7 +90,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: `${shortName} - Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University, INSA Cyber Talent Graduate`,
+        alt: `${shortName} - Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University, INSA Cyber Talent Graduate`,
       },
     ],
   },
@@ -140,7 +140,7 @@ export default function RootLayout({
         givenName: "Abdrezak",
         alternateName: ["Abdrezak Shemsedin", "Abdrezak"],
         jobTitle:
-          "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University · INSA Cyber Talent Graduate",
+          "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University · INSA Cyber Talent Graduate",
         url: "https://abdrezak-shemsedin.vercel.app",
         image: masterSiteData.profilePhoto,
         description,

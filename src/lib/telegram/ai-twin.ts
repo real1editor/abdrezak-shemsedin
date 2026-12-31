@@ -20,8 +20,14 @@ import {
   telegramMiniAppUrl,
 } from "./config";
 import { t, type LocaleCode } from "./i18n";
+import {
+  isVerifiedPortfolioHref,
+  linkifyTelegramHtml,
+  type LinkifyTelegramHtmlOptions,
+} from "./linkifier";
 import { getPortfolioKnowledge } from "./portfolio-knowledge";
 import type { AiChatMessage, LeadServiceCategory } from "./session";
+import { stripTelegramHtmlTags } from "./ui";
 
 /* --------------------------------- Types ---------------------------------- */
 
@@ -252,7 +258,7 @@ export function buildSystemPrompt(
     ...personaRules,
     officialHandleLine,
     "- real1editor is strictly for my video editing / creative studio and code repositories ONLY. Never present real1editor as the hub for digital services & engineering.",
-    "- I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
+    "- I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University.",
     "- I am an INSA Cyber Talent Summer Camp 2026 graduate in the Development and Emerging Technologies track. Treat this as a factual credential and do not add a cybersecurity disclaimer to the default greeting/bio.",
     "- Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside my scope and my work focuses on digital services & engineering.",
     "- Never invent projects, employers, clients, skills, certifications, credentials, prices, timelines, or contact details outside the knowledge snapshot below.",
@@ -1136,12 +1142,18 @@ export function buildAiTwinKeyboard(
 
   const rows: { text: string; url?: string; callback_data?: string; web_app?: { url: string } }[][] = [];
 
+  const mainMenuButton = {
+    text: copy.buttons.mainMenu,
+    callback_data: "nav:home",
+  };
+
   if (project && !project.title.includes("@ashakimoBot")) {
     rows.push([
       {
         text: truncateLabel(`📱 ${project.title}`, 48),
         url: telegramMiniAppUrl(project.slug),
       },
+      mainMenuButton,
     ]);
   }
 
@@ -1150,6 +1162,7 @@ export function buildAiTwinKeyboard(
       text: copy.buttons.openMiniApp,
       url: telegramMiniAppUrl(),
     },
+    mainMenuButton,
   ];
   if (wantsHire) {
     const category = context.leadCategory;
@@ -1548,7 +1561,7 @@ export function sanitizeAiReply(
 
   // Stale academic status copy → graduated status.
   const graduatedStatus =
-    "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University";
+    "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University";
   text = text.replace(
     /\b(?:(?:a|an)\s+)?(?:5th|fifth)[-\s]+year\s+(?:(?:ECE|Electrical\s*&\s*Computer\s+Engineering|Computer\s+Engineering)\s*(?:\([^)]*\))?\s*)*(?:student|candidate)(?:\s+graduate)?(?:\s+(?:at|from)\s+Wolaita\s+Sodo\s+University)?(?:\s*,?\s*\(?\s*(?:graduating|class\s+of)\s*(?:in\s+)?2027\s*\)?)?/gi,
     `an ECE graduate. ${graduatedStatus}`,
@@ -1567,7 +1580,7 @@ export function sanitizeAiReply(
   );
   text = text.replace(
     /\b(?:graduating|graduated|class\s+of)\s*(?:in\s+|on\s+)?(?:February\s+)?2027\b/gi,
-    "Graduated on February 2027",
+    "Graduating in February 2027",
   );
 
   // "CrewAI" → remove or normalize to first-person project mention
@@ -1673,9 +1686,31 @@ export function sanitizeAiReply(
       (_match, index: string) => anchors[Number(index)] ?? "",
     );
   } else {
-    // Strip any pre-existing anchors, raw URLs, and topic mentions cleanly.
+    // Preserve trusted anchors that linkifyTelegramHtml() produced for verified
+    // portfolio entities (projects, credentials, socials, email, phone), while
+    // still stripping unverified anchors, raw URLs, and suppressed topics.
+    const verifiedAnchors: string[] = [];
+    const verifiedMarker = "\u0000AI_TWIN_VERIFIED_";
+    text = text.replace(
+      /<a\s+href="([^"]+)"\s*>([^<]*)<\/a>/gi,
+      (match, hrefRaw: string) => {
+        const href = String(hrefRaw).replace(/&amp;/g, "&");
+        if (!isVerifiedPortfolioHref(href)) return "";
+        const index = verifiedAnchors.length;
+        verifiedAnchors.push(match);
+        return `${verifiedMarker}${index}\u0000`;
+      },
+    );
     text = text.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, "");
     text = stripSuppressedTopicMentions(text);
+    const verifiedPattern = new RegExp(
+      `${verifiedMarker.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\d+)\\u0000`,
+      "g",
+    );
+    text = text.replace(
+      verifiedPattern,
+      (_match, index: string) => verifiedAnchors[Number(index)] ?? "",
+    );
   }
 
   // ---- Rule 4: Remove empty CTA residue left behind by stripping ----
@@ -1686,14 +1721,23 @@ export function sanitizeAiReply(
 
 /* ----------------------------- Telegram format ---------------------------- */
 
-export function formatAiReplyHtml(raw: string): string {
+export function formatAiReplyHtml(
+  raw: string,
+  linkOptions: LinkifyTelegramHtmlOptions = {},
+): string {
   let text = raw.replace(/\r\n/g, "\n").trim();
 
-  // Keep safe anchors emitted by sanitizeAiReply() as real HTML links.
+  // Keep trusted anchors emitted by sanitizeAiReply() / linkifier as real HTML.
   const anchors: string[] = [];
   text = text.replace(
-    /<a\s+href="(?:https:\/\/abdrezak-shemsedin\.vercel\.app(?:\/[^"]*)?|https:\/\/t\.me\/ashakimoBot\/abdrezak(?:\?[^"]*)?)"[^>]*>(?:my website|my Telegram Mini App)<\/a>/gi,
-    (match) => {
+    /<a\s+href="([^"]+)"\s*>([^<]*)<\/a>/gi,
+    (match, hrefRaw: string) => {
+      const href = String(hrefRaw).replace(/&amp;/g, "&").trim();
+      const trusted =
+        isVerifiedPortfolioHref(href) ||
+        /^https:\/\/abdrezak-shemsedin\.vercel\.app(?:\/|$)/i.test(href) ||
+        /^https:\/\/t\.me\/ashakimoBot\/abdrezak(?:\?|$)/i.test(href);
+      if (!trusted) return match;
       const index = anchors.length;
       anchors.push(match);
       return `\u0000AI_TWIN_HTML_ANCHOR_${index}\u0000`;
@@ -1741,6 +1785,9 @@ export function formatAiReplyHtml(raw: string): string {
     (_match, index: string) => anchors[Number(index)] ?? "",
   );
 
+  // Link verified portfolio entities in the remaining plain-text spans.
+  text = linkifyTelegramHtml(text, linkOptions);
+
   return text.trim();
 }
 
@@ -1753,6 +1800,7 @@ export function formatAiForTelegram(
   raw: string,
   maxRawChars = 3600,
   explicitlyRequested = false,
+  linkOptions: LinkifyTelegramHtmlOptions = {},
 ): { text: string; parseMode?: "HTML" } {
   const sanitized = sanitizeAiReply(raw, explicitlyRequested);
   const trimmed = sanitized.trim();
@@ -1760,8 +1808,11 @@ export function formatAiForTelegram(
     trimmed.length > maxRawChars
       ? `${trimmed.slice(0, maxRawChars - 1)}…`
       : trimmed;
-  const html = formatAiReplyHtml(limited);
+  const html = formatAiReplyHtml(limited, linkOptions);
   if (html.length <= 4000) return { text: html, parseMode: "HTML" };
-  const plain = `${trimmed.slice(0, 3950)}…`;
+  // Plain-text fallback for >4000 char replies: strip any trusted anchors so
+  // `<a href="...">Label</a>` becomes just `Label` (never `Label (url)`) and
+  // no raw HTML tags leak into a message sent without parse_mode.
+  const plain = `${stripTelegramHtmlTags(trimmed).slice(0, 3950)}…`;
   return { text: plain };
 }

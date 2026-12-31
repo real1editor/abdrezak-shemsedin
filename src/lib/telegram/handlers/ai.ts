@@ -193,8 +193,8 @@ export function buildConversationalFallbackReply(
   const projectTitle = intent === "project" ? findFallbackProjectTitle(message) : undefined;
   const businessMode = Boolean(options.businessMode);
   const identityEn = businessMode
-    ? "I'm Abdrezak Shemsedin — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — a builder working across full-stack web, AI systems, and digital services."
-    : "I'm the official AI twin of Abdrezak Shemsedin — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — a builder working across full-stack web, AI systems, and digital services.";
+    ? "I'm Abdrezak Shemsedin — Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — a builder working across full-stack web, AI systems, and digital services."
+    : "I'm the official AI twin of Abdrezak Shemsedin — Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University — a builder working across full-stack web, AI systems, and digital services.";
   const identityAm = businessMode
     ? "እኔ አብድረዛቅ ሸምሰዲን ነኝ — የኤሌክትሪክና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — በፉል-ስታክ ዌብ፣ በAI ሲስተሞችና በዲጂታል አገልግሎቶች የምሰራ።"
     : "እኔ የአብድረዛቅ ሸምሰዲን ይፋዊ የAI መንትያ ነኝ — የኤሌክትሪክና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — በፉል-ስታክ ዌብ፣ በAI ሲስተሞችና በዲጂታል አገልግሎቶች የምሰራ።";
@@ -293,6 +293,10 @@ export async function handleAiTwinTurn(
   const { target, locale } = options;
   const copy = t(locale);
   const explicitlyRequested = userExplicitlyRequestedLinks(options.userMessage);
+  const linkOptions = {
+    businessMode: Boolean(target.businessConnectionId),
+    userMessage: options.userMessage,
+  };
   const insaQuestion = isInsaTopicQuestion(options.userMessage);
   const allowHireMention =
     Boolean(options.forceHire) ||
@@ -334,7 +338,12 @@ export async function handleAiTwinTurn(
 
   const pushProgress = async (text: string, force = false): Promise<void> => {
     const displayText = allowHireMention ? text : stripHireMentions(text);
-    const payload = formatAiForTelegram(displayText, 3400, explicitlyRequested);
+    const payload = formatAiForTelegram(
+      displayText,
+      3400,
+      explicitlyRequested,
+      linkOptions,
+    );
     if (!payload.text || payload.text === lastEditedText) return;
     const now = Date.now();
     if (!force && now - lastEditAt < STREAM_EDIT_INTERVAL_MS) return;
@@ -381,10 +390,11 @@ export async function handleAiTwinTurn(
       finalText,
       3700,
       explicitlyRequested,
+      linkOptions,
     );
     if (!finalPayload.text && insaQuestion) {
       finalText = buildInsaTopicReply();
-      finalPayload = formatAiForTelegram(finalText, 3700, false);
+      finalPayload = formatAiForTelegram(finalText, 3700, false, linkOptions);
     }
     if (!finalPayload.text) {
       throw new Error("AI provider returned an empty reply.");
@@ -420,7 +430,12 @@ export async function handleAiTwinTurn(
     );
     if (insaQuestion) {
       const insaReply = buildInsaTopicReply();
-      const insaPayload = formatAiForTelegram(insaReply, 3700, false);
+      const insaPayload = formatAiForTelegram(
+        insaReply,
+        3700,
+        false,
+        linkOptions,
+      );
       await editWithFallback(
         target,
         messageId,
@@ -446,6 +461,7 @@ export async function handleAiTwinTurn(
       fallbackText,
       3700,
       explicitlyRequested,
+      linkOptions,
     );
     await editWithFallback(
       target,

@@ -547,12 +547,22 @@ async function requestOnce<T>(
     }
 
     if (parsed.ok === false) {
+      const errorSource = isRecord(parsed.error) ? parsed.error : {};
       const errorCode =
-        typeof parsed.error_code === "number" ? parsed.error_code : status || 502;
-      const description =
+        typeof parsed.error_code === "number"
+          ? parsed.error_code
+          : typeof (errorSource as { code?: unknown }).code === "number"
+            ? (errorSource as { code: number }).code
+            : status || 502;
+      const descriptionSource =
         typeof parsed.description === "string"
-          ? redact(parsed.description, token)
-          : `Telegram request failed with HTTP ${status}.`;
+          ? parsed.description
+          : typeof (errorSource as { message?: unknown }).message === "string"
+            ? (errorSource as { message: string }).message
+            : undefined;
+      const description = descriptionSource
+        ? redact(descriptionSource, token)
+        : `Telegram request failed with HTTP ${status}.`;
       const parameters = isRecord(parsed.parameters)
         ? (parsed.parameters as TelegramResponseParameters)
         : undefined;

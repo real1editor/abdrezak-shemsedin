@@ -5,6 +5,7 @@
 import {
   TelegramApiError,
   callTelegram,
+  type TelegramEditMessageTextPayload,
   type TelegramMessage,
   type TelegramReplyMarkup,
   type TelegramUser,
@@ -192,11 +193,88 @@ export function businessSafeReplyMarkup(
   return { ...replyMarkup, inline_keyboard: nextRows };
 }
 
+/* --------------------------- HTML parse_mode fallback --------------------- */
+
+const HTML_PARSE_ENTITY_ERROR = /can't parse entities/i;
+
+function isHtmlParseEntityError(error: unknown): boolean {
+  return (
+    error instanceof TelegramApiError &&
+    error.errorCode === 400 &&
+    HTML_PARSE_ENTITY_ERROR.test(error.description ?? "")
+  );
+}
+
+/**
+ * Strip Telegram HTML tags (and their entities) so a message can be resent
+ * as plain text. `<a href="...">Label</a>` becomes `Label`.
+ */
+export function stripTelegramHtmlTags(text: string): string {
+  if (typeof text !== "string" || !text) return text;
+  return text
+    .replace(/<[^>]*>/g, "")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function isHtmlMarkupText(text: string): boolean {
+  return /<\/?[A-Za-z!/]/.test(text);
+}
+
+function resolveParseMode(
+  options: MessageFormatOptions,
+  text: string,
+): "HTML" | (string & {}) | undefined {
+  if (options.parseMode) return options.parseMode;
+  return isHtmlMarkupText(text) ? "HTML" : undefined;
+}
+
+/* ------------------------------ Payload helpers -------------------------- */
+
+function linkPreviewFields(
+  options: MessageFormatOptions,
+): { link_preview_options?: { is_disabled: boolean } } {
+  return options.disableLinkPreview
+    ? { link_preview_options: { is_disabled: true } }
+    : {};
+}
+
 export async function sendMessage(
   target: HandlerTarget,
   text: string,
   replyMarkup?: TelegramReplyMarkup,
   options: MessageFormatOptions = {},
+): Promise<TelegramMessage> {
+  const parseMode = resolveParseMode(options, text);
+  if (parseMode === "HTML") {
+    try {
+      return await deliverSendMessage(target, text, replyMarkup, options, "HTML");
+    } catch (error) {
+      if (!isHtmlParseEntityError(error)) throw error;
+      // Telegram rejected the HTML entities: strip tags and retry once
+      // without parse_mode so the message still delivers.
+      return await deliverSendMessage(
+        target,
+        stripTelegramHtmlTags(text),
+        replyMarkup,
+        options,
+        undefined,
+      );
+    }
+  }
+  return deliverSendMessage(target, text, replyMarkup, options, parseMode);
+}
+
+async function deliverSendMessage(
+  target: HandlerTarget,
+  text: string,
+  replyMarkup: TelegramReplyMarkup | undefined,
+  options: MessageFormatOptions,
+  parseMode: "HTML" | (string & {}) | undefined,
 ): Promise<TelegramMessage> {
   const markup = businessSafeReplyMarkup(
     replyMarkup,
@@ -207,10 +285,8 @@ export async function sendMessage(
     text,
     ...threadFields(target),
     ...businessFields(target),
-    ...(options.parseMode ? { parse_mode: options.parseMode } : {}),
-    ...(options.disableLinkPreview
-      ? { link_preview_options: { is_disabled: true } }
-      : {}),
+    ...(parseMode ? { parse_mode: parseMode } : {}),
+    ...linkPreviewFields(options),
     ...(markup ? { reply_markup: markup } : {}),
   });
 }
@@ -230,22 +306,37 @@ export async function editOrSendMessage(
     await sendMessage(target, text, replyMarkup, options);
     return;
   }
-  const markup = businessSafeReplyMarkup(
-    replyMarkup,
-    Boolean(target.businessConnectionId),
-  );
+  const parseMode = resolveParseMode(options, text);
+  if (parseMode === "HTML") {
+    try {
+      await deliverEditMessageText(target, messageId, text, replyMarkup, options, "HTML");
+      return;
+    } catch (error) {
+      if (!isHtmlParseEntityError(error)) throw error;
+      const plainText = stripTelegramHtmlTags(text);
+      try {
+        await deliverEditMessageText(
+          target,
+          messageId,
+          plainText,
+          replyMarkup,
+          options,
+          undefined,
+        );
+      } catch (fallbackError) {
+        if (
+          fallbackError instanceof TelegramApiError &&
+          /message is not modified/i.test(fallbackError.description)
+        ) {
+          return;
+        }
+        await sendMessage(target, plainText, replyMarkup, options);
+      }
+      return;
+    }
+  }
   try {
-    await callTelegram("editMessageText", {
-      chat_id: target.chatId,
-      message_id: messageId,
-      ...businessFields(target),
-      text,
-      ...(options.parseMode ? { parse_mode: options.parseMode } : {}),
-      ...(options.disableLinkPreview
-        ? { link_preview_options: { is_disabled: true } }
-        : {}),
-      ...(markup ? { reply_markup: markup } : {}),
-    });
+    await deliverEditMessageText(target, messageId, text, replyMarkup, options, parseMode);
   } catch (error) {
     if (
       error instanceof TelegramApiError &&
@@ -255,6 +346,43 @@ export async function editOrSendMessage(
     }
     await sendMessage(target, text, replyMarkup, options);
   }
+}
+
+function buildEditMessageTextPayload(
+  target: HandlerTarget,
+  messageId: number,
+  text: string,
+  replyMarkup: TelegramReplyMarkup | undefined,
+  options: MessageFormatOptions,
+  parseMode: "HTML" | (string & {}) | undefined,
+): TelegramEditMessageTextPayload {
+  const markup = businessSafeReplyMarkup(
+    replyMarkup,
+    Boolean(target.businessConnectionId),
+  );
+  return {
+    chat_id: target.chatId,
+    message_id: messageId,
+    ...businessFields(target),
+    text,
+    ...(parseMode ? { parse_mode: parseMode } : {}),
+    ...linkPreviewFields(options),
+    ...(markup ? { reply_markup: markup } : {}),
+  };
+}
+
+async function deliverEditMessageText(
+  target: HandlerTarget,
+  messageId: number,
+  text: string,
+  replyMarkup: TelegramReplyMarkup | undefined,
+  options: MessageFormatOptions,
+  parseMode: "HTML" | (string & {}) | undefined,
+): Promise<void> {
+  await callTelegram(
+    "editMessageText",
+    buildEditMessageTextPayload(target, messageId, text, replyMarkup, options, parseMode),
+  );
 }
 
 /**
@@ -268,24 +396,18 @@ export async function editMessageTextSafe(
   replyMarkup?: TelegramReplyMarkup,
   options: MessageFormatOptions = {},
 ): Promise<boolean> {
-  const markup = businessSafeReplyMarkup(
-    replyMarkup,
-    Boolean(target.businessConnectionId),
-  );
+  const parseMode = resolveParseMode(options, text);
   try {
     await callTelegram(
       "editMessageText",
-      {
-        chat_id: target.chatId,
-        message_id: messageId,
-        ...businessFields(target),
+      buildEditMessageTextPayload(
+        target,
+        messageId,
         text,
-        ...(options.parseMode ? { parse_mode: options.parseMode } : {}),
-        ...(options.disableLinkPreview
-          ? { link_preview_options: { is_disabled: true } }
-          : {}),
-        ...(markup ? { reply_markup: markup } : {}),
-      },
+        replyMarkup,
+        options,
+        parseMode,
+      ),
       { retries: 0 },
     );
     return true;
@@ -295,6 +417,25 @@ export async function editMessageTextSafe(
       /message is not modified/i.test(error.description)
     ) {
       return true;
+    }
+    if (parseMode === "HTML" && isHtmlParseEntityError(error)) {
+      try {
+        await callTelegram(
+          "editMessageText",
+          buildEditMessageTextPayload(
+            target,
+            messageId,
+            stripTelegramHtmlTags(text),
+            replyMarkup,
+            options,
+            undefined,
+          ),
+          { retries: 0 },
+        );
+        return true;
+      } catch {
+        return false;
+      }
     }
     return false;
   }

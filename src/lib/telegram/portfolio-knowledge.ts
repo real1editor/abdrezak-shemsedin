@@ -547,7 +547,7 @@ function buildIdentity(): PortfolioIdentity {
       expectedGraduation: profile.education.expectedGraduation,
       graduationYear: 2027,
       summary:
-        "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
+        "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University.",
     },
     insa: {
       program: "INSA Cyber Talent Summer Camp 2026",
@@ -593,14 +593,14 @@ function buildIdentity(): PortfolioIdentity {
       real1editorHandle: "real1editor",
       real1editorScope: "video editing/code repos only",
       education:
-        "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
+        "Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University.",
       insa: "INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track).",
       cybersecurityClarification:
         "Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside my scope and my work focuses on digital services & engineering.",
       rules: [
         "@ashakimo is my official handle for digital services & engineering; @ashakimoBot is my official Telegram bot.",
         "real1editor is strictly for my video editing and code repositories only.",
-        "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
+        "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduating in February 2027, Wolaita Sodo University.",
         "I am an INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track) — a factual credential. Do not volunteer a cybersecurity disclaimer unless the visitor explicitly asks about security/audit services.",
       ],
     },
@@ -908,4 +908,56 @@ export const PORTFOLIO_VERSION_HASH = portfolioKnowledge.versionHash;
 
 export function getPortfolioKnowledge(): PortfolioKnowledge {
   return portfolioKnowledge;
+}
+
+/* --------------------------- Runtime project registry --------------------- */
+
+type PortfolioProjectInput = Omit<PortfolioProjectKnowledge, "source">;
+
+function refreshVersionHash(): void {
+  const { versionHash: _dropped, ...content } = portfolioKnowledge;
+  portfolioKnowledge.versionHash = computePortfolioVersionHash(content);
+}
+
+function refreshProjectSlugs(): void {
+  for (const pillar of portfolioKnowledge.pillars) {
+    pillar.projectSlugs = portfolioKnowledge.projects
+      .filter((project) => project.pillars.includes(pillar.id))
+      .map((project) => project.slug);
+  }
+}
+
+/**
+ * Append a project entry at runtime (tests / dynamic registry seeding).
+ * The versionHash is recomputed and downstream link registries refresh
+ * automatically because they cache against the knowledge versionHash.
+ */
+export function addPortfolioProject(input: PortfolioProjectInput): PortfolioProjectKnowledge | null {
+  const slug = input.slug?.trim();
+  if (!slug) return null;
+  if (portfolioKnowledge.projects.some((project) => project.slug === slug)) return null;
+
+  const project: PortfolioProjectKnowledge = {
+    slug,
+    title: input.title?.trim() || slug,
+    aliases: input.aliases ?? [],
+    category: input.category ?? "Portfolio ecosystem project",
+    year: input.year ?? null,
+    role: input.role ?? null,
+    status: input.status ?? "Ecosystem project",
+    summary: input.summary ?? "",
+    problem: input.problem ?? null,
+    solution: input.solution ?? null,
+    architecture: input.architecture ?? [],
+    impact: input.impact ?? [],
+    stack: input.stack ?? [],
+    pillars: input.pillars ?? [],
+    featured: Boolean(input.featured),
+    links: input.links ?? [],
+    source: "ecosystem",
+  };
+  portfolioKnowledge.projects.push(project);
+  refreshProjectSlugs();
+  refreshVersionHash();
+  return project;
 }
