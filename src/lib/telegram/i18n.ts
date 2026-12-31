@@ -179,9 +179,9 @@ const en: TelegramCopy = {
     greeting: "👋 Hello, {name}!",
     greetingGeneric: "👋 Hello!",
     intro:
-      "I'm the official AI twin of Abdrezak Shemsedin (@ashakimo) — I'm an Electrical & Computer Engineering student, full-stack developer, and AI systems engineer.",
+      "I'm the official AI twin of Abdrezak Shemsedin (@ashakimo) — I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and I'm a full-stack developer and AI systems engineer.",
     businessIntro:
-      "I'm Abdrezak Shemsedin (@ashakimo) — I'm an Electrical & Computer Engineering student, full-stack developer, and AI systems engineer.",
+      "I'm Abdrezak Shemsedin (@ashakimo) — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — full-stack developer and AI systems engineer.",
     body: "Explore the 7 pillars, browse featured projects, view credentials, or request a digital service right here in chat.",
   },
   buttons: {
@@ -253,7 +253,7 @@ const en: TelegramCopy = {
     title: "🎓 Credentials & INSA",
     academicTitle: "🏛 Academic background",
     academicBody:
-      "5th-year Electrical & Computer Engineering student (Computer Engineering specialization) at Wolaita Sodo University — graduating 2027.",
+      "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
     insaTitle: "🛡 INSA Cyber Talent Summer Camp 2026",
     insaBody:
       "Graduate — Development and Emerging Technologies track.",
@@ -330,9 +330,9 @@ const am: TelegramCopy = {
     greeting: "👋 ሰላም {name}!",
     greetingGeneric: "👋 ሰላም!",
     intro:
-      "እኔ የአብድረዛቅ ሸምሰዲን (@ashakimo) ይፋዊ የAI መንትያ ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ ተማሪ፣ ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
+      "እኔ የአብድረዛቅ ሸምሰዲን (@ashakimo) ይፋዊ የAI መንትያ ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
     businessIntro:
-      "እኔ አብድረዛቅ ሸምሰዲን (@ashakimo) ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ ተማሪ፣ ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
+      "እኔ አብድረዛቅ ሸምሰዲን (@ashakimo) ነኝ — የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 በወላይታ ሶዶ ዩኒቨርሲቲ ተመርቄያለሁ — ሙሉ-ስታክ ገንቢ እና የAI ሲስተም ኢንጂነር ነኝ።",
     body: "7 አምዶቹን ያስሱ፣ ተመራጭ ፕሮጀክቶችን ይመልከቱ፣ ማስረጃዎችን ይመልከቱ ወይም የዲጂታል አገልግሎት እዚሁ በቻት ይጠይቁ።",
   },
   buttons: {
@@ -400,7 +400,7 @@ const am: TelegramCopy = {
     title: "🎓 ማስረጃዎች እና INSA",
     academicTitle: "🏛 የትምህርት ዳራ",
     academicBody:
-      "የ5ኛ ዓመት የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ኢንጂነሪንግ ስፔሻላይዜሽን) ተማሪ በወላይታ ሶዶ ዩኒቨርሲቲ — በ2027 ይመረቃል።",
+      "የኤሌክትሪክ እና ኮምፒውተር ኢንጂነሪንግ (የኮምፒውተር ዥረት) — በፌብሩዋሪ 2027 ተመርቋል፣ ወላይታ ሶዶ ዩኒቨርሲቲ።",
     insaTitle: "🛡 የINSA ሳይበር ታለንት የበጋ ካምፕ 2026",
     insaBody:
       "ተመራቂ — የልማት እና አዳዲስ ቴክኖሎጂዎች (Development and Emerging Technologies) ዱካ።",
@@ -475,9 +475,9 @@ const ar: TelegramCopy = {
     greeting: "👋 مرحبًا {name}!",
     greetingGeneric: "👋 مرحبًا!",
     intro:
-      "أنا التوأم الذكي الرسمي لعبد الرزاق شمس الدين (@ashakimo) — طالب هندسة كهربائية وحاسوب، مطوّر متكامل، ومهندس أنظمة ذكاء اصطناعي.",
+      "أنا التوأم الذكي الرسمي لعبد الرزاق شمس الدين (@ashakimo) — هندسة كهربائية وحاسوب (مسار الحاسوب) — تخرج في فبراير 2027، جامعة ولايتا سودو — مطوّر متكامل ومهندس أنظمة ذكاء اصطناعي.",
     businessIntro:
-      "أنا عبد الرزاق شمس الدين (@ashakimo) — طالب هندسة كهربائية وحاسوب، مطوّر متكامل، ومهندس أنظمة ذكاء اصطناعي.",
+      "أنا عبد الرزاق شمس الدين (@ashakimo) — هندسة كهربائية وحاسوب (مسار الحاسوب) — تخرج في فبراير 2027، جامعة ولايتا سودو — مطوّر متكامل ومهندس أنظمة ذكاء اصطناعي.",
     body: "استكشف الركائز السبع، وتصفّح المشاريع المميزة، واطّلع على الشهادات، أو اطلب خدمة رقمية مباشرة من المحادثة.",
   },
   buttons: {
@@ -544,7 +544,7 @@ const ar: TelegramCopy = {
     title: "🎓 الشهادات وINSA",
     academicTitle: "🏛 الخلفية الأكاديمية",
     academicBody:
-      "طالب في السنة الخامسة لهندسة الكهرباء والحاسوب (تخصص هندسة الحاسوب) في جامعة ولايتا سودو — يتخرج عام 2027.",
+      "هندسة كهربائية وحاسوب (مسار الحاسوب) — تخرج في فبراير 2027، جامعة ولايتا سودو.",
     insaTitle: "🛡 مخيم INSA للمواهب السيبرانية صيف 2026",
     insaBody:
       "خرّيج — مسار التطوير والتقنيات الناشئة (Development and Emerging Technologies).",
@@ -619,9 +619,9 @@ const zh: TelegramCopy = {
     greeting: "👋 你好，{name}！",
     greetingGeneric: "👋 你好！",
     intro:
-      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的官方 AI 分身——电气与计算机工程专业学生、全栈开发者、AI 系统工程师。",
+      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）的官方 AI 分身——电气与计算机工程（计算机方向）——2027 年 2 月毕业于沃拉伊塔索多大学——全栈开发者、AI 系统工程师。",
     businessIntro:
-      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）——电气与计算机工程专业学生、全栈开发者、AI 系统工程师。",
+      "我是阿布德雷扎克·谢姆塞丁（@ashakimo）——电气与计算机工程（计算机方向）——2027 年 2 月毕业于沃拉伊塔索多大学——全栈开发者、AI 系统工程师。",
     body: "探索七大领域、浏览精选项目、查看证书，或直接在对话中申请数字服务。",
   },
   buttons: {
@@ -687,7 +687,7 @@ const zh: TelegramCopy = {
     title: "🎓 证书与 INSA",
     academicTitle: "🏛 学术背景",
     academicBody:
-      "沃拉伊塔索多大学电气与计算机工程五年级学生（计算机工程方向）——2027 年毕业。",
+      "电气与计算机工程（计算机方向）——2027 年 2 月毕业于沃拉伊塔索多大学。",
     insaTitle: "🛡 INSA 网络人才夏令营 2026",
     insaBody:
       "毕业生——开发与新兴技术（Development and Emerging Technologies）方向。",

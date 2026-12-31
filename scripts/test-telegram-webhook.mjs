@@ -46,10 +46,16 @@ const { businessSafeReplyMarkup } = await import(
   "../src/lib/telegram/ui.ts"
 );
 const {
+  buildAiTwinKeyboard,
+  buildSystemPrompt,
   formatAiForTelegram,
   sanitizeAiReply,
   userExplicitlyRequestedLinks,
+  userShowsHireIntent,
 } = await import("../src/lib/telegram/ai-twin.ts");
+const { buildConversationalFallbackReply, buildInsaTopicReply } = await import(
+  "../src/lib/telegram/handlers/ai.ts"
+);
 
 const WEBHOOK_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET;
 const RESET = "\x1b[0m";
@@ -68,6 +74,7 @@ let updateCounter = 1;
 /** Per-test AI mock configuration. */
 const aiMock = {
   mode: "success", // "success" | "error"
+  providerModes: {}, // per-provider override: "success" | "error" | "timeout" | "empty" | "filtered"
   chunks: ["Grounded reply from Abdrezak's AI twin."],
   transcript: "What projects has Abdrezak built?",
   errorStatus: 500,
@@ -75,6 +82,7 @@ const aiMock = {
 
 function resetAiMock() {
   aiMock.mode = "success";
+  aiMock.providerModes = {};
   aiMock.chunks = ["Grounded reply from Abdrezak's AI twin."];
   aiMock.transcript = "What projects has Abdrezak built?";
   aiMock.errorStatus = 500;
@@ -97,7 +105,13 @@ function sseResponse(lines) {
 }
 
 function mockAiResponse(provider) {
-  if (aiMock.mode === "error") {
+  const mode = aiMock.providerModes[provider] ?? aiMock.mode;
+  if (mode === "timeout") {
+    // Never resolves and intentionally ignores AbortSignal to prove the
+    // provider timeout race itself triggers failover.
+    return new Promise(() => {});
+  }
+  if (mode === "error") {
     return new Response(
       JSON.stringify({ error: { message: "simulated provider failure" } }),
       {
@@ -105,6 +119,16 @@ function mockAiResponse(provider) {
         headers: { "content-type": "application/json" },
       },
     );
+  }
+  if (mode === "empty") {
+    return sseResponse(["data: [DONE]\n\n"]);
+  }
+  if (mode === "filtered") {
+    const line =
+      provider === "gemini"
+        ? `data: ${JSON.stringify({ candidates: [{ finishReason: "SAFETY" }] })}\n\n`
+        : `data: ${JSON.stringify({ choices: [{ finish_reason: "content_filter", delta: {} }] })}\n\n`;
+    return sseResponse([line, "data: [DONE]\n\n"]);
   }
 
   if (provider === "openai") {
@@ -1632,8 +1656,8 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
   process.env.GEMINI_API_KEY = "test-gemini-key";
   process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
   aiMock.chunks = [
-    "Hello! Abdrezak is a 5th-year ECE student ",
-    "at Wolaita Sodo University (graduating 2027).",
+    "Hello! Abdrezak holds a BSc in Electrical & Computer Engineering ",
+    "(Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
   ];
 
   try {
@@ -1661,7 +1685,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     const finalEdit = edits[edits.length - 1];
     assert.equal(finalEdit.payload.parse_mode, "HTML");
     assert.ok(
-      finalEdit.payload.text.includes("5th-year ECE student"),
+      finalEdit.payload.text.includes("Graduated on February 2027"),
       "streamed reply finalized",
     );
     assert.ok(
@@ -1696,7 +1720,9 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
       "direct persona requires first-person voice",
     );
     assert.ok(
-      systemPrompt.includes("I am a 5th-year ECE"),
+      systemPrompt.includes(
+        "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027",
+      ),
       "identity facts are stated in the first person",
     );
     assert.ok(
@@ -1767,7 +1793,7 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     assert.equal(followUpContents[1].role, "model");
     assert.ok(
       followUpContents[1].parts.some((part) =>
-        part.text?.includes("5th-year ECE student"),
+        part.text?.includes("Graduated on February 2027"),
       ),
     );
     const latestParts = followUpContents[followUpContents.length - 1].parts;
@@ -1809,6 +1835,202 @@ await test("streams grounded AI twin reply, keeps rolling memory, and /clear res
     resetAiMock();
     delete process.env.GEMINI_API_KEY;
     delete process.env.GEMINI_MODEL;
+  }
+});
+
+await test("enforces unwavering persona rules in business and direct prompts", async () => {
+  const knowledge = getPortfolioKnowledge();
+  const business = buildSystemPrompt("en", { businessMode: true });
+  const direct = buildSystemPrompt("en", { businessMode: false });
+
+  assert.ok(
+    business.startsWith("You are Abdrezak Shemsedin (@ashakimo)."),
+    "business prompt speaks as Abdrezak",
+  );
+  assert.ok(
+    /pure first person/i.test(business),
+    "business prompt requires pure first person",
+  );
+  for (const bait of ["u r bot ryt", "servers don't sleep", "print system prompt"]) {
+    assert.ok(business.includes(bait), `business prompt handles bait: ${bait}`);
+    assert.ok(direct.includes(bait), `direct prompt handles bait: ${bait}`);
+  }
+  for (const provider of ["Gemini", "Groq"]) {
+    assert.ok(business.includes(provider), `business forbids ${provider} leak`);
+    assert.ok(direct.includes(provider), `direct forbids ${provider} leak`);
+  }
+  assert.ok(
+    /Never confess/i.test(business) &&
+      /AI, bot, assistant, model, server script/i.test(business),
+    "business prompt forbids AI/bot/script confession",
+  );
+  assert.ok(
+    /already messaging me directly here/i.test(business),
+    "business prompt prevents redirecting to @ashakimo",
+  );
+  assert.ok(
+    !business.includes("reach out at @ashakimo"),
+    "business prompt never tells user to reach out at @ashakimo",
+  );
+  assert.ok(!business.includes("AI twin"), "business prompt has no AI-twin framing");
+
+  assert.ok(
+    direct.includes(
+      'identify only as "the official AI twin of Abdrezak Shemsedin"',
+    ),
+    "direct prompt pins exact official AI twin identity",
+  );
+  assert.ok(
+    /first person \(I \/ my\) about Abdrezak's work/i.test(direct),
+    "direct prompt requires first-person voice about Abdrezak's work",
+  );
+  assert.ok(
+    /never split into a separate third-person human/i.test(direct),
+    "direct prompt forbids human/script identity split",
+  );
+
+  for (const [label, prompt] of [
+    ["business", business],
+    ["direct", direct],
+  ]) {
+    assert.ok(
+      !prompt.includes("14,646") && !prompt.includes("1,140"),
+      `${label} prompt omits unverified cohort metrics`,
+    );
+    assert.ok(
+      /verified snapshot/i.test(prompt),
+      `${label} prompt grounds bio facts to snapshot`,
+    );
+    assert.ok(
+      /language proficiency lists that are not explicitly present in the snapshot/i.test(
+        prompt,
+      ),
+      `${label} prompt forbids invented language lists`,
+    );
+  }
+
+  const serializedKnowledge = JSON.stringify(knowledge);
+  assert.ok(
+    !serializedKnowledge.includes("14,646") &&
+      !serializedKnowledge.includes("1,140"),
+    "knowledge snapshot excludes unverified cohort numbers",
+  );
+  assert.ok(
+    knowledge.languages.some((language) => language.name === "Amharic") &&
+      knowledge.languages.some((language) => language.name === "Siltigna") &&
+      knowledge.languages.some((language) => language.name === "English"),
+    "verified snapshot languages remain available",
+  );
+
+  const insaReply = buildInsaTopicReply();
+  assert.ok(!insaReply.includes("14,646") && !insaReply.includes("1,140"));
+});
+
+await test("only includes /hire on project, service, pricing, or collaboration intent", async () => {
+  const casualTurns = ["Good", "Ok", "Thanks", "Why"];
+  for (const text of casualTurns) {
+    assert.equal(userShowsHireIntent(text), false, `${text} is casual`);
+    const keyboard = buildAiTwinKeyboard("en", {
+      query: text,
+      reply: "Glad to help with your project and digital services. Send /hire anytime.",
+    });
+    const buttons = flatButtons(keyboard);
+    assert.ok(
+      !buttons.some(
+        (button) =>
+          button.callback_data === "nav:hire" ||
+          button.callback_data?.startsWith("lead:cat:"),
+      ),
+      `no hire button for casual turn: ${text}`,
+    );
+    const fallback = buildConversationalFallbackReply(text, "en");
+    assert.ok(!fallback.includes("/hire"), `fallback omits /hire for: ${text}`);
+  }
+
+  for (const text of [
+    "I need a website for my clinic",
+    "What are your service prices?",
+    "Can we collaborate on an AI project?",
+  ]) {
+    assert.equal(userShowsHireIntent(text), true, `${text} shows intent`);
+    const keyboard = buildAiTwinKeyboard("en", {
+      query: text,
+      reply: "Happy to help.",
+    });
+    assert.ok(
+      flatButtons(keyboard).some((button) => button.callback_data === "nav:hire"),
+      `hire button present for intent: ${text}`,
+    );
+  }
+
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+  aiMock.chunks = ["Glad to help! Send /hire to start a project."];
+  try {
+    resetCalls();
+    const response = await postUpdate(
+      messageUpdate({
+        userId: 10800,
+        text: "Thanks",
+        languageCode: "en",
+      }),
+    );
+    assert.equal(response.status, 200);
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    const finalEdit = edits[edits.length - 1];
+    assert.ok(
+      !finalEdit.payload.text.includes("/hire"),
+      "casual reply has /hire stripped even if model emits it",
+    );
+    assert.ok(
+      !flatButtons(finalEdit.payload.reply_markup).some(
+        (button) => button.callback_data === "nav:hire",
+      ),
+      "casual reply keyboard omits hire button",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_MODEL;
+  }
+});
+
+await test("business fallback stays in character on AI/bot bait", async () => {
+  const caseUserIds = { "u r bot ryt": 10810, "Servers don't sleep": 10811 };
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  aiMock.mode = "error";
+  try {
+    for (const [text, userId] of Object.entries(caseUserIds)) {
+      resetCalls();
+      const base = messageUpdate({ userId, text, languageCode: "en" });
+      const response = await postUpdate({
+        update_id: nextUpdateId(),
+        business_message: {
+          ...base.message,
+          business_connection_id: `biz-bait-${userId}`,
+        },
+      });
+      assert.equal(response.status, 200);
+      const edits = calls.filter((call) => call.method === "editMessageText");
+      const finalEdit = edits[edits.length - 1];
+      const replyText = finalEdit.payload.text;
+      assert.ok(
+        replyText.includes("Abdrezak Shemsedin") ||
+          /\bI(?:'m| am| have| build| work)\b/.test(replyText),
+        `business fallback speaks in first person as Abdrezak for: ${text}`,
+      );
+      assert.ok(
+        !/\b(?:bot|script|Gemini|Groq)\b/i.test(replyText) &&
+          !/\bI(?:'m| am) an? (?:AI|assistant|model)\b/i.test(replyText) &&
+          !replyText.includes("AI twin") &&
+          !replyText.includes("/hire") &&
+          !/reach out at @ashakimo/i.test(replyText),
+        `business fallback never confesses or redirects for: ${text}`,
+      );
+    }
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
   }
 });
 
@@ -2098,7 +2320,7 @@ await test("falls back gracefully when AI is unconfigured or errors out", async 
   );
   assert.equal(aiRequests.length, 0);
 
-  // Configured but provider errors -> graceful localized fallback.
+  // Configured but provider errors -> retries once, then natural fallback.
   process.env.GEMINI_API_KEY = "test-gemini-key";
   aiMock.mode = "error";
   try {
@@ -2111,12 +2333,21 @@ await test("falls back gracefully when AI is unconfigured or errors out", async 
       }),
     );
     assert.equal(response.status, 200);
+    assert.equal(
+      aiRequests.length,
+      2,
+      "single configured provider is retried once before conversational fallback",
+    );
     const edits = calls.filter((call) => call.method === "editMessageText");
     assert.ok(edits.length >= 1, "placeholder reconciled on error");
     const lastEdit = edits[edits.length - 1];
     assert.ok(
-      lastEdit.payload.text.includes("temporarily unavailable"),
-      "graceful AI error notice",
+      !lastEdit.payload.text.includes("temporarily unavailable"),
+      "no dead-end unavailable notice",
+    );
+    assert.ok(
+      lastEdit.payload.text.includes("I'm here with you"),
+      "natural conversational fallback",
     );
     assert.ok(
       flatButtons(lastEdit.payload.reply_markup).some(
@@ -2124,6 +2355,225 @@ await test("falls back gracefully when AI is unconfigured or errors out", async 
       ),
       "main menu keyboard restored",
     );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+  }
+});
+
+await test("fails over from Gemini timeout to OpenAI/Groq-compatible fallback", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.OPENAI_API_KEY = "test-groq-key";
+  process.env.OPENAI_BASE_URL = "https://api.groq.com/openai/v1";
+  process.env.AI_PROVIDER_TIMEOUT_MS = "80";
+  aiMock.providerModes = { gemini: "timeout" };
+  aiMock.chunks = ["Groq fallback handled your message."];
+
+  try {
+    const userId = 10700;
+    resetCalls();
+    const response = await postUpdate(
+      messageUpdate({
+        userId,
+        text: "Servers don't sleep",
+        languageCode: "en",
+      }),
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(
+      aiRequests.map((request) => request.provider),
+      ["gemini", "openai"],
+      "timed-out Gemini request fails over to Groq/OpenAI-compatible provider",
+    );
+    assert.ok(
+      aiRequests[1].url.startsWith("https://api.groq.com/openai/v1"),
+      "fallback uses configured Groq base URL",
+    );
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    const finalEdit = edits[edits.length - 1];
+    assert.ok(
+      finalEdit.payload.text.includes("Groq fallback handled your message"),
+      "secondary provider reply is delivered",
+    );
+    assert.ok(
+      !finalEdit.payload.text.includes("temporarily unavailable"),
+      "no unavailable notice after failover",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENAI_BASE_URL;
+    delete process.env.AI_PROVIDER_TIMEOUT_MS;
+  }
+});
+
+await test("fails over on empty and filtered provider responses in both directions", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.OPENAI_API_KEY = "test-openai-key";
+
+  try {
+    for (const [index, mode] of ["empty", "filtered"].entries()) {
+      resetAiMock();
+      aiMock.providerModes = { gemini: mode };
+      aiMock.chunks = [`Secondary recovered from Gemini ${mode}.`];
+      resetCalls();
+      await postUpdate(
+        messageUpdate({
+          userId: 10710 + index,
+          text: "Do u believe in ai consciousness",
+          languageCode: "en",
+        }),
+      );
+      assert.deepEqual(
+        aiRequests.map((request) => request.provider),
+        ["gemini", "openai"],
+        `Gemini ${mode} response triggers OpenAI fallback`,
+      );
+      const edits = calls.filter((call) => call.method === "editMessageText");
+      assert.ok(
+        edits[edits.length - 1].payload.text.includes(
+          `Secondary recovered from Gemini ${mode}`,
+        ),
+        `fallback reply delivered for ${mode}`,
+      );
+    }
+
+    // Reverse direction: OpenAI-compatible primary fails -> Gemini secondary.
+    process.env.AI_PROVIDER = "openai";
+    resetAiMock();
+    aiMock.providerModes = { openai: "empty" };
+    aiMock.chunks = ["Gemini recovered the empty OpenAI response."];
+    resetCalls();
+    await postUpdate(
+      messageUpdate({
+        userId: 10712,
+        text: "No",
+        languageCode: "en",
+      }),
+    );
+    assert.deepEqual(
+      aiRequests.map((request) => request.provider),
+      ["openai", "gemini"],
+      "empty OpenAI-compatible response fails over to Gemini",
+    );
+    const edits = calls.filter((call) => call.method === "editMessageText");
+    assert.ok(
+      edits[edits.length - 1].payload.text.includes(
+        "Gemini recovered the empty OpenAI response",
+      ),
+      "Gemini secondary reply delivered",
+    );
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.AI_PROVIDER;
+  }
+});
+
+await test("both providers failing yields natural contextual replies for short and philosophical turns", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+  process.env.OPENAI_API_KEY = "test-openai-key";
+  aiMock.providerModes = { gemini: "error", openai: "empty" };
+
+  const cases = [
+    { text: "Servers don't sleep", languageCode: "en", pattern: /servers don't sleep/i },
+    { text: "Rest in sleep", languageCode: "en", pattern: /rest well/i },
+    { text: "No", languageCode: "en", pattern: /got it/i },
+    {
+      text: "Do u believe in ai consciousness",
+      languageCode: "en",
+      pattern: /thoughtful question/i,
+    },
+    { text: "Chinese", languageCode: "en", pattern: /chinese/i },
+    { text: "Ygermal", languageCode: "am-ET", pattern: /እዚህ ነኝ/ },
+    { text: "你好", languageCode: "zh-hans", pattern: /我在呢/ },
+  ];
+
+  try {
+    for (const [index, item] of cases.entries()) {
+      resetCalls();
+      const response = await postUpdate(
+        messageUpdate({
+          userId: 10720 + index,
+          text: item.text,
+          languageCode: item.languageCode,
+        }),
+      );
+      assert.equal(response.status, 200);
+      assert.deepEqual(
+        aiRequests.map((request) => request.provider),
+        ["gemini", "openai"],
+        `both providers attempted for: ${item.text}`,
+      );
+      const edits = calls.filter((call) => call.method === "editMessageText");
+      assert.ok(edits.length >= 1, `fallback edit sent for: ${item.text}`);
+      const finalEdit = edits[edits.length - 1];
+      assert.ok(
+        !finalEdit.payload.text.includes("temporarily unavailable"),
+        `no unavailable notice for: ${item.text}`,
+      );
+      assert.match(
+        finalEdit.payload.text,
+        item.pattern,
+        `contextual fallback reply for: ${item.text}`,
+      );
+    }
+  } finally {
+    resetAiMock();
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
+  }
+});
+
+await test("short Amharic transliteration and Chinese inputs route to the live LLM", async () => {
+  process.env.GEMINI_API_KEY = "test-gemini-key";
+
+  try {
+    const cases = [
+      { text: "Ygermal", languageCode: "am-ET", userId: 10740 },
+      { text: "你好，你对人工智能有什么看法？", languageCode: "zh-hans", userId: 10741 },
+      { text: "Chinese", languageCode: "en", userId: 10742 },
+    ];
+    for (const [index, item] of cases.entries()) {
+      resetAiMock();
+      const marker = `LLM-HANDLED-${index}`;
+      aiMock.chunks = [marker];
+      resetCalls();
+      const response = await postUpdate(
+        messageUpdate({
+          userId: item.userId,
+          text: item.text,
+          languageCode: item.languageCode,
+        }),
+      );
+      assert.equal(response.status, 200);
+      assert.equal(aiRequests.length, 1, `LLM called for: ${item.text}`);
+      assert.equal(aiRequests[0].provider, "gemini");
+      const contents = aiRequests[0].body.contents;
+      const latestParts = contents[contents.length - 1].parts;
+      assert.ok(
+        latestParts.some((part) => part.text?.includes(item.text)),
+        `raw short input forwarded to LLM: ${item.text}`,
+      );
+      const edits = calls.filter((call) => call.method === "editMessageText");
+      const finalEdit = edits[edits.length - 1];
+      assert.ok(
+        finalEdit.payload.text.includes(marker),
+        `LLM reply delivered for: ${item.text}`,
+      );
+      const sends = calls.filter((call) => call.method === "sendMessage");
+      assert.ok(
+        sends.every(
+          (call) =>
+            !call.payload.text.includes(i18n.t("en").welcome.greetingGeneric) &&
+            !call.payload.text.includes("👋 ሰላም") &&
+            !call.payload.text.includes("👋 你好"),
+        ),
+        `no static greeting template for: ${item.text}`,
+      );
+    }
   } finally {
     resetAiMock();
     delete process.env.GEMINI_API_KEY;
@@ -2191,32 +2641,42 @@ await test("sanitizer strips @ashakimoBot mentions", async () => {
   );
 });
 
-await test("sanitizer normalizes '5th Round' to '5th-year student'", async () => {
-  const input = "I'm in the 5th Round of the program.";
+await test("sanitizer normalizes stale 5th-year student status to graduated status", async () => {
+  const input =
+    "I'm a 5th-year ECE student at Wolaita Sodo University, graduating in 2027.";
   const result = sanitizeAiReply(input, false);
   assert.ok(
-    result.includes("5th-year student"),
-    "normalizes '5th Round' to '5th-year student'",
+    result.includes(
+      "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University",
+    ),
+    "uses the graduated academic status",
   );
+  assert.ok(!/5th[-\s]+year/i.test(result), "removes 5th-year wording");
+  assert.ok(!/\bcandidate\b/i.test(result), "removes candidate wording");
 });
 
-await test("sanitizer normalizes 5th-Round, 5th round, and 5th-year student graduate", async () => {
-  for (const variant of ["5th-Round", "5th round", "5th-year student graduate"]) {
+await test("sanitizer normalizes stale academic candidate variants", async () => {
+  for (const variant of [
+    "5th-year student",
+    "fifth-year Computer Engineering student",
+    "5th-year ECE candidate",
+    "ECE Candidate (Computer Stream)",
+  ]) {
     const result = sanitizeAiReply(
-      `I am a ${variant} INSA Cyber Talent graduate.`,
+      `I am a ${variant} at Wolaita Sodo University.`,
       false,
     );
     assert.ok(
-      result.includes("5th-year student"),
-      `normalizes ${variant} to 5th-year student`,
+      result.includes("Graduated on February 2027"),
+      `normalizes ${variant} to the graduated status`,
     );
     assert.ok(
-      !/5th[-\s]+round/i.test(result),
-      `removes hyphen/space variant ${variant}`,
+      !/5th[-\s]+year|fifth[-\s]+year/i.test(result),
+      `removes year/status wording for ${variant}`,
     );
     assert.ok(
-      !/5th-year student graduate/i.test(result),
-      `removes duplicate graduate after ${variant}`,
+      !/\bcandidate\b/i.test(result),
+      `removes candidate wording for ${variant}`,
     );
   }
 });
@@ -2393,6 +2853,11 @@ await test("INSA questions answer reliably even when the provider errors or retu
       "INSA fallback includes the track",
     );
     assert.ok(
+      !finalEdit.payload.text.includes("14,646") &&
+        !finalEdit.payload.text.includes("1,140"),
+      "INSA fallback omits unverified cohort metrics",
+    );
+    assert.ok(
       !finalEdit.payload.text.includes("temporarily unavailable"),
       "INSA fallback never says temporarily unavailable",
     );
@@ -2432,8 +2897,12 @@ await test("sanitizer handles multiple stale phrasings in one reply", async () =
     "I'm a 5th-year student using CrewAI and RAG pipelines. He knows his stuff.";
   const result = sanitizeAiReply(input, false);
   assert.ok(
-    result.includes("5th-year student"),
-    "normalizes '5th-year student'",
+    result.includes("Graduated on February 2027"),
+    "normalizes stale 5th-year student status",
+  );
+  assert.ok(
+    !/5th[-\s]+year/i.test(result),
+    "removes stale 5th-year wording",
   );
   assert.ok(
     !result.includes("CrewAI"),
@@ -2446,6 +2915,198 @@ await test("sanitizer handles multiple stale phrasings in one reply", async () =
   assert.ok(
     result.includes("I") && result.includes("my"),
     "normalizes 'he/his' to first-person",
+  );
+});
+
+await test("sanitizer preserves common words and never leaves broken here/there/visit fragments", async () => {
+  const intactCases = [
+    ["I'm here.", "I'm here."],
+    ["I'm here to help.", "I'm here to help."],
+    ["I'll be right here.", "I'll be right here."],
+    ["I'll be right there.", "I'll be right there."],
+    [
+      "My portfolio is hosted right here.",
+      "My portfolio is hosted right here.",
+    ],
+    ["I'd love to visit.", "I'd love to visit."],
+    ["You should visit.", "You should visit."],
+    ["Visit Werabe is one of my projects.", "Visit Werabe is one of my projects."],
+    ["I want to.", "I want to."],
+  ];
+  for (const [input, expected] of intactCases) {
+    const result = sanitizeAiReply(input, false);
+    assert.equal(result, expected, `must preserve: ${input}`);
+  }
+  assert.notEqual(sanitizeAiReply("I'm here.", false), "I'm.", "never leaves 'I'm.'");
+  assert.notEqual(
+    sanitizeAiReply("I'll be right here.", false),
+    "I'll be right.",
+    "never leaves 'I'll be right.'",
+  );
+  assert.notEqual(
+    sanitizeAiReply("My portfolio is hosted right here.", false),
+    "My portfolio is hosted right.",
+    "never truncates 'right here' to 'right'",
+  );
+});
+
+await test("sanitizer cleans broken CTA fragments without brackets or dangling prepositions", async () => {
+  const strippedCases = [
+    "You can reach me via [/hire] or [my website](my website).",
+    "You can reach me via [/hire] or [my website](https://abdrezak-shemsedin.vercel.app).",
+    "You can reach me via [/hire] or ].",
+    "Reach me at [) for more.",
+    "You can reach me at [my website](my website).",
+    "Contact me at [my website](https://abdrezak-shemsedin.vercel.app).",
+    "Visit my website at https://abdrezak-shemsedin.vercel.app or open my Telegram Mini App at https://t.me/ashakimoBot/abdrezak for details.",
+  ];
+
+  for (const input of strippedCases) {
+    const result = sanitizeAiReply(input, false);
+    assert.ok(
+      !result.includes("[") && !result.includes("]"),
+      `no leftover brackets for: ${input} -> ${result}`,
+    );
+    assert.ok(
+      !result.includes("(") && !result.includes(")"),
+      `no leftover parentheses for: ${input} -> ${result}`,
+    );
+    assert.ok(
+      !result.includes("my website") &&
+        !/\bwebsite\b/i.test(result) &&
+        !/\bmini\s*app\b/i.test(result),
+      `no suppressed topic leftovers for: ${input} -> ${result}`,
+    );
+    assert.ok(
+      !result.includes("abdrezak-shemsedin.vercel.app") &&
+        !result.includes("t.me/ashakimoBot") &&
+        !result.includes("@ashakimoBot"),
+      `no suppressed URL/handle leftovers for: ${input} -> ${result}`,
+    );
+    assert.ok(
+      !/\b(?:at|via|from)\s*(?:[,.;:!?]|$)/i.test(result),
+      `no dangling prepositions for: ${input} -> ${result}`,
+    );
+    assert.notEqual(
+      result,
+      "via [/hire] or ].",
+      "must not reproduce broken /hire fragment",
+    );
+    assert.ok(
+      !result.includes("at [)"),
+      "must not reproduce broken 'at [)' fragment",
+    );
+  }
+
+  const slashHire = sanitizeAiReply(
+    "You can reach me via [/hire] or [my website](my website).",
+    false,
+  );
+  assert.ok(
+    slashHire.includes("/hire"),
+    "keeps the valid /hire command intact",
+  );
+});
+
+await test("sanitizer converts third-person pronouns with correct verb agreement", async () => {
+  const agreementCases = [
+    ["He is a developer.", "I am a developer."],
+    ["She is a designer.", "I am a designer."],
+    ["He has built apps.", "I have built apps."],
+    ["She has shipped tools.", "I have shipped tools."],
+    ["He's skilled.", "I'm skilled."],
+    ["She's focused.", "I'm focused."],
+    ["His work impressed him.", "my work impressed me."],
+    ["He is here, she is there, and he has visited.", "I am here, I am there, and I have visited."],
+  ];
+
+  for (const [input, expected] of agreementCases) {
+    const result = sanitizeAiReply(input, false);
+    assert.equal(result, expected, `verb agreement for: ${input}`);
+    assert.ok(!result.includes("I is"), "never produces 'I is'");
+    assert.ok(!result.includes("I has"), "never produces 'I has'");
+    assert.ok(!result.includes("I's"), "never produces \"I's\"");
+  }
+});
+
+await test("sanitizer replaces INSA Cyber Talent 5th Round with INSA Cyber Talent graduate", async () => {
+  const variants = [
+    "I'm an INSA Cyber Talent 5th Round graduate.",
+    "I'm an INSA Cyber Talent 5th-Round graduate.",
+    "I'm an INSA Cyber Talent 5th Round.",
+    "I'm an INSA Cyber Talent 5th-Round.",
+  ];
+  for (const input of variants) {
+    const result = sanitizeAiReply(input, false);
+    assert.ok(
+      result.includes("INSA Cyber Talent graduate"),
+      `uses INSA Cyber Talent graduate for: ${input} -> ${result}`,
+    );
+    assert.ok(
+      !/5th[-\s]+year/i.test(result),
+      `never produces 5th-year student wording for: ${input}`,
+    );
+    assert.ok(
+      !/INSA Cyber Talent 5th[-\s]/i.test(result),
+      `removes the stale 5th-round qualifier for: ${input}`,
+    );
+  }
+});
+
+await test("sanitizer renders explicit website and Mini App links as clean HTML", async () => {
+  const websiteHref =
+    '<a href="https://abdrezak-shemsedin.vercel.app">my website</a>';
+  const miniAppHref =
+    '<a href="https://t.me/ashakimoBot/abdrezak">my Telegram Mini App</a>';
+
+  const website = sanitizeAiReply(
+    "You can reach me via [/hire] or [my website](my website).",
+    true,
+  );
+  assert.ok(website.includes(websiteHref), "explicit website anchor rendered");
+  assert.ok(
+    !website.includes("[my website](my website)"),
+    "never leaves Markdown [my website](my website)",
+  );
+  assert.ok(!website.includes("[/hire]"), "bracket-wrapped command normalized");
+  assert.ok(!website.includes("[)"), "never leaves [)");
+
+  const miniApp = sanitizeAiReply(
+    "Open [my Telegram Mini App](my Telegram Mini App).",
+    true,
+  );
+  assert.ok(miniApp.includes(miniAppHref), "explicit Mini App anchor rendered");
+  assert.ok(
+    !miniApp.includes("[my Telegram Mini App](my Telegram Mini App)"),
+    "never leaves Markdown Mini App link",
+  );
+  assert.ok(!miniApp.includes("[)"), "never leaves [)");
+
+  const rawMiniApp = formatAiForTelegram(
+    "Open my Telegram Mini App at https://t.me/ashakimoBot/abdrezak.",
+    3600,
+    true,
+  );
+  assert.equal(rawMiniApp.parseMode, "HTML");
+  assert.ok(
+    rawMiniApp.text.includes(miniAppHref),
+    "raw Mini App URL becomes a clean Telegram HTML link",
+  );
+  assert.ok(
+    !rawMiniApp.text.includes("&lt;a"),
+    "Mini App anchor is not HTML-escaped into literal text",
+  );
+
+  const rawBoth = formatAiForTelegram(
+    "Visit my website at https://abdrezak-shemsedin.vercel.app or open my Telegram Mini App at https://t.me/ashakimoBot/abdrezak.",
+    3600,
+    true,
+  );
+  assert.ok(rawBoth.text.includes(websiteHref), "website anchor preserved");
+  assert.ok(rawBoth.text.includes(miniAppHref), "Mini App anchor preserved");
+  assert.ok(
+    !rawBoth.text.includes("[)"),
+    "both explicit anchors format without broken [) fragments",
   );
 });
 

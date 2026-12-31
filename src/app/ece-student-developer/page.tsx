@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import SeoLanding from "@/components/seo-landing";
 
 const content = {
-  title: "ECE Student Developer",
+  title: "ECE Graduate Developer",
   eyebrow: "Engineering · Code",
   intro:
-    "As an Electrical and Computer Engineering student, I combine engineering fundamentals with modern software development — building products where systems thinking meets clean, practical code.",
+    "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. I combine engineering fundamentals with modern software development — building products where systems thinking meets clean, practical code.",
   bullets: [
     "Engineering-driven problem solving and systems thinking",
     "Applied web and mobile development across real projects",
@@ -25,7 +25,7 @@ const content = {
 export const metadata: Metadata = {
   title: content.title,
   description:
-    "Electrical and Computer Engineering student developer building web and mobile applications with a strong engineering foundation.",
+    "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. Building web and mobile applications with a strong engineering foundation.",
   alternates: { canonical: content.route },
   openGraph: {
     title: content.title,

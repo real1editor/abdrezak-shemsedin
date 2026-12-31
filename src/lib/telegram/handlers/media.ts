@@ -397,7 +397,7 @@ export async function handleMediaMessage(
           target,
           locale,
           userMessage: [
-            "[The visitor sent a voice note. Listen to the attached audio and answer the spoken question in the first person using only the portfolio knowledge snapshot. The speaker may use English, Amharic, Arabic, or Chinese.]",
+            "[The visitor sent a voice note. Listen to the attached audio and answer the spoken question in the first person using only the portfolio knowledge snapshot. The speaker may use any language; reply in the visitor's language.]",
             descriptor.caption
               ? `Caption from the visitor: ${descriptor.caption}`
               : "No caption was provided.",

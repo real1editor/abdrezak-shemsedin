@@ -3,12 +3,12 @@
 import { useState, useEffect, useCallback } from "react";
 
 const DEFAULT_STRINGS = [
-  "ECE GC Student @ WSU",
+  "ECE Graduate @ WSU",
   "Full-Stack Web Builder",
   "Python & API Developer",
   "Supabase & Next.js Architect",
   "AI & Data Specialist",
-  "Future AI Systems Engineer",
+  "AI Systems Engineer",
 ] as const;
 
 const TYPING_SPEED = 72;

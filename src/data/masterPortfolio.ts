@@ -165,8 +165,8 @@ export const profile: Profile = {
   alias: "real1editor",
   initials: "ASH",
   headline:
-    "Electrical & Computer Engineering Candidate (Computer Stream, Class of 2027) & INSA Cyber Talent Graduate",
-  shortHeadline: "ECE '27 · Full-Stack · AI Systems · Data",
+    "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University · INSA Cyber Talent Graduate",
+  shortHeadline: "ECE Graduate · Full-Stack · AI Systems · Data",
   philosophy:
     "Relentless execution, grounded humility, and engineering excellence (Itqan). Building scalable software, intelligent agents, and visual stories that solve real-world problems.",
   philosophyPrinciples: [
@@ -174,7 +174,7 @@ export const profile: Profile = {
     "Grounded humility: measure the result, not the narrative.",
     "Itqan — finish the work to the standard it deserves.",
   ],
-  bio: "Abdrezak Shemsedin Hakimo is a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem. See /education and /experience/insa for the full record.",
+  bio: "Abdrezak Shemsedin Hakimo — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem. See /education and /experience/insa for the full record.",
   location: "Wolaita Sodo / Butajira, Ethiopia",
   availability: "Open to high-impact engineering roles, collaborations, and select freelance work.",
   siteUrl: "https://abdrezak-shemsedin.vercel.app",
@@ -184,8 +184,8 @@ export const profile: Profile = {
     degree: "BSc in Electrical & Computer Engineering",
     stream: "Computer Stream",
     institution: "Wolaita Sodo University",
-    standing: "5th Year Candidate (Class of 2027)",
-    expectedGraduation: "2027",
+    standing: "Graduated on February 2027",
+    expectedGraduation: "February 2027",
   },
   socials: [
     {
@@ -247,7 +247,7 @@ export const profile: Profile = {
       id: "sudoku",
       title: "Sudoku & Logic Puzzles",
       description:
-        "Constraint satisfaction without a keyboard. Daily reps for deduction, candidate elimination, and focus.",
+        "Constraint satisfaction without a keyboard. Daily reps for deduction, option elimination, and focus.",
       metric: "Daily",
       metricLabel: "Practice",
     },
@@ -440,22 +440,22 @@ export const EDUCATION_HISTORY: EducationHistoryStage[] = [
     order: 1,
     title: "Wolaita Sodo University",
     subtitle: "BSc in Electrical & Computer Engineering (Computer Stream)",
-    period: "2022 — 2027 (5th Year)",
-    status: "current",
+    period: "2022 — February 2027",
+    status: "completed",
     summary:
-      "Five-year Electrical & Computer Engineering program in the Computer Stream, structured across 11 semesters of mathematics, hardware, software, networking, AI, and professional practice. Graduating in 2027.",
+      "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University. Five-year program structured across 11 semesters of mathematics, hardware, software, networking, AI, and professional practice.",
     highlights: [
       "11-semester course structure",
       "Computer stream specialization",
       "University life: coding clubs and hackathons",
       "Butajira Polytechnic College internship",
-      "Expected graduation: 2027",
+      "Graduated: February 2027",
     ],
     folder: "/education/university",
     universityLife: [
       "Active in coding clubs and hackathons.",
       "Peer study groups, tutoring, and campus project showcases.",
-      "Balances engineering coursework with applied software and data projects.",
+      "Balanced engineering coursework with applied software and data projects.",
     ],
     internship: {
       title: "ICT & Networking Intern",

@@ -320,7 +320,7 @@ function toCertifications(items: Credential[]): CertificationItem[] {
 /* ---------------------------------- Copy ---------------------------------- */
 
 const masterAbout = [
-  "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) — a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026).",
+  "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and an INSA Cyber Talent 5th Round graduate (Nov 2026).",
   "I work across seven connected disciplines: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, creative video production, and digital operations, AI data & QA. The common thread is building systems that survive real users.",
   "On the web side I ship production Next.js and Supabase platforms, Telegram Mini Apps, and Python/FastAPI services. On the engineering side I audit networks, model infrastructure assets, and build computer-vision pipelines.",
   "This master portfolio is the full record: every domain, every project, and every verified credential. See /education and /experience/insa for education and INSA records. Each domain also has its own standalone portfolio for clients who need one focused practice.",
@@ -445,9 +445,9 @@ const masterExperience: ExperienceItem[] = [
   {
     title: "Engineering & Data Projects",
     company: "Wolaita Sodo University",
-    period: "2022 — Present",
+    period: "2022 — 2027",
     description:
-      "Build student-focused applications, computer-vision systems, and Python data tooling alongside a Computer Engineering curriculum.",
+      "Built student-focused applications, computer-vision systems, and Python data tooling through a Computer Engineering curriculum.",
   },
 ];
 
@@ -455,7 +455,7 @@ const masterFaq: FaqItem[] = [
   {
     question: "Who is Abdrezak Shemsedin?",
     answer:
-      "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) is an Ethiopian engineer, a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University, and an INSA Cyber Talent 5th Round graduate (Nov 2026). He works across full-stack development, AI systems, machine learning, data, ECE infrastructure, creative video production, and digital operations & QA. See /education and /experience/insa.",
+      "Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) is an Ethiopian engineer — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and an INSA Cyber Talent 5th Round graduate (Nov 2026). He works across full-stack development, AI systems, machine learning, data, ECE infrastructure, creative video production, and digital operations & QA. See /education and /experience/insa.",
   },
   {
     question: "What is this master portfolio?",
@@ -824,7 +824,7 @@ function buildMetrics(
     { value: String(projectCount).padStart(2, "0"), label: "Case studies" },
     { value: String(credentialCount), label: "Verified credentials" },
     third,
-    { value: "2027", label: "Graduating · ECE WSU" },
+    { value: "2027", label: "Graduated · ECE WSU" },
   ];
 }
 
@@ -869,7 +869,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     roleShort: "Full-Stack",
     bio: "I build production web and mobile products end to end — typed Next.js front ends, Supabase/PostgreSQL data models, FastAPI services, and Telegram Mini Apps. I care about the unglamorous parts: validation, auth, deployment, and a UI that stays fast on a phone.",
     about: [
-      "I am a full-stack developer and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
+      "I am a full-stack developer — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       "My core stack is Next.js, React, TypeScript, Tailwind CSS, Supabase/PostgreSQL, Node.js, and Python/FastAPI. I also ship Android apps and Telegram Mini Apps.",
       "I have built a civic commerce platform, a campus network management system, a Telegram bot and Mini App, e-commerce storefronts, a tourism site, and analytics dashboards.",
       "I own the whole path: requirements, schema, API, UI, QA, and deployment. The result is a product someone can operate without me in the room.",
@@ -948,13 +948,13 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 — 2027",
         description:
-          "Build student-focused applications and data tooling alongside a Computer Engineering curriculum.",
+          "Built student-focused applications and data tooling through a Computer Engineering curriculum.",
       },
     ],
     education: educationFor(
-      "Specializing in computer engineering with a focus on software systems, databases, AI/ML, and applied data engineering. Graduating 2027.",
+      "Computer engineering focus on software systems, databases, AI/ML, and applied data engineering. Graduated on February 2027.",
     ),
     faq: [
       {
@@ -994,7 +994,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       isMaster: false,
       label: "ECE",
       title: "Electrical & Computer Engineering",
-      role: "Computer Engineering Student & Infrastructure Engineer",
+      role: "Computer Engineering Graduate & Infrastructure Engineer",
       tagline: "Networks, infrastructure, and the systems beneath the software.",
       description:
         "An engineering foundation applied to the physical and logical layers: campus networks, hardware architecture, operating systems, cybersecurity, and audit-grade infrastructure records.",
@@ -1002,7 +1002,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       heroKicker: "ECE & Infrastructure Engineer",
       typewriterRoles: [
         "Network & Infrastructure Engineer",
-        "Computer Engineering Student",
+        "Computer Engineering Graduate",
         "Campus Network Auditor",
         "Linux & Security Practitioner",
         "Hardware-to-Software Engineer",
@@ -1024,11 +1024,11 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       resumeUrl: "/ece/resume",
       availability: "Available for infrastructure & systems work",
     },
-    role: "Computer Engineering Student & Infrastructure Engineer",
+    role: "Computer Engineering Graduate & Infrastructure Engineer",
     roleShort: "ECE",
     bio: "I work at the layer beneath the software: campus networks, switch and port inventories, cable infrastructure, Linux systems, and security fundamentals. I model physical infrastructure as structured, auditable data.",
     about: [
-      "I am a fifth-year Electrical & Computer Engineering candidate at Wolaita Sodo University, graduating in 2027.",
+      "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       "My ECE work spans computer networking, network automation, operating systems, hardware architecture, and cybersecurity.",
       "During a solo three-month ICT and networking internship at Butajira Polytechnic College, I built a network asset and cable infrastructure management system used to audit switches, ports, and cable runs.",
       "I work comfortably in Linux and Kali (WSL2), document infrastructure precisely, and treat security as a design constraint rather than a checklist.",
@@ -1093,7 +1093,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Network & Infrastructure Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 — 2027",
         description:
           "Applied coursework in networking, operating systems, hardware architecture, and cybersecurity to practical campus systems.",
       },
@@ -1106,7 +1106,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       },
     ],
     education: educationFor(
-      "Computer Engineering stream with a focus on networks, operating systems, hardware architecture, cybersecurity, and the software that operates physical infrastructure. Graduating 2027.",
+      "Computer Engineering stream with a focus on networks, operating systems, hardware architecture, cybersecurity, and the software that operates physical infrastructure. Graduated on February 2027.",
     ),
     faq: [
       {
@@ -1180,7 +1180,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     roleShort: "AI Systems",
     bio: "I design agentic systems with guardrails: retrieval pipelines, tool use, evaluation, prompt systems, and failure handling. The goal is an AI product that behaves predictably after the demo.",
     about: [
-      "I am an AI systems engineer and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
+      "I am an AI systems engineer — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       "I work with agent orchestration, CrewAI, RAG pipelines, prompt engineering, LLM performance, evaluation, and AI security.",
       "I have shipped a Telegram bot and Mini App, built a computer-vision attendance pipeline, and completed a large body of O'Reilly AI engineering coursework with verified Credly badges.",
       "I treat prompts as code, retrieval as a data problem, and evaluation as the only honest measure of an AI system.",
@@ -1259,13 +1259,13 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 — 2027",
         description:
           "Applied AI, computer vision, and data coursework alongside a Computer Engineering curriculum.",
       },
     ],
     education: educationFor(
-      "Computer Engineering stream with applied work in AI systems, machine learning, computer vision, and secure software. Graduating 2027.",
+      "Computer Engineering stream with applied work in AI systems, machine learning, computer vision, and secure software. Graduated on February 2027.",
     ),
     faq: [
       {
@@ -1339,7 +1339,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     roleShort: "ML / DL",
     bio: "I build applied machine learning with a computer-vision bias: face recognition, feature extraction, model prototyping, and evaluation. Notebooks are where a model starts, not where it ships.",
     about: [
-      "I am a machine learning engineer and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
+      "I am a machine learning engineer — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       "My work centers on computer vision and applied deep learning: OpenCV capture pipelines, face detection and alignment, embedding extraction, and confidence-aware recognition.",
       "I have built a real-time biometric attendance system with Python, OpenCV, and FastAPI, and completed ML/GenAI coursework through O'Reilly, Udacity, and Florida University Southeast.",
       "I care about data quality, evaluation, and the failure modes that never appear in a clean demo.",
@@ -1411,13 +1411,13 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 — 2027",
         description:
           "Applied machine learning, signal processing, and data coursework alongside a Computer Engineering curriculum.",
       },
     ],
     education: educationFor(
-      "Computer Engineering stream with applied machine learning, computer vision, signal processing, and model evaluation. Graduating 2027.",
+      "Computer Engineering stream with applied machine learning, computer vision, signal processing, and model evaluation. Graduated on February 2027.",
     ),
     faq: [
       {
@@ -1491,7 +1491,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     roleShort: "Data",
     bio: "I turn raw operational data into decisions: Python wrangling, statistical summaries, dashboards, and a narrative an executive can defend. The chart is only useful if it changes a decision.",
     about: [
-      "I am a data analyst and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
+      "I am a data analyst — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       "I work with Python, Pandas, NumPy, Matplotlib, Seaborn, SQL/PostgreSQL, Excel, and dashboard tooling.",
       "My projects include an analytics dashboard with role-based access and exportable reports, marketplace and network-asset data models, and attendance data from a computer-vision pipeline.",
       "I start with the question, clean the data in the open, and finish with a recommendation — not just a chart.",
@@ -1563,13 +1563,13 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       {
         title: "Engineering & Data Projects",
         company: "Wolaita Sodo University",
-        period: "2022 — Present",
+        period: "2022 — 2027",
         description:
           "Applied data analysis, signal processing, and Python tooling alongside a Computer Engineering curriculum.",
       },
     ],
     education: educationFor(
-      "Computer Engineering stream with applied statistics, data analysis, signal processing, and Python engineering. Graduating 2027.",
+      "Computer Engineering stream with applied statistics, data analysis, signal processing, and Python engineering. Graduated on February 2027.",
     ),
     faq: [
       {
@@ -1643,7 +1643,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     roleShort: "Creative Studio",
     bio: "I produce story-first short-form video: concept, edit, motion graphics, color, sound, and AI-assisted visuals. Craft serves retention and the message — not decoration.",
     about: [
-      "I am a video editor, motion designer, and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
+      "I am a video editor and motion designer — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       "I run the full creative cycle: script and storyboard, edit, motion graphics, color grading, sound design, captions, and platform-native delivery.",
       "My work includes a full motion-production animation (Astropull) and a commercial social campaign for a rosemary oil brand, plus coursework in video for online learning and multimedia development.",
       "I use Premiere Pro, After Effects, CapCut Pro, and Canva, with AI-assisted visuals used as a supporting layer — never as a substitute for story.",
@@ -1721,7 +1721,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       },
     ],
     education: educationFor(
-      "Computer Engineering stream combined with applied visual communication, multimedia development, and video production coursework. Graduating 2027.",
+      "Computer Engineering stream combined with applied visual communication, multimedia development, and video production coursework. Graduated on February 2027.",
     ),
     faq: [
       {
@@ -1796,7 +1796,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
     roleShort: "Digital Ops",
     bio: "I keep technical teams moving with dependable operational delivery: QA testing on uTest, AI data review and data entry, English–Amharic transcription and translation, and research support under an R&D Entrepreneurship and Outsourcing Center PLC contract (R&D/EOC/InnC/6217/26). I also serve as a Dala Studio and Gebeya ambassador.",
     about: [
-      "I am a Digital Operations, AI Data & QA specialist and fifth-year Computer Engineering student at Wolaita Sodo University, graduating in 2027.",
+      "I am a Digital Operations, AI Data & QA specialist — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       "I support the R&D Entrepreneurship and Outsourcing Center PLC under contract R&D/EOC/InnC/6217/26 across research support, data entry, and operational delivery.",
       "I run QA testing through uTest, review AI data, and provide English–Amharic transcription and translation with clear, auditable records.",
       "I hold a Ratatype Silver typing certificate at 47 WPM and 96.3% accuracy, and I serve as a Dala Studio and Gebeya ambassador.",
@@ -1883,7 +1883,7 @@ const domainDefinitions: Record<DomainSlug, DomainDefinition> = {
       },
     ],
     education: educationFor(
-      "Computer Engineering stream combined with operational practice in QA testing, AI data, transcription and translation, research support, and data entry. Graduating 2027.",
+      "Computer Engineering stream combined with operational practice in QA testing, AI data, transcription and translation, research support, and data entry. Graduated on February 2027.",
     ),
     faq: [
       {
@@ -1931,9 +1931,9 @@ export const masterMeta: PortfolioMeta = {
   isMaster: true,
   label: "Master Portfolio",
   title: "Full-Stack, AI Systems, Data & Creative Engineering",
-  role: "ECE Candidate (Computer Stream) · INSA Cyber Talent Graduate · Full-Stack & AI Systems · Digital Ops",
+  role: "ECE Graduate (Computer Stream) · INSA Cyber Talent Graduate · Full-Stack & AI Systems · Digital Ops",
   tagline:
-    "Seven specialized domains. One engineering standard. 5th-year ECE (Class of 2027) · INSA Cyber Talent graduate.",
+    "Seven specialized domains. One engineering standard. Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University · INSA Cyber Talent graduate.",
   description:
     "The complete portfolio of Abdrezak Shemsedin: full-stack engineering, ECE infrastructure, AI systems, machine learning, data analysis, creative video production, and digital operations, AI data & QA.",
   heroEyebrow: "Master Portfolio · Seven Domains",
@@ -1972,8 +1972,8 @@ export const masterSiteData: PortfolioData = {
   shortName: "Abdrezak Shemsedin",
   initials: "AS",
   role: masterMeta.role,
-  roleShort: "ECE '27 · INSA Cyber Talent · Full-Stack & AI · Digital Ops",
-  bio: "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin), a 5th-year Electrical & Computer Engineering candidate (Computer Stream, Class of 2027) at Wolaita Sodo University and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, network infrastructure, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem.",
+  roleShort: "ECE Graduate · INSA Cyber Talent · Full-Stack & AI · Digital Ops",
+  bio: "I am Abdrezak Shemsedin Hakimo (Abdrezak Shemsedin) — Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University — and an INSA Cyber Talent 5th Round graduate (Nov 2026). I build across the stack: production web platforms, AI agent systems, applied computer-vision pipelines, data products, network infrastructure, and visual stories. My work is grounded in engineering fundamentals and judged by whether it solves a real problem.",
   profilePhoto,
   about: masterAbout,
   availability: masterMeta.availability,
@@ -1982,7 +1982,7 @@ export const masterSiteData: PortfolioData = {
   socials,
   heroBadge: {
     title: "Seven domains · One engineer",
-    subtitle: "ECE '27 · INSA · Full-Stack · AI · Data · Video · Digital Ops",
+    subtitle: "ECE Graduate · INSA · Full-Stack · AI · Data · Video · Digital Ops",
   },
   metrics: [
     { value: "07", label: "Specialized domains" },
@@ -1998,7 +1998,7 @@ export const masterSiteData: PortfolioData = {
   tools: masterTools,
   experience: masterExperience,
   education: educationFor(
-    "Specializing in computer engineering with a focus on software systems, networks, AI/ML, and applied data engineering. Graduating 2027.",
+    "Computer engineering focus on software systems, networks, AI/ML, and applied data engineering. Graduated on February 2027.",
   ),
   certifications: toCertifications(masterCredentials),
   projects: siteProjects.map(toProjectItem),

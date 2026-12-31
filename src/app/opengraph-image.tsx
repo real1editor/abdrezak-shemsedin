@@ -128,7 +128,7 @@ export default function OgImage() {
         >
           <span>{masterSiteData.role}</span>
           <span style={{ color: "#c5a880" }}>
-            {`${credentials.length} credentials · ECE 2027`}
+            {`${credentials.length} credentials · ECE Graduate · Feb 2027`}
           </span>
         </div>
       </div>

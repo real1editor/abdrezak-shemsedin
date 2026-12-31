@@ -173,11 +173,6 @@ export interface PortfolioIdentity {
       date: string;
       stream: string;
       summary: string;
-      cohort: {
-        applicants: string;
-        graduates: string;
-        context: string;
-      };
       ceremonyNote: string;
       exercises: {
         title: string;
@@ -552,7 +547,7 @@ function buildIdentity(): PortfolioIdentity {
       expectedGraduation: profile.education.expectedGraduation,
       graduationYear: 2027,
       summary:
-        "5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
+        "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
     },
     insa: {
       program: "INSA Cyber Talent Summer Camp 2026",
@@ -572,7 +567,6 @@ function buildIdentity(): PortfolioIdentity {
         date: INSA_EXPERIENCE.date,
         stream: INSA_EXPERIENCE.stream,
         summary: INSA_EXPERIENCE.summary,
-        cohort: { ...INSA_EXPERIENCE.cohort },
         ceremonyNote: INSA_EXPERIENCE.ceremonyNote,
         exercises: INSA_EXPERIENCE.exercises.map((exercise) => ({
           title: exercise.title,
@@ -587,7 +581,10 @@ function buildIdentity(): PortfolioIdentity {
         },
         certificateUrl: INSA_EXPERIENCE.certificateUrl,
         certificateLabel: INSA_EXPERIENCE.certificateLabel,
-        highlights: [...INSA_EXPERIENCE.highlights],
+        // Omit unverified cohort metrics from the AI knowledge context.
+        highlights: INSA_EXPERIENCE.highlights.filter(
+          (highlight) => !/\b(?:applicants|graduates)\b/i.test(highlight),
+        ),
       },
     },
     boundaries: {
@@ -596,14 +593,14 @@ function buildIdentity(): PortfolioIdentity {
       real1editorHandle: "real1editor",
       real1editorScope: "video editing/code repos only",
       education:
-        "5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
+        "Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
       insa: "INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track).",
       cybersecurityClarification:
         "Only if the visitor explicitly asks about security, cybersecurity, or audit services, clarify that those services are outside my scope and my work focuses on digital services & engineering.",
       rules: [
         "@ashakimo is my official handle for digital services & engineering; @ashakimoBot is my official Telegram bot.",
         "real1editor is strictly for my video editing and code repositories only.",
-        "I am a 5th-year ECE (Computer Engineering) student at Wolaita Sodo University, graduating in 2027.",
+        "I hold a BSc in Electrical & Computer Engineering (Computer Stream) — Graduated on February 2027, Wolaita Sodo University.",
         "I am an INSA Cyber Talent Summer Camp 2026 graduate (Development and Emerging Technologies track) — a factual credential. Do not volunteer a cybersecurity disclaimer unless the visitor explicitly asks about security/audit services.",
       ],
     },
