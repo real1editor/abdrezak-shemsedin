@@ -732,10 +732,9 @@ export default function PortfolioAiTwin() {
                 {isStreaming &&
                 messages[messages.length - 1].role === "user" && (
                   <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
-                    <p className="mb-2">Abdrezak's AI Twin is thinking…</p>
+                    <p className="mb-2">Thinking…</p>
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-xs">Streaming response</span>
                     </div>
                   </div>
                 )}
@@ -776,12 +775,7 @@ export default function PortfolioAiTwin() {
           </div>
 
           {/* Streaming indicator at bottom while generating */}
-          {isStreaming && (
-            <div className="p-4 text-zinc-500 text-center">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1" />
-              <span>Generating response…</span>
-            </div>
-          )}
+          
 
           {/* Dismissible error banner: outside the message thread */}
           {error && (
