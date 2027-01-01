@@ -129,13 +129,11 @@ function renderLinksSafely(
 
 // ---------- Message rendering ----------
 function stripTrailingFragments(text: string): string {
-  // Remove dangling route fragments like "./hire", "/hire", "#hire"
-  // and trailing punctuation that aren't part of the actual sentence.
+  // Remove dangling route/anchor fragments only — preserve normal sentence punctuation.
   return text
     .replace(/\s+\.\/hire\b/gi, "")       // " ./hire" at end
     .replace(/\s+\/hire\b/gi, "")          // " /hire" at end
     .replace(/\s+\#\w+\b/gi, "")          // " #tag" at end
-    .replace(/[.,;!\?]+$/, "")            // trailing . , ! ? 
     .trim();
 }
 
@@ -173,7 +171,7 @@ function renderMessage(
   return (
     <div
       key={msg.id}
-      className={`max-w-[chalkboard] ${bgClass} ${alignClass}`}
+      className={`max-w-[chalkboard] ${bgClass} ${alignClass} scroll-mt-3`}
     >
       <div className="text-sm overflow-wrap break-words">
         {isUser ? (
@@ -695,7 +693,7 @@ export default function PortfolioAiTwin() {
 
             {/* Message Thread */}
             {messages.length > 0 && (
-              <div className="space-y-3 max-w-md">
+              <div className="pt-2 space-y-3 max-w-md">
                 {messages.map((msg) => renderMessage(msg, mode))}
 
                 {/* Last user message waiting for response (streaming indicator) */}
