@@ -64,10 +64,10 @@ export default function PortfolioAiTwin() {
   }, []);
   const [isStreaming, setIsStreaming] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [showRetry, setShowRetry] = useState(false);
-  const [lastStreamingReply, setLastStreamingReply] = useState("");
 
   useEffect(() => {
     try {
@@ -92,6 +92,12 @@ export default function PortfolioAiTwin() {
       setIsStreaming(true);
       setIsTyping(true);
       setShowRetry(false);
+
+      // AbortController with timeout so isStreaming never stays stuck true.
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+
       try {
         const response = await fetch("/api/ai-twin", {
           method: "POST",
@@ -101,7 +107,9 @@ export default function PortfolioAiTwin() {
             locale: "en",
             stream: true,
           }),
+          signal: controller.signal,
         });
+
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
           console.error(
@@ -110,18 +118,19 @@ export default function PortfolioAiTwin() {
           );
           if (response.status === 429) {
             setShowRetry(true);
-            setIsStreaming(false);
-            setIsTyping(false);
             return;
           }
           throw new Error(errData.error || "Network error");
         }
+
         const reader = response.body?.getReader();
         const decoder = new TextDecoder();
         if (!reader) {
           throw new Error("No response body");
         }
+
         let accumulatedReply = "";
+
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
@@ -132,22 +141,25 @@ export default function PortfolioAiTwin() {
             if (trimmedLine.startsWith("data: ")) {
               const dataStr = trimmedLine.slice(6);
               // Ignore [DONE] marker cleanly.
-              if (dataStr === "[DONE]" || dataStr === "{ \"done\": true }" || dataStr === "{done:true}") {
+              if (
+                dataStr === "[DONE]" ||
+                dataStr === "{ \"done\": true }" ||
+                dataStr === "{done:true}"
+              ) {
                 setIsStreaming(false);
                 setIsTyping(false);
-                // If we accumulated a reply, add it as an assistant message;
-                // otherwise show a grounded fallback.
                 if (accumulatedReply.trim()) {
                   setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
                 } else {
-                  setMessages((prev) => [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }]);
+                  setMessages((prev) =>
+                    [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }],
+                  );
                 }
                 accumulatedReply = "";
                 return;
               }
               try {
                 const parsed = JSON.parse(dataStr);
-                // Extract delta text from various possible shapes.
                 let deltaText = "";
 
                 // OpenAI/Gemini nested delta: { choices: [{ delta: { content: "..." } }] }
@@ -194,7 +206,9 @@ export default function PortfolioAiTwin() {
                   if (accumulatedReply.trim()) {
                     setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
                   } else {
-                    setMessages((prev) => [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }]);
+                    setMessages((prev) =>
+                      [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }],
+                    );
                   }
                   accumulatedReply = "";
                   return;
@@ -205,20 +219,28 @@ export default function PortfolioAiTwin() {
             }
           }
         }
+
         // Stream ended without an explicit "done" — treat as complete.
         setIsStreaming(false);
         setIsTyping(false);
         if (accumulatedReply.trim()) {
           setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
         } else {
-          setMessages((prev) => [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }]);
+          setMessages((prev) =>
+            [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }],
+          );
         }
         accumulatedReply = "";
       } catch (err) {
-        console.error("[ai-twin] send error:", err);
+        if (err instanceof DOMException && err.name === "AbortError") {
+          console.error("[ai-twin] request timed out or was aborted");
+        } else {
+          console.error("[ai-twin] send error:", err);
+        }
+      } finally {
+        clearTimeout(timeoutId);
         setIsStreaming(false);
         setIsTyping(false);
-        setShowRetry(true);
       }
     },
     [messages, isStreaming, showRetry],
@@ -390,17 +412,18 @@ export default function PortfolioAiTwin() {
           {/* Footer: Input + Send */}
           <div className="px-5 py-3 border-t border-emerald-200 dark:border-zinc-700 flex gap-2">
             <input
-              disabled={isStreaming}
+              onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  const val = inputRef.current?.value ?? "";
-                  if (val.trim()) {
-                    setMessages((prev) => [...prev, { role: "user", content: val.trim() }]);
+                  const val = inputValue.trim();
+                  if (val) {
+                    setMessages((prev) => [...prev, { role: "user", content: val }]);
                     setInputValue("");
-                    sendMessage(val.trim());
+                    sendMessage(val);
                   }
                 }
+                // Allow IME and other keys through; no non-Enter key blocking.
               }}
               ref={(ref) => {
                 if (ref) inputRef.current = ref;
@@ -409,22 +432,36 @@ export default function PortfolioAiTwin() {
               className="flex-1 rounded-lg border border-zinc-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
               placeholder="Type a message…"
               maxLength={MAX_CHARS}
+              disabled={isStreaming}
             />
             <button
               disabled={isStreaming}
               className="flex-shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
               onClick={() => {
-                const val = inputRef.current?.value ?? "";
-                if (val.trim()) {
-                  setMessages((prev) => [...prev, { role: "user", content: val.trim() }]);
+                const val = inputValue.trim();
+                if (val) {
+                  setMessages((prev) => [...prev, { role: "user", content: val }]);
                   setInputValue("");
-                  sendMessage(val.trim());
+                  sendMessage(val);
                 }
               }}
               aria-label="Send message"
             >
               Send
             </button>
+            {isStreaming && (
+              <button
+                onClick={() => {
+                  abortControllerRef.current?.abort();
+                  setIsStreaming(false);
+                  setIsTyping(false);
+                }}
+                className="flex-shrink-0 rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-400 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 ml-2"
+                aria-label="Cancel generation"
+              >
+                Stop
+              </button>
+            )}
           </div>
         </div>
       )}
