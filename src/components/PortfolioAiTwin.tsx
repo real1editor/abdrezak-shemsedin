@@ -373,8 +373,8 @@ export default function PortfolioAiTwin() {
                     role: "assistant",
                     content: accumulatedReply.trim(),
                   };
-                  setMessages([
-                    ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+                  setMessages((prev) => [
+                    ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
                     newMsg,
                   ].slice(-MAX_MESSAGES_PER_TURN));
                 } else {
@@ -384,8 +384,8 @@ export default function PortfolioAiTwin() {
                     content:
                       "I'm sorry, I don't have a response for that right now.",
                   };
-                  setMessages([
-                    ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+                  setMessages((prev) => [
+                    ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
                     newMsg,
                   ].slice(-MAX_MESSAGES_PER_TURN));
                 }
@@ -483,8 +483,8 @@ export default function PortfolioAiTwin() {
             role: "assistant",
             content: accumulatedReply.trim(),
           };
-          setMessages([
-            ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+          setMessages((prev) => [
+            ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
             newMsg,
           ].slice(-MAX_MESSAGES_PER_TURN));
         } else {
@@ -494,8 +494,8 @@ export default function PortfolioAiTwin() {
             content:
               "I'm sorry, I don't have a response for that right now.",
           };
-          setMessages([
-            ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+          setMessages((prev) => [
+            ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
             newMsg,
           ].slice(-MAX_MESSAGES_PER_TURN));
         }
