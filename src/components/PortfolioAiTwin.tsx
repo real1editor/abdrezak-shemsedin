@@ -631,7 +631,7 @@ export default function PortfolioAiTwin() {
                 </span>
               ) : (
                 <span className="ai-twin-mode-badge mode-grounded">
-                  Index
+                  Live
                   <svg
                     className="h-2 w-2"
                     viewBox="0 0 24 24"
@@ -695,7 +695,7 @@ export default function PortfolioAiTwin() {
 
             {/* Message Thread */}
             {messages.length > 0 && (
-              <div className="px-4 pt-2 pb-4 space-y-3 max-w-md">
+              <div className="px-4 pt-2 pb-4 flex flex-col space-y-3 max-w-md">
                 {messages.map((msg) => renderMessage(msg, mode))}
 
                 {/* Last user message waiting for response (streaming indicator) */}
