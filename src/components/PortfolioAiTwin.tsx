@@ -57,17 +57,21 @@ function renderLinksInHtml(text: string, links: Array<{ term: string; href: stri
 // ---- PortfolioAiTwin ----
 export default function PortfolioAiTwin() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>(() => {
-    const persisted = sessionStorage.getItem(SESSION_STORAGE_KEY);
-    if (persisted) {
-      try {
-        return JSON.parse(persisted);
-      } catch {
-        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  const [messages, setMessages] = useState<Message[]>([]);
+  // Hydrate from sessionStorage after mount (browser-only API).
+  useEffect(() => {
+    try {
+      const persisted = typeof sessionStorage !== "undefined"
+        ? sessionStorage.getItem(SESSION_STORAGE_KEY)
+        : null;
+      if (persisted) {
+        const parsed = JSON.parse(persisted);
+        setMessages(parsed);
       }
+    } catch {
+      // ignore corrupted storage
     }
-    return [];
-  });
+  }, []);
   const [isStreaming, setIsStreaming] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [inputValue, setInputValue] = useState("");
