@@ -52,8 +52,10 @@ function normalizeMessageSpacing(text: string): string {
   let result = text.replace(/:\s*-/g, ": ").replace(/\.\s*-/g, ". ");
   // Fix truly glued "-word" at start (but preserve internal hyphens in words).
   result = result.replace(/\s+\-\s*/g, " ");
-  // Ensure space after . , ! ? when followed by a quote or letter (no space case).
-  result = result.replace(/([.!,?])(["\w])/g, "$1 $2");
+  // Insert space after . , ! ? only when directly followed by an uppercase letter
+  // (prevents "Next. js" or "Vercel.app" from getting spaced; normal sentences
+  // starting with a capital letter still get proper spacing).
+  result = result.replace(/([.!,?])([A-Z])/g, "$1 $2");
   // Collapse multiple spaces.
   result = result.replace(/\s{2,}/g, " ");
   return result.trim();
@@ -128,13 +130,34 @@ function renderLinksSafely(
 }
 
 // ---------- Message rendering ----------
+/**
+ * Convert markdown bullet markers (- or *) at line starts to a filled bullet (• ),
+ * preserve single/double newlines, and ensure the rendered content uses
+ * white-space: pre-line so multi-line project lists separate cleanly.
+ */
+function formatProjectListings(text: string): string {
+  // Normalize CRLF to LF, then split into lines preserving empties.
+  const lines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+  const out: string[] = [];
+  for (const line of lines) {
+    // Convert leading "- " or "* " to "• ".
+    const normalized = line.replace(/^[-*]\s*/, "• ");
+    out.push(normalized);
+  }
+  // Rejoin: keep single newlines as-is, double newlines become blank lines.
+  return out.join("\n");
+}
+
 function stripTrailingFragments(text: string): string {
   // Remove dangling route/anchor fragments only — preserve normal sentence punctuation.
-  return text
+  let result = text
     .replace(/\s+\.\/hire\b/gi, "")       // " ./hire" at end
     .replace(/\s+\/hire\b/gi, "")          // " /hire" at end
     .replace(/\s+\#\w+\b/gi, "")          // " #tag" at end
-    .trim();
+  // Strip orphaned prepositions ("via", "at", "on", "under", "see", "visit") that
+  // dangle before end-of-sentence punctuation, e.g. "collaboration via!" → "collaboration".
+  result = result.replace(/\s+(?:via|at|on|under|see|visit)\b[!,.]?$/gi, "").trim();
+  return result;
 }
 
 function renderMessage(
@@ -151,6 +174,10 @@ function renderMessage(
 
   // Strip trailing route fragments and dangling punctuation from replies.
   processed = stripTrailingFragments(processed);
+
+  // Convert markdown bullet markers to clean bullets and preserve newlines
+  // so project/reply lists don't merge into a wall of text.
+  processed = formatProjectListings(processed);
 
   const isUser = msg.role === "user";
   // User bubble: right-aligned, distinct emerald-tinted card with "You" label.
@@ -175,7 +202,7 @@ function renderMessage(
       key={msg.id}
       className={`max-w-[chalkboard] ${bgClass} ${alignClass} scroll-mt-3 ${isUser ? "max-w-[85%] self-end ml-4" : "max-w-[88%] self-start mr-4"}`}
     >
-      <div className="text-sm overflow-wrap break-words">
+      <div className="text-sm overflow-wrap break-words whitespace-pre-line">
         {isUser ? (
           <span dangerouslySetInnerHTML={{ __html: displayContent }} />
         ) : (
@@ -523,7 +550,12 @@ export default function PortfolioAiTwin() {
         role: "user",
         content: prompt,
       };
-      setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN), newUserMsg]);
+      // Append user message first, then stream assistant reply into a separate id
+      setMessages((prev) => [
+        ...prev.slice(-MAX_MESSAGES_PER_TURN),
+        newUserMsg,
+      ]);
+      // Start streaming; sendMessage will not overwrite the user turn
       sendMessage(prompt);
     },
     [sendMessage],
@@ -647,13 +679,15 @@ export default function PortfolioAiTwin() {
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 flex items-center gap-2 rounded-full bg-emerald-600/20 backdrop-blur-md border border-emerald-500/20 hover:bg-emerald-600/30 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 w-11 h-11 sm:w-auto sm:px-3.5 h-10 rounded-full"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 flex items-center gap-2 rounded-full bg-emerald-600/20 backdrop-blur-md border border-emerald-500/20 hover:bg-emerald-600/30 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group w-11 h-11 sm:w-auto sm:px-3.5 h-10 rounded-full transition-width duration-200 ease-out"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
         <Sparkles className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-        <span className="hidden sm:inline">Ask me</span>
+        <span className="group-hover:inline group-focus-visible:inline group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 hidden sm:inline block mx-2 text-sm font-medium text-emerald-400">
+Ask me
+</span>
       </button>
 
       {/* Chat Drawer */}
