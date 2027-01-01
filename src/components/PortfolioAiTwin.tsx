@@ -226,6 +226,8 @@ export default function PortfolioAiTwin() {
   const inputRef = useRef<HTMLInputElement>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
   const messageEndRef = useRef<HTMLDivElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (chatBottomRef.current) {
@@ -596,6 +598,38 @@ export default function PortfolioAiTwin() {
     };
   }, [messages.length, isStreaming, messageEndRef.current]);
 
+  // Click-outside and Escape-to-close behavior for the drawer
+  useEffect(() => {
+    let clickedOutside = false;
+    const handlePointerDown = (e: PointerEvent) => {
+      const drawer = drawerRef.current;
+      const launcher = launcherRef.current;
+      if (!drawer || !launcher) return;
+
+      const isInsideDrawer = drawer.contains(e.target as Node);
+      const isInsideLauncher = launcher.contains(e.target as Node);
+
+      if (!isInsideDrawer && !isInsideLauncher) {
+        clickedOutside = true;
+        setOpen(false);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, drawerRef, launcherRef]);
+
   // Trigger button: hidden when drawer is open
   const showTrigger = !open;
   const triggerClass = showTrigger
@@ -610,6 +644,9 @@ export default function PortfolioAiTwin() {
     <div>
       {/* Floating Trigger Button */}
       <button
+        ref={(ref) => {
+          if (ref) launcherRef.current = ref;
+        }}
         className="fixed bottom-4 right-4 sm:right-6 z-40 flex items-center gap-2 rounded-full bg-emerald-600/20 backdrop-blur-md border border-emerald-500/20 hover:bg-emerald-600/30 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 w-11 h-11 sm:w-auto sm:px-3.5 h-10 rounded-full"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
@@ -622,6 +659,9 @@ export default function PortfolioAiTwin() {
       {/* Chat Drawer */}
       {open && (
         <div
+          ref={(ref) => {
+            if (ref) drawerRef.current = ref;
+          }}
           className={drawerClass}
           role="dialog"
           aria-modal="true"
