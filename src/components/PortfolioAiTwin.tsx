@@ -225,6 +225,7 @@ export default function PortfolioAiTwin() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+  const messageEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (chatBottomRef.current) {
@@ -555,6 +556,46 @@ export default function PortfolioAiTwin() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  // Auto-scroll message thread to bottom whenever messages change,
+  // during active delta streaming (immediate), or after stream finishes
+  // (using requestAnimationFrame for smooth, lag-free positioning).
+  useEffect(() => {
+    const container = messageEndRef.current;
+    if (!container) return;
+
+    // Non-animated auto-scroll during active delta streaming
+    if (isStreaming) {
+      container.scrollTop = container.scrollHeight;
+      return;
+    }
+
+    // Smooth scroll after message additions or stream completion
+    const handleScroll = () => {
+      // Using requestAnimationFrame to avoid animation lag and ensure
+      // the DOM has settled before measuring scrollHeight.
+      requestAnimationFrame(() => {
+        container.scrollTop = container.scrollHeight;
+      });
+    };
+
+    // Scroll after each message addition
+    const messageObserver = new MutationObserver(handleScroll);
+    if (container.firstChild) {
+      messageObserver.observe(container, { childList: true, subtree: true });
+    }
+
+    // Also scroll when streaming ends (isStreaming transitions false)
+    const scrollOnStateChange = () => {
+      requestAnimationFrame(() => {
+        container.scrollTop = container.scrollHeight;
+      });
+    };
+
+    return () => {
+      messageObserver.disconnect();
+    };
+  }, [messages.length, isStreaming, messageEndRef.current]);
+
   // Trigger button: hidden when drawer is open
   const showTrigger = !open;
   const triggerClass = showTrigger
@@ -659,6 +700,9 @@ export default function PortfolioAiTwin() {
             className="flex-1 overflow-y-auto scroll-pt-3 py-3 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0"
             role="log"
             aria-live="polite"
+            ref={(ref) => {
+              if (ref) messageEndRef.current = ref;
+            }}
           >
             {/* Empty / Welcome State */}
             {messages.length === 0 && !isStreaming && (
