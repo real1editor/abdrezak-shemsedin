@@ -679,13 +679,13 @@ export default function PortfolioAiTwin() {
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 flex items-center gap-2 rounded-full bg-emerald-600/20 backdrop-blur-md border border-emerald-500/20 hover:bg-emerald-600/30 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 group whitespace-nowrap"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 grid grid-cols-[0fr,_] items-center gap-2 rounded-full bg-zinc-950/90 border border-emerald-400/35 hover:bg-zinc-950/80 backdrop-blur-md focus-visible:bg-zinc-950/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 transition-colors focus-visible outline-none group-hover:grid-cols-[1fr,_] group-focus-visible:grid-cols-[1fr,_] group-hover:opacity-100 group-focus-visible:opacity-100 whitespace-nowrap"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
         <Sparkles className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-        <span className="block flex w-0 h-5 items-center opacity-0 group-hover:max-w-[6rem] group-hover:opacity-100 group-focus-visible:max-w-[6rem] group-focus-visible:opacity-100 whitespace-nowrap hover:w-auto hover:px-3.5 hover:gap-2 focus-visible:w-auto focus-visible:px-3.5 focus-visible:gap-2 text-sm font-medium text-emerald-400">
+        <span className="col-span-2 row-span-2 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150 whitespace-nowrap text-sm font-medium text-emerald-400">
 Ask me
 </span>
       </button>
