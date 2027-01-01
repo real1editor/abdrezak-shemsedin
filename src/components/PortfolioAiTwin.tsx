@@ -171,7 +171,7 @@ function renderMessage(
   return (
     <div
       key={msg.id}
-      className={`max-w-[chalkboard] ${bgClass} ${alignClass} scroll-mt-3`}
+      className={`max-w-[chalkboard] ${bgClass} ${alignClass} scroll-mt-3 ${isUser ? "max-w-[85%] self-end ml-4" : "max-w-[88%] self-start mr-4"}`}
     >
       <div className="text-sm overflow-wrap break-words">
         {isUser ? (
@@ -693,7 +693,7 @@ export default function PortfolioAiTwin() {
 
             {/* Message Thread */}
             {messages.length > 0 && (
-              <div className="pt-2 space-y-3 max-w-md">
+              <div className="px-4 pt-2 pb-4 space-y-3 max-w-md">
                 {messages.map((msg) => renderMessage(msg, mode))}
 
                 {/* Last user message waiting for response (streaming indicator) */}
