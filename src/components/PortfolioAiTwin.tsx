@@ -685,7 +685,7 @@ export default function PortfolioAiTwin() {
         aria-expanded={open}
       >
         <Sparkles className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-        <span className="block flex w-0 h-5 items-center opacity-0 group-hover:max-w-[5rem] group-hover:opacity-100 group-focus-visible:max-w-[5rem] group-focus-visible:opacity-100 transition-opacity duration-150 whitespace-nowrap text-sm font-medium text-emerald-400">
+        <span className="block flex w-0 h-5 items-center opacity-0 group-hover:max-w-[6rem] group-hover:opacity-100 group-focus-visible:max-w-[6rem] group-focus-visible:opacity-100 whitespace-nowrap hover:w-auto hover:px-3.5 hover:gap-2 focus-visible:w-auto focus-visible:px-3.5 focus-visible:gap-2 text-sm font-medium text-emerald-400">
 Ask me
 </span>
       </button>
