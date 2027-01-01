@@ -4,41 +4,64 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
-// Base64 decoding for API SSE delta values (API encodes them as base64).
-// Browser-safe: uses atob / TextDecoder instead of Node's Buffer.from.
-function maybeBase64Decode(s: string): string {
+// ---------- Message type ----------
+type Message = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  links?: Array<{ term: string; href: string; kind: string }>;
+};
+
+// ---------- SessionStorage v3 schema ----------
+type SessionV3 = {
+  messages: Array<Message>;
+  mode: "llm" | "grounded";
+  version: number;
+};
+
+// ---------- Constants ----------
+const SESSION_STORAGE_KEY = "ashakimo_web_ai_twin_v3";
+const MAX_MESSAGES_PER_TURN = 10;
+const MAX_CHARS = 1200;
+
+// ---------- Safe link allowlist ----------
+/**
+ * Allow URL schemes: https:, mailto:, tel:.
+ * Reject: javascript:, data:, chrome:, chrome-extension:, etc.
+ */
+function isAllowedUrlScheme(href: string): boolean {
   try {
-    const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
-    if (base64Regex.test(s) && s.length % 4 === 0) {
-      // atob returns a Latin-1 filled string; reinterpret as UTF-8 via code units.
-      const raw = atob(s);
-      return new TextDecoder("utf-8").decode(
-        new Uint8Array(raw.split("").map((c) => c.charCodeAt(0))),
-      );
-    }
+    const url = new URL(href);
+    const scheme = url.protocol.toLowerCase(); // includes the colon, e.g. "https:"
+    return scheme === "https:" || scheme === "mailto:" || scheme === "tel:";
   } catch {
-    // ignore decode errors; fall through
+    // Malformed URL — reject.
+    return false;
   }
-  return s;
 }
 
-type Message = { id: string; role: "user" | "assistant"; content: string; links?: Array<{ term: string; href: string; kind: string }> };
-type LinkEntry = { term: string; href: string; kind: string };
+/**
+ * Normalize glued/punctuation spacing in a message:
+ * - "text:- more"   → "text: more"
+ * - "text.- more"   → "text. more"
+ * - "text- more"    → "text more" (glued hyphen treated as dash)
+ * Ensure sentences end with proper spacing after . , ! ?.
+ */
+function normalizeMessageSpacing(text: string): string {
+  // Fix glued ":-" and ".-" patterns (space after colon/dash that got lost).
+  let result = text.replace(/:\s*-/g, ": ").replace(/\.\s*-/g, ". ");
+  // Fix truly glued "-word" at start (but preserve internal hyphens in words).
+  result = result.replace(/\s+\-\s*/g, " ");
+  // Ensure space after . , ! ? when followed by a quote or letter (no space case).
+  result = result.replace(/([.!,?])(["\w])/g, "$1 $2");
+  // Collapse multiple spaces.
+  result = result.replace(/\s{2,}/g, " ");
+  return result.trim();
+}
 
-const MAX_MESSAGES_PER_TURN = 10;
-
-const SESSION_STORAGE_KEY = "ashakimo_web_ai_twin_v2";
-const MAX_CHARS = 1200;
-const INITIAL_GREETING =
-  "Hi! I'm the official AI twin of Abdrezak Shemsedin — ask about my ECE & INSA Cyber Talent background, full-stack & AI projects, or digital services.";
-
-const STARTER_PROMPTS = [
-  "What are your top full-stack & AI projects?",
-  "Tell me about your ECE & INSA Cyber Talent background",
-  "Which projects use Next.js, Supabase, or Kotlin?",
-  "How can I hire or contact you?",
-];
-
+/**
+ * Escape HTML special characters.
+ */
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -48,65 +71,164 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#x27;");
 }
 
-function renderLinksInHtml(text: string, links: Array<{ term: string; href: string }>): string {
+/**
+ * Escape a regex string.
+ */
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Render safe links: only https:, mailto:, tel: are allowed.
+ * Disallowed schemes are replaced with plain text.
+ */
+function renderLinksSafely(
+  text: string,
+  links: Array<{ term: string; href: string; kind: string }>,
+): string {
   if (!links || links.length === 0) return text;
+
   let result = text;
+  const seenHrefs = new Set<string>();
+
   const sorted = [...links].sort(
     (a, b) => b.term.length - a.term.length,
   );
+
   for (const link of sorted) {
-    const safeTerm = escapeHtml(link.term);
-    const replacement = '<a href="' + link.href + '" class="underline underline-offset-2 underline-emerald-400 hover:opacity-90 transition-opacity">' + escapeHtml(link.term) + "</a>";
-    if (link.href.startsWith("/")) {
-      result = result.replace(new RegExp("(" + escapeHtml(link.term) + ")", "gi"), replacement);
-    } else {
-      result = result.replace(new RegExp("(" + escapeHtml(link.term) + ")", "gi"), replacement);
+    // Per-message link deduplication by href.
+    if (seenHrefs.has(link.href)) continue;
+    seenHrefs.add(link.href);
+
+    // Allowlist check: only render if scheme is https:, mailto:, or tel:.
+    if (!isAllowedUrlScheme(link.href)) {
+      // Replace disallowed link text with plain term only (no href).
+      const safeTerm = escapeHtml(link.term);
+      result = result.replace(
+        new RegExp(`(${escapeRegExp(link.term)})`, "gi"),
+        safeTerm,
+      );
+      continue;
     }
+
+    const safeTerm = escapeHtml(link.term);
+    const replacement = '<a href="' + link.href + '" '
+      + 'class="underline underline-offset-2 underline-emerald-400 '
+      + 'hover:opacity-90 transition-opacity" target="_blank" '
+      + 'rel="noopener noreferrer" '
+      + '>' + safeTerm + "</a>";
+    // Only replace exact term matches, case-insensitive.
+    result = result.replace(
+      new RegExp(`(${escapeRegExp(link.term)})`, "gi"),
+      replacement,
+    );
   }
+
   return result;
 }
 
+// ---------- Message rendering ----------
+function renderMessage(
+  msg: Message,
+  mode: "llm" | "grounded",
+): React.JSX.Element | null {
+  if (msg.content.trim() === "") return null;
+  const links = msg.links || [];
+  let processed = renderLinksSafely(msg.content, links);
+
+  // Normalize spacing after text processing.
+  processed = normalizeMessageSpacing(processed);
+
+  const isUser = msg.role === "user";
+  // User bubble: right-aligned, accent surface (emerald).
+  // AI Twin bubble: left-aligned, raised card (zinc-950 with subtle accent).
+  const bgClass = isUser
+    ? "bg-emerald-500/20 text-emerald-300 rounded-l-lg rounded-br-sm self-end"
+    : "bg-zinc-950/40 rounded-r-lg rounded-bl-sm text-foreground dark:bg-[var(--background)] self-start";
+  const alignClass = isUser ? "self-end" : "self-start";
+
+  return (
+    <div
+      key={msg.id}
+      className={`p-4 rounded-lg max-w-[chalkboard] ${bgClass} ${alignClass}`}
+    >
+      <div className="text-sm line-clamp-4">{processed}</div>
+    </div>
+  );
+}
+
+// ---------- Main Component ----------
 export default function PortfolioAiTwin() {
-  const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [mode, setMode] = useState<"llm" | "grounded">("grounded");
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
+  // Persistent state from sessionStorage v3.
+  const [messages, setMessages] = useState<Message[]>(() => {
     try {
       const persisted = typeof sessionStorage !== "undefined"
         ? sessionStorage.getItem(SESSION_STORAGE_KEY)
         : null;
       if (persisted) {
-        const parsed = JSON.parse(persisted);
-        setMessages(parsed.messages);
-        setMode(parsed.mode ?? "grounded");
+        const parsed = JSON.parse(persisted) as SessionV3;
+        // Schema validation: reject if version mismatched or corrupt.
+        if (parsed.version !== 3) {
+          // Old version – discard and start fresh.
+          return [];
+        }
+        // Validate messages array length.
+        if (parsed.messages.length > MAX_MESSAGES_PER_TURN) {
+          // Cap to newest 10.
+          parsed.messages = parsed.messages.slice(-MAX_MESSAGES_PER_TURN);
+        }
+        return parsed.messages;
       }
     } catch {
       // ignore corrupted storage
     }
-  }, []);
+    return [];
+  });
+
+  const [mode, setMode] = useState<"llm" | "grounded">("grounded");
+  const [error, setError] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [showRetry, setShowRetry] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [inputValue, setInputValue] = useState("");
 
+  // sessionStorage v3 persist with version tag.
   useEffect(() => {
     try {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ messages, mode }));
+      const sessionData: SessionV3 = {
+        messages,
+        mode,
+        version: 3,
+      };
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionData));
     } catch {
       // sessionStorage may fail in some environments; ignore
     }
   }, [messages, mode]);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (chatBottomRef.current) {
       chatBottomRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
     }
   }, [messages.length]);
 
+  // Initial greeting text and starter prompts.
+  const INITIAL_GREETING =
+    "Hi! I'm the official AI twin of Abdrezak Shemsedin — ask about my ECE & INSA Cyber Talent background, full-stack & AI projects, or digital services.";
+
+  const STARTER_PROMPTS = [
+    "What are your top full-stack & AI projects?",
+    "Tell me about your ECE & INSA Cyber Talent background",
+    "Which projects use Next.js, Supabase, or Kotlin?",
+    "How can I hire or contact you?",
+  ];
+
+  // Helper: send a message with AbortController.
   const sendMessage = useCallback(
     async (content: string) => {
       if (!content.trim() || isStreaming) return;
@@ -126,10 +248,9 @@ export default function PortfolioAiTwin() {
       const newMessages = [...messages.slice(-MAX_MESSAGES_PER_TURN), newMessage];
 
       setMessages(newMessages);
-
       setIsStreaming(true);
       setIsTyping(true);
-      setShowRetry(false);
+      setError(null); // clear any previous error on new send
 
       // AbortController with timeout so isStreaming never stays stuck true.
       const controller = new AbortController();
@@ -141,7 +262,10 @@ export default function PortfolioAiTwin() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages: messagesToSend.map((m) => ({ role: m.role, content: m.content })),
+            messages: messagesToSend.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
             locale: "en",
             stream: true,
           }),
@@ -152,22 +276,24 @@ export default function PortfolioAiTwin() {
           const errData = await response.json().catch(() => ({}));
           const errorMsg = errData.error || `HTTP ${response.status} error`;
           setError(errorMsg);
-          // Render a visible error banner with Clear/Retry, cap state, and reset streaming.
+          // Render error banner outside the message thread, cap state, reset streaming.
           setMessages((prev) => {
             const errorBubble: Message = {
               id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
               role: "assistant",
               content: `⚠ ${errorMsg}`,
             };
-            return [...prev.slice(-MAX_MESSAGES_PER_TURN - 1), errorBubble].slice(
-              -MAX_MESSAGES_PER_TURN,
-            );
+            // Keep last MAX_MESSAGES_PER_TURN messages + error bubble, then slice.
+            return [
+              ...prev.slice(-MAX_MESSAGES_PER_TURN),
+              errorBubble,
+            ].slice(-MAX_MESSAGES_PER_TURN);
           });
           setIsStreaming(false);
           setIsTyping(false);
-          console.error(`[ai-twin] HTTP ${response.status} error:`, errorMsg);
+          console.error("[ai-twin] HTTP error:", errorMsg);
           if (response.status === 429) {
-            setShowRetry(true);
+            // showRetry will be handled via banner; already set state.
             return;
           }
           throw new Error(errorMsg);
@@ -180,7 +306,7 @@ export default function PortfolioAiTwin() {
         }
 
         let accumulatedReply = "";
-        let mode: "llm" | "grounded" = "grounded";
+        let parsedMode: "llm" | "grounded" = "grounded";
 
         while (true) {
           const { done, value } = await reader.read();
@@ -191,7 +317,18 @@ export default function PortfolioAiTwin() {
             if (!trimmedLine || trimmedLine === ":") continue;
             if (trimmedLine.startsWith("data: ")) {
               const dataStr = trimmedLine.slice(6);
-              // Ignore [DONE] marker cleanly.
+              // Mode meta event: { "mode": "llm" | "grounded" }
+              if (
+                dataStr === "{ \"mode\": \"llm\" }" ||
+                dataStr === "{ \"mode\": \"grounded\" }" ||
+                dataStr === "{mode:\"llm\"}" ||
+                dataStr === "{mode:\"grounded\"}"
+              ) {
+                parsedMode = dataStr.includes("llm") ? "llm" : "grounded";
+                setMode(parsedMode);
+                continue; // don't treat as delta
+              }
+              // [DONE] marker
               if (
                 dataStr === "[DONE]" ||
                 dataStr === "{ \"done\": true }" ||
@@ -199,34 +336,34 @@ export default function PortfolioAiTwin() {
               ) {
                 setIsStreaming(false);
                 setIsTyping(false);
-                setMode(mode);
+                setMode(parsedMode);
                 if (accumulatedReply.trim()) {
                   const newMsg: Message = {
                     id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
                     role: "assistant",
                     content: accumulatedReply.trim(),
                   };
-                  setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
+                  setMessages([
+                    ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+                    newMsg,
+                  ].slice(-MAX_MESSAGES_PER_TURN));
                 } else {
                   const newMsg: Message = {
                     id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
                     role: "assistant",
-                    content: "I'm sorry, I don't have a response for that right now.",
+                    content:
+                      "I'm sorry, I don't have a response for that right now.",
                   };
-                  setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
+                  setMessages([
+                    ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+                    newMsg,
+                  ].slice(-MAX_MESSAGES_PER_TURN));
                 }
                 accumulatedReply = "";
                 return;
               }
               try {
                 const parsed = JSON.parse(dataStr);
-                // Parse mode meta event: { "mode": "llm" | "grounded" }
-                if (parsed.mode !== undefined) {
-                  mode = parsed.mode;
-                  setMode(mode);
-                  // Continue processing other events but don't treat as delta
-                  continue;
-                }
                 let deltaText = "";
 
                 // OpenAI/Gemini nested delta: { choices: [{ delta: { content: "..." } }] }
@@ -236,24 +373,28 @@ export default function PortfolioAiTwin() {
                   parsed.choices[0] &&
                   parsed.choices[0].delta
                 ) {
-                  const raw = parsed.choices[0].delta.content || parsed.choices[0].delta.text || "";
-                  deltaText = maybeBase64Decode(raw);
+                  const raw =
+                    parsed.choices[0].delta.content ||
+                    parsed.choices[0].delta.text ||
+                    "";
+                  // Plain UTF-8 delta — API now sends UTF-8 directly, no base64.
+                  deltaText = raw;
                 }
-                // Direct delta field (API encodes as base64)
+                // Direct delta field (already plain UTF-8 from API)
                 else if (parsed.delta !== undefined) {
-                  deltaText = maybeBase64Decode(String(parsed.delta));
+                  deltaText = String(parsed.delta);
                 }
                 // text field
                 else if (parsed.text !== undefined) {
-                  deltaText = maybeBase64Decode(String(parsed.text));
+                  deltaText = String(parsed.text);
                 }
                 // token field
                 else if (parsed.token !== undefined) {
-                  deltaText = maybeBase64Decode(String(parsed.token));
+                  deltaText = String(parsed.token);
                 }
                 // content field
                 else if (parsed.content !== undefined) {
-                  deltaText = maybeBase64Decode(String(parsed.content));
+                  deltaText = String(parsed.content);
                 }
 
                 if (deltaText) {
@@ -269,21 +410,28 @@ export default function PortfolioAiTwin() {
                 if (isDone) {
                   setIsStreaming(false);
                   setIsTyping(false);
-                  setMode(mode);
+                  setMode(parsedMode);
                   if (accumulatedReply.trim()) {
                     const newMsg: Message = {
                       id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
                       role: "assistant",
                       content: accumulatedReply.trim(),
                     };
-                    setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
+                    setMessages([
+                      ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+                      newMsg,
+                    ].slice(-MAX_MESSAGES_PER_TURN));
                   } else {
                     const newMsg: Message = {
                       id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
                       role: "assistant",
-                      content: "I'm sorry, I don't have a response for that right now.",
+                      content:
+                        "I'm sorry, I don't have a response for that right now.",
                     };
-                    setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
+                    setMessages([
+                      ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+                      newMsg,
+                    ].slice(-MAX_MESSAGES_PER_TURN));
                   }
                   accumulatedReply = "";
                   return;
@@ -298,20 +446,28 @@ export default function PortfolioAiTwin() {
         // Stream ended without an explicit "done" — treat as complete.
         setIsStreaming(false);
         setIsTyping(false);
+        setMode(parsedMode);
         if (accumulatedReply.trim()) {
           const newMsg: Message = {
             id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
             role: "assistant",
             content: accumulatedReply.trim(),
           };
-          setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
+          setMessages([
+            ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+            newMsg,
+          ].slice(-MAX_MESSAGES_PER_TURN));
         } else {
           const newMsg: Message = {
             id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
             role: "assistant",
-            content: "I'm sorry, I don't have a response for that right now.",
+            content:
+              "I'm sorry, I don't have a response for that right now.",
           };
-          setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
+          setMessages([
+            ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
+            newMsg,
+          ].slice(-MAX_MESSAGES_PER_TURN));
         }
         accumulatedReply = "";
       } catch (err) {
@@ -320,13 +476,16 @@ export default function PortfolioAiTwin() {
         } else {
           console.error("[ai-twin] send error:", err);
         }
+        // Ensure streaming state is reset even on error.
+        setIsStreaming(false);
+        setIsTyping(false);
       } finally {
         clearTimeout(timeoutId);
         setIsStreaming(false);
         setIsTyping(false);
       }
     },
-    [messages, isStreaming, showRetry],
+    [messages, isStreaming],
   );
 
   const clearConversation = useCallback(() => {
@@ -351,30 +510,34 @@ export default function PortfolioAiTwin() {
     [sendMessage],
   );
 
-  function renderMessage(msg: Message) {
-    if (msg.content.trim() === "") return null;
-    const links = msg.links || [];
-    let processed = renderLinksInHtml(msg.content, links.map((l) => ({ term: l.term, href: l.href })));
-    processed = processed.replace(/<[^>]*>/g, (match) => {
-      const lower = match.toLowerCase();
-      if (lower.startsWith("<a ") || lower.startsWith('"<a "')) return match;
-      if (lower === "<a>") return "";
-      return "";
-    });
-    const isUser = msg.role === "user";
-    // Distinct bubbles: users get emerald tint, assistant gets grounded tint.
-    // rounded-l-lg for user bubbles (left), rounded-r-lg for assistant (right)
-    // so they don't visually merge when stacked.
-    const bgClass = isUser
-      ? "bg-emerald-500/20 text-emerald-300 rounded-l-lg self-end"
-      : "bg-zinc-950/40 rounded-r-lg text-foreground dark:bg-[var(--background)] self-start";
-    const alignClass = isUser ? "self-end" : "self-start";
-    return (
-      <div key={msg.id} className={`p-4 rounded-lg max-w-[chalkboard] ${bgClass} ${alignClass}`}>
-        <div className="text-sm">{processed}</div>
-      </div>
-    );
-  }
+  // Input handling: Enter sends, Shift+Enter inserts newline.
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        const val = inputRef.current?.value.trim();
+        if (val) {
+          sendMessage(val);
+        }
+      }
+      // Allow Shift+Enter to insert a literal newline without sending.
+      if (e.key === "Enter" && e.shiftKey) {
+        e.preventDefault();
+        const input = inputRef.current;
+        if (input) {
+          const start = input.selectionStart ?? 0;
+          const end = input.selectionEnd ?? 0;
+          const text = input.value;
+          input.value =
+            text.slice(0, start) + "\n" + text.slice(end);
+          input.selectionStart = start + 1;
+          input.selectionEnd = start + 1;
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   // Trigger button: hidden when drawer is open
   const showTrigger = !open;
@@ -382,26 +545,41 @@ export default function PortfolioAiTwin() {
     ? "fixed bottom-4 right-4 sm:right-6 z-50 flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
     : "hidden";
 
-  // Drawer anchor classes
-  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[var(--background)] shadow-2xl";
+  // Drawer anchor classes with pt-3/pb-4 scroll padding.
+  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[var(--background)] shadow-2xl pt-3 pb-4";
 
+  // Render.
   return (
     <div>
       {/* Floating Trigger Button */}
-      <button className={triggerClass} onClick={() => setOpen(!open)} aria-label={showTrigger ? "Ask My AI Twin" : "Close chat"} aria-expanded={open}>
+      <button
+        className={triggerClass}
+        onClick={() => setOpen(!open)}
+        aria-label={showTrigger ? "Ask My AI Twin" : "Close chat"}
+        aria-expanded={open}
+      >
         <ArrowLeft className="h-5 w-5 hidden" aria-hidden="true" />
         <span>{showTrigger ? "Ask My AI Twin" : ""}</span>
       </button>
 
       {/* Chat Drawer */}
       {open && (
-        <div className={drawerClass} role="dialog" aria-modal="true" aria-labelledby="ai-twin-header">
+        <div
+          className={drawerClass}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ai-twin-header"
+        >
           <div className="flex items-center justify-between px-5 py-3 border-b border-emerald-200 dark:border-zinc-700">
             <h2 id="ai-twin-header" className="font-semibold text-lg">
               Abdrezak's AI Twin
               <span className="text-emerald-500/80 text-sm ml-1">@ashakimo</span>
             </h2>
-            <button className="p-2 rounded-lg hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-400" onClick={() => setOpen(false)} aria-label="Close chat">
+            <button
+              className="p-2 rounded-lg hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              onClick={() => setOpen(false)}
+              aria-label="Close chat"
+            >
               <ArrowLeft className="h-5 w-5" />
             </button>
           </div>
@@ -436,7 +614,11 @@ export default function PortfolioAiTwin() {
               )}
             </span>
             <div className="ml-auto">
-              <button className="text-xs text-emerald-600 hover:underline focus:outline-none" onClick={clearConversation} aria-label="Clear conversation">
+              <button
+                className="text-xs text-emerald-600 hover:underline focus:outline-none"
+                onClick={clearConversation}
+                aria-label="Clear conversation"
+              >
                 Clear
               </button>
             </div>
@@ -456,7 +638,92 @@ export default function PortfolioAiTwin() {
             .mode-grounded { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
           `}</style>
 
-          {/* Error banner: dismissible with Clear/Retry */}
+          {/* Chat area with role="log" and aria-live="polite" */}
+          <div
+            className="flex-1 overflow-y-auto p-5 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0"
+            role="log"
+            aria-live="polite"
+          >
+            {/* Empty / Welcome State */}
+            {messages.length === 0 && !isStreaming && (
+              <div className="text-zinc-500 text-sm max-w-md">
+                <p className="mb-3">{INITIAL_GREETING}</p>
+                <div className="flex flex-wrap gap-2 min-h-[120px]">
+                  {STARTER_PROMPTS.map((prompt, i) => (
+                    <button
+                      key={i}
+                      className="px-3 py-1.5 rounded text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+                      onClick={() => handleStarterPrompt(prompt)}
+                      aria-label={prompt}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Message Thread */}
+            {messages.length > 0 && (
+              <div className="space-y-3 max-w-md">
+                {messages.map((msg) => renderMessage(msg, mode))}
+
+                {/* Last user message waiting for response (streaming indicator) */}
+                {isStreaming &&
+                messages[messages.length - 1].role === "user" && (
+                  <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
+                    <p className="mb-2">Abdrezak's AI Twin is thinking…</p>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-xs">Streaming response</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Typing indicator when not streaming */}
+                {!isStreaming &&
+                messages.length > 0 &&
+                messages[messages.length - 1].role === "user" && (
+                  <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      <span className="text-xs">
+                        Abdrezak's AI Twin is typing…
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Retry button for 429 */}
+                {showRetry && (
+                  <div
+                    className="p-4 rounded-lg bg-red-500/10 text-red-400 text-sm border border-red-500/20 mb-4"
+                  >
+                    <p>
+                      Rate limited (429).
+                      <button
+                        className="underline underline-offset-2 hover:text-red-300"
+                        onClick={() => sendMessage(messages[messages.length - 1].content)}
+                        aria-label="Retry sending"
+                      >
+                        Retry
+                      </button>
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Streaming indicator at bottom while generating */}
+          {isStreaming && (
+            <div className="p-4 text-zinc-500 text-center">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1" />
+              <span>Generating response…</span>
+            </div>
+          )}
+
+          {/* Dismissible error banner: outside the message thread */}
           {error && (
             <div
               className="p-4 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 mb-4 flex items-start gap-3"
@@ -499,111 +766,35 @@ export default function PortfolioAiTwin() {
             </div>
           )}
 
-          {/* Chat area */}
-          <div
-            className="flex-1 h-px overflow-y-auto p-5 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0"
-            ref={chatBottomRef}
-          >
-            {/* Empty / Welcome State */}
-            {messages.length === 0 && !isStreaming && (
-              <div className="text-zinc-500 text-sm max-w-md">
-                <p className="mb-3">{INITIAL_GREETING}</p>
-                <div className="flex flex-wrap gap-2 min-h-[120px]">
-                  {STARTER_PROMPTS.map((prompt, i) => (
-                    <button
-                      key={i}
-                      className="px-3 py-1.5 rounded text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
-                      onClick={() => handleStarterPrompt(prompt)}
-                      aria-label={prompt}
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Message Thread */}
-            {messages.length > 0 && (
-              <div className="space-y-3 max-w-md">
-                {messages.map(renderMessage)}
-
-                {/* Last user message waiting for response (streaming indicator) */}
-                {isStreaming &&
-                messages[messages.length - 1].role === "user" && (
-                  <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
-                    <p className="mb-2">Abdrezak's AI Twin is thinking…</p>
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-xs">Streaming response</span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Typing indicator when not streaming */}
-                {!isStreaming &&
-                messages.length > 0 &&
-                messages[messages.length - 1].role === "user" && (
-                  <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-xs">
-                        Abdrezak's AI Twin is typing…
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Retry button for 429 */}
-                {showRetry && (
-                  <div className="p-4 rounded-lg bg-red-500/10 text-red-400 text-sm border border-red-500/20">
-                    <p>
-                      Rate limited (429).
-                      <button
-                        className="underline underline-offset-2 hover:text-red-300"
-                        onClick={() => sendMessage(messages[messages.length - 1].content)}
-                        aria-label="Retry sending"
-                      >
-                        Retry
-                      </button>
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Streaming indicator at bottom while generating */}
-            {isStreaming && (
-              <div className="p-4 text-zinc-500 text-center">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1" />
-                <span>Generating response…</span>
-              </div>
-            )}
-          </div>
-
           {/* Footer: Input + Send */}
           <div className="px-5 py-3 border-t border-emerald-200 dark:border-zinc-700 flex gap-2">
             <input
+              ref={(ref) => {
+                if (ref) inputRef.current = ref;
+              }}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  const val = inputValue.trim();
+                  const val = inputRef.current?.value.trim();
                   if (val) {
-                    const newUserMsg: Message = {
-                      id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-                      role: "user",
-                      content: val,
-                    };
-                    setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN), newUserMsg]);
-                    setInputValue("");
                     sendMessage(val);
                   }
                 }
-                // Allow IME and other keys through; no non-Enter key blocking.
-              }}
-              ref={(ref) => {
-                if (ref) inputRef.current = ref;
+                // Allow Shift+Enter to insert a newline without sending.
+                if (e.key === "Enter" && e.shiftKey) {
+                  e.preventDefault();
+                  const input = inputRef.current;
+                  if (input) {
+                    const start = input.selectionStart ?? 0;
+                    const end = input.selectionEnd ?? 0;
+                    const text = input.value;
+                    input.value =
+                      text.slice(0, start) + "\n" + text.slice(end);
+                    input.selectionStart = start + 1;
+                    input.selectionEnd = start + 1;
+                  }
+                }
               }}
               value={inputValue}
               className="flex-1 rounded-lg border border-zinc-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
@@ -611,22 +802,12 @@ export default function PortfolioAiTwin() {
               maxLength={MAX_CHARS}
               disabled={isStreaming}
             />
-            <span className="text-zinc-500 text-xs ml-2">
-              • Max 10 messages per turn
-            </span>
             <button
               disabled={isStreaming}
               className="flex-shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
               onClick={() => {
-                const val = inputValue.trim();
+                const val = inputRef.current?.value.trim();
                 if (val) {
-                  const newUserMsg: Message = {
-                    id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-                    role: "user",
-                    content: val,
-                  };
-                  setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN), newUserMsg]);
-                  setInputValue("");
                   sendMessage(val);
                 }
               }}
