@@ -159,9 +159,9 @@ function renderMessage(
     ? "bg-emerald-950/60 border-emerald-500/30 rounded-2xl rounded-tr-sm p-4"
     : "bg-zinc-900/90 border border-white/10 rounded-2xl rounded-tl-sm p-4";
   const alignClass = isUser ? "self-end" : "self-start";
-  // User message: prepend "You " label and use dangerouslySetInnerHTML for links.
+  // User message: render text directly (no "You" prefix); use dangerouslySetInnerHTML for links.
   const displayContent = isUser
-    ? `You ${processed}`
+    ? processed
     : processed;
 
   // Assistant mode label (only for assistant messages).
@@ -189,30 +189,16 @@ function renderMessage(
 // ---------- Main Component ----------
 export default function PortfolioAiTwin() {
   // Persistent state from sessionStorage v3.
-  const [messages, setMessages] = useState<Message[]>(() => {
+  // On mount, clear any stale sessionStorage so reloads start a fresh conversation.
+  useEffect(() => {
     try {
-      const persisted = typeof sessionStorage !== "undefined"
-        ? sessionStorage.getItem(SESSION_STORAGE_KEY)
-        : null;
-      if (persisted) {
-        const parsed = JSON.parse(persisted) as SessionV3;
-        // Schema validation: reject if version mismatched or corrupt.
-        if (parsed.version !== 3) {
-          // Old version – discard and start fresh.
-          return [];
-        }
-        // Validate messages array length.
-        if (parsed.messages.length > MAX_MESSAGES_PER_TURN) {
-          // Cap to newest 10.
-          parsed.messages = parsed.messages.slice(-MAX_MESSAGES_PER_TURN);
-        }
-        return parsed.messages;
-      }
+      sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
-      // ignore corrupted storage
+      // ignore
     }
-    return [];
-  });
+  }, []);
+
+  const [messages, setMessages] = useState<Message[]>([]);
 
   const [mode, setMode] = useState<"llm" | "grounded">("grounded");
   const [error, setError] = useState<string | null>(null);
