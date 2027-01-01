@@ -629,7 +629,7 @@ export default function PortfolioAiTwin() {
         >
           <div className="flex items-center justify-between px-5 py-3 border-b border-emerald-200 dark:border-zinc-700">
             <h2 id="ai-twin-header" className="font-semibold text-lg">
-              Abdrezak's AI Twin
+              Abdrezak's AI Twin <span className="text-emerald-500/80 text-sm ml-1">My twin</span>
             </h2>
             <button
               className="p-2 rounded-lg hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-400"
@@ -705,13 +705,13 @@ export default function PortfolioAiTwin() {
           >
             {/* Empty / Welcome State */}
             {messages.length === 0 && !isStreaming && (
-              <div className="p-4 rounded-lg bg-zinc-950/50 border border-zinc-700/30 text-zinc-400 text-sm max-w-md">
+              <div className="rounded-2xl border border-white/15 bg-zinc-900/90 p-4 space-y-2.5 px-4">
                 <p className="mb-3">{INITIAL_GREETING}</p>
                 <div className="flex flex-wrap gap-2 min-h-[120px]">
                   {STARTER_PROMPTS.map((prompt, i) => (
                     <button
                       key={i}
-                      className="px-3 py-2 rounded border border-zinc-700/30 text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+                      className="flex rounded-xl border border-white/10 bg-zinc-950/70 hover:border-emerald-400/40 px-3 py-1.5 text-sm text-emerald-400 transition-colors"
                       onClick={() => handleStarterPrompt(prompt)}
                       aria-label={prompt}
                     >
