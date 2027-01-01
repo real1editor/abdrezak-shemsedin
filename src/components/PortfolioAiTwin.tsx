@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, StopCircle, Send } from "lucide-react";
 import Link from "next/link";
 
 // ---------- Message type ----------
@@ -818,30 +818,32 @@ export default function PortfolioAiTwin() {
               maxLength={MAX_CHARS}
               disabled={isStreaming}
             />
-            <button
-              disabled={isStreaming}
-              className="flex-shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
-              onClick={() => {
-                const val = inputRef.current?.value.trim();
-                if (val) {
-                  sendMessage(val);
-                }
-              }}
-              aria-label="Send message"
-            >
-              Send
-            </button>
-            {isStreaming && (
+            {/* Conditional send/stop slot: streaming → Stop, idle → Send */}
+            {isStreaming ? (
               <button
                 onClick={() => {
                   abortControllerRef.current?.abort();
                   setIsStreaming(false);
                   setIsTyping(false);
                 }}
-                className="flex-shrink-0 rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-400 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 ml-2"
-                aria-label="Cancel generation"
+                className="flex-shrink-0 rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-400 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2"
+                aria-label="Stop generating"
               >
-                Stop
+                <StopCircle className="h-5 w-5" />
+              </button>
+            ) : (
+              <button
+                disabled={!inputValue.trim()}
+                className="flex-shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
+                onClick={() => {
+                  const val = inputRef.current?.value.trim();
+                  if (val) {
+                    sendMessage(val);
+                  }
+                }}
+                aria-label="Send message"
+              >
+                <Send className="h-5 w-5" />
               </button>
             )}
           </div>
