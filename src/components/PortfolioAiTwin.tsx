@@ -22,8 +22,10 @@ function maybeBase64Decode(s: string): string {
   return s;
 }
 
-type Message = { role: "user" | "assistant"; content: string; links?: Array<{ term: string; href: string; kind: string }> };
+type Message = { id: string; role: "user" | "assistant"; content: string; links?: Array<{ term: string; href: string; kind: string }> };
 type LinkEntry = { term: string; href: string; kind: string };
+
+const MAX_MESSAGES_PER_TURN = 10;
 
 const SESSION_STORAGE_KEY = "ashakimo_web_ai_twin_v1";
 const MAX_CHARS = 1200;
@@ -106,7 +108,22 @@ export default function PortfolioAiTwin() {
     async (content: string) => {
       if (!content.trim() || isStreaming) return;
       const trimmed = content.trim();
-      setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
+
+      // Build the message list to send to the server: cap to last MAX_MESSAGES_PER_TURN
+      // (excluding the current message), then append the current user message.
+      const priorMessages = messages.slice(-MAX_MESSAGES_PER_TURN);
+      const newMessage: Message = {
+        id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+        role: "user",
+        content: trimmed,
+      };
+      const messagesToSend = [...priorMessages, newMessage];
+
+      // Compute new state: cap existing messages then append the new one.
+      const newMessages = [...messages.slice(-MAX_MESSAGES_PER_TURN), newMessage];
+
+      setMessages(newMessages);
+
       setIsStreaming(true);
       setIsTyping(true);
       setShowRetry(false);
@@ -121,7 +138,7 @@ export default function PortfolioAiTwin() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages: messages.map((m) => ({ role: m.role, content: m.content })),
+            messages: messagesToSend.map((m) => ({ role: m.role, content: m.content })),
             locale: "en",
             stream: true,
           }),
@@ -130,15 +147,25 @@ export default function PortfolioAiTwin() {
 
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
-          console.error(
-            `[ai-twin] HTTP ${response.status} error:`,
-            errData.error || "Network error",
+          const errorMsg = errData.error || `HTTP ${response.status} error`;
+          // Render a visible error bubble, cap state, and reset streaming.
+          const errorBubble: Message = {
+            id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+            role: "assistant",
+            content: `⚠ ${errorMsg}`,
+          };
+          const capped = [...messages.slice(-MAX_MESSAGES_PER_TURN - 1), errorBubble].slice(
+            -MAX_MESSAGES_PER_TURN,
           );
+          setMessages(capped);
+          setIsStreaming(false);
+          setIsTyping(false);
+          console.error(`[ai-twin] HTTP ${response.status} error:`, errorMsg);
           if (response.status === 429) {
             setShowRetry(true);
             return;
           }
-          throw new Error(errData.error || "Network error");
+          throw new Error(errorMsg);
         }
 
         const reader = response.body?.getReader();
@@ -167,11 +194,19 @@ export default function PortfolioAiTwin() {
                 setIsStreaming(false);
                 setIsTyping(false);
                 if (accumulatedReply.trim()) {
-                  setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
+                  const newMsg: Message = {
+                    id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+                    role: "assistant",
+                    content: accumulatedReply.trim(),
+                  };
+                  setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
                 } else {
-                  setMessages((prev) =>
-                    [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }],
-                  );
+                  const newMsg: Message = {
+                    id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+                    role: "assistant",
+                    content: "I'm sorry, I don't have a response for that right now.",
+                  };
+                  setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
                 }
                 accumulatedReply = "";
                 return;
@@ -221,11 +256,19 @@ export default function PortfolioAiTwin() {
                   setIsStreaming(false);
                   setIsTyping(false);
                   if (accumulatedReply.trim()) {
-                    setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
+                    const newMsg: Message = {
+                      id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+                      role: "assistant",
+                      content: accumulatedReply.trim(),
+                    };
+                    setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
                   } else {
-                    setMessages((prev) =>
-                      [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }],
-                    );
+                    const newMsg: Message = {
+                      id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+                      role: "assistant",
+                      content: "I'm sorry, I don't have a response for that right now.",
+                    };
+                    setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
                   }
                   accumulatedReply = "";
                   return;
@@ -241,11 +284,19 @@ export default function PortfolioAiTwin() {
         setIsStreaming(false);
         setIsTyping(false);
         if (accumulatedReply.trim()) {
-          setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
+          const newMsg: Message = {
+            id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+            role: "assistant",
+            content: accumulatedReply.trim(),
+          };
+          setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
         } else {
-          setMessages((prev) =>
-            [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }],
-          );
+          const newMsg: Message = {
+            id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+            role: "assistant",
+            content: "I'm sorry, I don't have a response for that right now.",
+          };
+          setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(-MAX_MESSAGES_PER_TURN));
         }
         accumulatedReply = "";
       } catch (err) {
@@ -274,7 +325,12 @@ export default function PortfolioAiTwin() {
 
   const handleStarterPrompt = useCallback(
     (prompt: string) => {
-      setMessages((prev) => [...prev, { role: "user", content: prompt }]);
+      const newUserMsg: Message = {
+        id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+        role: "user",
+        content: prompt,
+      };
+      setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN), newUserMsg]);
       sendMessage(prompt);
     },
     [sendMessage],
@@ -296,7 +352,7 @@ export default function PortfolioAiTwin() {
       : "bg-zinc-950/30 text-foreground dark:bg-[var(--background)] self-start";
     const alignClass = isUser ? "self-end" : "self-start";
     return (
-      <div key={msg.content} className={`p-4 rounded-lg max-w-[chalkboard] ${bgClass} ${alignClass}`}>
+      <div key={msg.id} className={`p-4 rounded-lg max-w-[chalkboard] ${bgClass} ${alignClass}`}>
         <div className="text-sm">{processed}</div>
       </div>
     );
@@ -435,7 +491,12 @@ export default function PortfolioAiTwin() {
                   e.preventDefault();
                   const val = inputValue.trim();
                   if (val) {
-                    setMessages((prev) => [...prev, { role: "user", content: val }]);
+                    const newUserMsg: Message = {
+                      id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+                      role: "user",
+                      content: val,
+                    };
+                    setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN), newUserMsg]);
                     setInputValue("");
                     sendMessage(val);
                   }
@@ -457,7 +518,12 @@ export default function PortfolioAiTwin() {
               onClick={() => {
                 const val = inputValue.trim();
                 if (val) {
-                  setMessages((prev) => [...prev, { role: "user", content: val }]);
+                  const newUserMsg: Message = {
+                    id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+                    role: "user",
+                    content: val,
+                  };
+                  setMessages([...messages.slice(-MAX_MESSAGES_PER_TURN), newUserMsg]);
                   setInputValue("");
                   sendMessage(val);
                 }

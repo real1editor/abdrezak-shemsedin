@@ -35,6 +35,7 @@ type RateLimitEntry = {
 };
 
 const rateLimitStore = new Map<string, RateLimitEntry>();
+const MAX_MESSAGES_PER_TURN = 10; // matches client-side cap
 const RATE_LIMIT_MAX = 20; // max requests
 const RATE_LIMIT_WINDOW_ms = 10 * 60 * 1000; // 10 minutes
 
@@ -95,9 +96,8 @@ function validatePayload(body: unknown): {
     return { valid: false, error: { code: 400, message: "Missing or invalid 'messages' array." } };
   }
 
-  // Max 12 messages per turn.
-  if (messages.length > 12) {
-    return { valid: false, error: { code: 400, message: "Maximum 12 messages per turn." } };
+  if (messages.length > MAX_MESSAGES_PER_TURN) {
+    return { valid: false, error: { code: 400, message: `Maximum ${MAX_MESSAGES_PER_TURN} messages per turn.` } };
   }
 
   // Validate each message and strip client-injected "system" roles.
