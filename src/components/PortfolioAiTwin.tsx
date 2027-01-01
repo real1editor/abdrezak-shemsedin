@@ -5,13 +5,16 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
 // Base64 decoding for API SSE delta values (API encodes them as base64).
+// Browser-safe: uses atob / TextDecoder instead of Node's Buffer.from.
 function maybeBase64Decode(s: string): string {
   try {
-    // If the string looks like base64 (only base64 chars + padding, length % 4 === 0 or has padding),
-    // try decoding it. Otherwise return as-is.
     const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
     if (base64Regex.test(s) && s.length % 4 === 0) {
-      return Buffer.from(s, "base64").toString("utf-8");
+      // atob returns a Latin-1 filled string; reinterpret as UTF-8 via code units.
+      const raw = atob(s);
+      return new TextDecoder("utf-8").decode(
+        new Uint8Array(raw.split("").map((c) => c.charCodeAt(0))),
+      );
     }
   } catch {
     // ignore decode errors; fall through
