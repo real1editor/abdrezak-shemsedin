@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
-import { ArrowLeft, StopCircle, Send } from "lucide-react";
+import { ArrowLeft, Sparkles, StopCircle, Send } from "lucide-react";
 import Link from "next/link";
 
 // ---------- Message type ----------
@@ -610,13 +610,13 @@ export default function PortfolioAiTwin() {
     <div>
       {/* Floating Trigger Button */}
       <button
-        className={triggerClass}
+        className="fixed bottom-4 right-4 sm:right-6 z-40 flex items-center gap-2 rounded-full bg-emerald-600/20 backdrop-blur-md border border-emerald-500/20 hover:bg-emerald-600/30 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 w-11 h-11 sm:w-auto sm:px-3.5 h-10 rounded-full"
         onClick={() => setOpen(!open)}
-        aria-label={showTrigger ? "Ask My AI Twin" : "Close chat"}
+        aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
-        <ArrowLeft className="h-5 w-5 hidden" aria-hidden="true" />
-        <span>{showTrigger ? "Ask My AI Twin" : ""}</span>
+        <Sparkles className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+        <span className="hidden sm:inline">Ask me</span>
       </button>
 
       {/* Chat Drawer */}
