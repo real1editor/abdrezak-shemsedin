@@ -128,6 +128,17 @@ function renderLinksSafely(
 }
 
 // ---------- Message rendering ----------
+function stripTrailingFragments(text: string): string {
+  // Remove dangling route fragments like "./hire", "/hire", "#hire"
+  // and trailing punctuation that aren't part of the actual sentence.
+  return text
+    .replace(/\s+\.\/hire\b/gi, "")       // " ./hire" at end
+    .replace(/\s+\/hire\b/gi, "")          // " /hire" at end
+    .replace(/\s+\#\w+\b/gi, "")          // " #tag" at end
+    .replace(/[.,;!\?]+$/, "")            // trailing . , ! ? 
+    .trim();
+}
+
 function renderMessage(
   msg: Message,
   mode: "llm" | "grounded",
@@ -139,28 +150,38 @@ function renderMessage(
   // Normalize spacing after text processing.
   processed = normalizeMessageSpacing(processed);
 
+  // Strip trailing route fragments and dangling punctuation from replies.
+  processed = stripTrailingFragments(processed);
+
   const isUser = msg.role === "user";
-  // User bubble: right-aligned, accent surface (emerald), with "You" label.
-  // AI Twin bubble: left-aligned, raised card (zinc-950 with subtle accent).
+  // User bubble: right-aligned, distinct emerald-tinted card with "You" label.
+  // AI Twin bubble: left-aligned, contained card with "AI Twin" + mode label.
   const bgClass = isUser
-    ? "bg-emerald-500/20 text-emerald-300 rounded-l-lg rounded-br-sm self-end"
-    : "bg-zinc-950/40 rounded-r-lg rounded-bl-sm text-foreground dark:bg-[var(--background)] self-start";
+    ? "bg-emerald-950/60 border-emerald-500/30 rounded-2xl rounded-tr-sm p-4"
+    : "bg-zinc-900/90 border border-white/10 rounded-2xl rounded-tl-sm p-4";
   const alignClass = isUser ? "self-end" : "self-start";
   // User message: prepend "You " label and use dangerouslySetInnerHTML for links.
   const displayContent = isUser
     ? `You ${processed}`
     : processed;
 
+  // Assistant mode label (only for assistant messages).
+  const modeLabel = isUser
+    ? ""
+    : `<div className="text-xs text-zinc-400 capitalize mb-1">${mode.toUpperCase()}</div>`;
+
   return (
     <div
       key={msg.id}
-      className={`p-4 rounded-lg max-w-[chalkboard] ${bgClass} ${alignClass}`}
+      className={`max-w-[chalkboard] ${bgClass} ${alignClass}`}
     >
-      <div className="text-sm overflow-wrap break-words">{isUser ? (
-        <span dangerouslySetInnerHTML={{ __html: displayContent }} />
-      ) : (
-        <div dangerouslySetInnerHTML={{ __html: displayContent }} />
-      )}</div>
+      <div className="text-sm overflow-wrap break-words">
+        {isUser ? (
+          <span dangerouslySetInnerHTML={{ __html: displayContent }} />
+        ) : (
+          <div dangerouslySetInnerHTML={{ __html: `${modeLabel}${displayContent}` }} />
+        )}
+      </div>
     </div>
   );
 }
@@ -649,7 +670,7 @@ export default function PortfolioAiTwin() {
 
           {/* Chat area with role="log" and aria-live="polite" */}
           <div
-            className="flex-1 overflow-y-auto p-5 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0"
+            className="flex-1 overflow-y-auto scroll-pt-3 py-3 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0"
             role="log"
             aria-live="polite"
           >
