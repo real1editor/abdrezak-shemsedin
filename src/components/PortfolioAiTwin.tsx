@@ -679,13 +679,15 @@ export default function PortfolioAiTwin() {
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 grid grid-cols-[0fr] overflow-hidden transition-[grid-template-columns,margin] duration-200 ease-out group whitespace-nowrap"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 h-11 w-11 rounded-full bg-zinc-950/95 border border-emerald-400/45 shadow-sm backdrop-blur-md focus-visible:bg-zinc-950/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 transition-colors group relative overflow-visible"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
-        <Sparkles className="h-5 w-5 text-emerald-400" aria-hidden="true" />
-        <span className="min-w-0 overflow-hidden whitespace-nowrap text-sm font-medium text-emerald-300 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">Ask me</span>
+        <Sparkles className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
+        <span className="absolute left-0 right-0 top-0 bottom-0 grid grid-cols-[0fr] gap-2 transition-[grid-template-columns] duration-200 ease-out group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr] whitespace-nowrap">
+          <span className="col-span-2 row-span-2 min-w-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 text-sm font-medium text-emerald-300 whitespace-nowrap">Ask me</span>
+        </span>
       </button>
 
       {/* Chat Drawer */}
