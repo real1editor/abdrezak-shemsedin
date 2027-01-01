@@ -67,6 +67,7 @@ export default function PortfolioAiTwin() {
   const [inputValue, setInputValue] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [showRetry, setShowRetry] = useState(false);
+  const [lastStreamingReply, setLastStreamingReply] = useState("");
 
   useEffect(() => {
     try {
@@ -103,6 +104,10 @@ export default function PortfolioAiTwin() {
         });
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
+          console.error(
+            `[ai-twin] HTTP ${response.status} error:`,
+            errData.error || "Network error",
+          );
           if (response.status === 429) {
             setShowRetry(true);
             setIsStreaming(false);
@@ -113,32 +118,85 @@ export default function PortfolioAiTwin() {
         }
         const reader = response.body?.getReader();
         const decoder = new TextDecoder();
-        const chunks: string[] = [];
         if (!reader) {
           throw new Error("No response body");
         }
+        let accumulatedReply = "";
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
           const text = decoder.decode(value, { stream: true });
-          chunks.push(text);
-          for (const line of text.split("\\n")) {
+          for (const line of text.split("\n")) {
             const trimmedLine = line.trim();
             if (!trimmedLine || trimmedLine === ":") continue;
             if (trimmedLine.startsWith("data: ")) {
               const dataStr = trimmedLine.slice(6);
-              if (dataStr === "{ \"done\": true }") {
+              // Ignore [DONE] marker cleanly.
+              if (dataStr === "[DONE]" || dataStr === "{ \"done\": true }" || dataStr === "{done:true}") {
                 setIsStreaming(false);
                 setIsTyping(false);
-                gotoDone();
+                // If we accumulated a reply, add it as an assistant message;
+                // otherwise show a grounded fallback.
+                if (accumulatedReply.trim()) {
+                  setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
+                } else {
+                  setMessages((prev) => [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }]);
+                }
+                accumulatedReply = "";
                 return;
               }
               try {
                 const parsed = JSON.parse(dataStr);
-                if (parsed.done) {
+                // Extract delta text from various possible shapes.
+                let deltaText = "";
+
+                // OpenAI/Gemini nested delta: { choices: [{ delta: { content: "..." } }] }
+                if (
+                  parsed.choices &&
+                  Array.isArray(parsed.choices) &&
+                  parsed.choices[0] &&
+                  parsed.choices[0].delta
+                ) {
+                  deltaText = String(
+                    parsed.choices[0].delta.content || parsed.choices[0].delta.text || "",
+                  );
+                }
+                // Direct delta field
+                else if (parsed.delta !== undefined) {
+                  deltaText = String(parsed.delta);
+                }
+                // text field
+                else if (parsed.text !== undefined) {
+                  deltaText = String(parsed.text);
+                }
+                // token field
+                else if (parsed.token !== undefined) {
+                  deltaText = String(parsed.token);
+                }
+                // content field
+                else if (parsed.content !== undefined) {
+                  deltaText = String(parsed.content);
+                }
+
+                if (deltaText) {
+                  accumulatedReply += deltaText;
+                }
+
+                // Check for done flag in various positions.
+                const isDone =
+                  parsed.done === true ||
+                  (parsed.choices?.[0]?.delta?.done === true) ||
+                  parsed.finished === true;
+
+                if (isDone) {
                   setIsStreaming(false);
                   setIsTyping(false);
-                  gotoDone();
+                  if (accumulatedReply.trim()) {
+                    setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
+                  } else {
+                    setMessages((prev) => [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }]);
+                  }
+                  accumulatedReply = "";
                   return;
                 }
               } catch {
@@ -147,11 +205,15 @@ export default function PortfolioAiTwin() {
             }
           }
         }
-        gotoDone();
-        function gotoDone() {
-          setIsStreaming(false);
-          setIsTyping(false);
+        // Stream ended without an explicit "done" — treat as complete.
+        setIsStreaming(false);
+        setIsTyping(false);
+        if (accumulatedReply.trim()) {
+          setMessages((prev) => [...prev, { role: "assistant", content: accumulatedReply.trim() }]);
+        } else {
+          setMessages((prev) => [...prev, { role: "assistant", content: "I'm sorry, I don't have a response for that right now." }]);
         }
+        accumulatedReply = "";
       } catch (err) {
         console.error("[ai-twin] send error:", err);
         setIsStreaming(false);
@@ -245,7 +307,7 @@ export default function PortfolioAiTwin() {
 
           {/* Chat area */}
           <div
-            className="flex-1 h-px overflow-y-auto p-5 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-[200px]"
+            className="flex-1 h-px overflow-y-auto p-5 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0"
             ref={chatBottomRef}
           >
             {/* Empty / Welcome State */}
