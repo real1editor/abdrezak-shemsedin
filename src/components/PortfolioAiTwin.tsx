@@ -141,7 +141,8 @@ function renderMessage(
   msg: Message,
   mode: "llm" | "grounded",
 ): React.JSX.Element | null {
-  if (msg.content.trim() === "") return null;
+  // Never filter out user messages ("You" cards); only skip truly empty assistant messages.
+  if (msg.content.trim() === "" && msg.role !== "user") return null;
   const links = msg.links || [];
   let processed = renderLinksSafely(msg.content, links);
 
@@ -164,9 +165,10 @@ function renderMessage(
     : processed;
 
   // Assistant mode label (only for assistant messages).
+  // Mode names are now shown in the header badges only; bubble has no inline label.
   const modeLabel = isUser
     ? ""
-    : `<div className="text-xs text-zinc-400 capitalize mb-1">${mode.toUpperCase()}</div>`;
+    : "";
 
   return (
     <div
@@ -617,7 +619,7 @@ export default function PortfolioAiTwin() {
             <span className="px-2 py-1 text-xs font-medium rounded">
               {mode === "llm" ? (
                 <span className="ai-twin-mode-badge mode-llm">
-                  Live AI
+                  AI Twin
                   <svg
                     className="h-2 w-2"
                     viewBox="0 0 24 24"
@@ -629,7 +631,7 @@ export default function PortfolioAiTwin() {
                 </span>
               ) : (
                 <span className="ai-twin-mode-badge mode-grounded">
-                  Portfolio Index
+                  Index
                   <svg
                     className="h-2 w-2"
                     viewBox="0 0 24 24"
