@@ -140,19 +140,27 @@ function renderMessage(
   processed = normalizeMessageSpacing(processed);
 
   const isUser = msg.role === "user";
-  // User bubble: right-aligned, accent surface (emerald).
+  // User bubble: right-aligned, accent surface (emerald), with "You" label.
   // AI Twin bubble: left-aligned, raised card (zinc-950 with subtle accent).
   const bgClass = isUser
     ? "bg-emerald-500/20 text-emerald-300 rounded-l-lg rounded-br-sm self-end"
     : "bg-zinc-950/40 rounded-r-lg rounded-bl-sm text-foreground dark:bg-[var(--background)] self-start";
   const alignClass = isUser ? "self-end" : "self-start";
+  // User message: prepend "You " label and use dangerouslySetInnerHTML for links.
+  const displayContent = isUser
+    ? `You ${processed}`
+    : processed;
 
   return (
     <div
       key={msg.id}
       className={`p-4 rounded-lg max-w-[chalkboard] ${bgClass} ${alignClass}`}
     >
-      <div className="text-sm line-clamp-4">{processed}</div>
+      <div className="text-sm overflow-wrap break-words">{isUser ? (
+        <span dangerouslySetInnerHTML={{ __html: displayContent }} />
+      ) : (
+        <div dangerouslySetInnerHTML={{ __html: displayContent }} />
+      )}</div>
     </div>
   );
 }
@@ -248,6 +256,7 @@ export default function PortfolioAiTwin() {
       const newMessages = [...messages.slice(-MAX_MESSAGES_PER_TURN), newMessage];
 
       setMessages(newMessages);
+      setInputValue(""); // clear input immediately on send
       setIsStreaming(true);
       setIsTyping(true);
       setError(null); // clear any previous error on new send
