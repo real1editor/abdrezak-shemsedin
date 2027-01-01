@@ -630,7 +630,6 @@ export default function PortfolioAiTwin() {
           <div className="flex items-center justify-between px-5 py-3 border-b border-emerald-200 dark:border-zinc-700">
             <h2 id="ai-twin-header" className="font-semibold text-lg">
               Abdrezak's AI Twin
-              <span className="text-emerald-500/80 text-sm ml-1">@ashakimo</span>
             </h2>
             <button
               className="p-2 rounded-lg hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-400"
