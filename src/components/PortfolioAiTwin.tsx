@@ -27,7 +27,7 @@ type LinkEntry = { term: string; href: string; kind: string };
 
 const MAX_MESSAGES_PER_TURN = 10;
 
-const SESSION_STORAGE_KEY = "ashakimo_web_ai_twin_v1";
+const SESSION_STORAGE_KEY = "ashakimo_web_ai_twin_v2";
 const MAX_CHARS = 1200;
 const INITIAL_GREETING =
   "Hi! I'm the official AI twin of Abdrezak Shemsedin — ask about my ECE & INSA Cyber Talent background, full-stack & AI projects, or digital services.";
@@ -69,6 +69,8 @@ function renderLinksInHtml(text: string, links: Array<{ term: string; href: stri
 export default function PortfolioAiTwin() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [mode, setMode] = useState<"llm" | "grounded">("grounded");
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     try {
       const persisted = typeof sessionStorage !== "undefined"
@@ -76,7 +78,8 @@ export default function PortfolioAiTwin() {
         : null;
       if (persisted) {
         const parsed = JSON.parse(persisted);
-        setMessages(parsed);
+        setMessages(parsed.messages);
+        setMode(parsed.mode ?? "grounded");
       }
     } catch {
       // ignore corrupted storage
@@ -91,11 +94,11 @@ export default function PortfolioAiTwin() {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(messages));
+      sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ messages, mode }));
     } catch {
       // sessionStorage may fail in some environments; ignore
     }
-  }, [messages]);
+  }, [messages, mode]);
 
   const chatBottomRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -148,16 +151,18 @@ export default function PortfolioAiTwin() {
         if (!response.ok) {
           const errData = await response.json().catch(() => ({}));
           const errorMsg = errData.error || `HTTP ${response.status} error`;
-          // Render a visible error bubble, cap state, and reset streaming.
-          const errorBubble: Message = {
-            id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-            role: "assistant",
-            content: `⚠ ${errorMsg}`,
-          };
-          const capped = [...messages.slice(-MAX_MESSAGES_PER_TURN - 1), errorBubble].slice(
-            -MAX_MESSAGES_PER_TURN,
-          );
-          setMessages(capped);
+          setError(errorMsg);
+          // Render a visible error banner with Clear/Retry, cap state, and reset streaming.
+          setMessages((prev) => {
+            const errorBubble: Message = {
+              id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+              role: "assistant",
+              content: `⚠ ${errorMsg}`,
+            };
+            return [...prev.slice(-MAX_MESSAGES_PER_TURN - 1), errorBubble].slice(
+              -MAX_MESSAGES_PER_TURN,
+            );
+          });
           setIsStreaming(false);
           setIsTyping(false);
           console.error(`[ai-twin] HTTP ${response.status} error:`, errorMsg);
@@ -175,6 +180,7 @@ export default function PortfolioAiTwin() {
         }
 
         let accumulatedReply = "";
+        let mode: "llm" | "grounded" = "grounded";
 
         while (true) {
           const { done, value } = await reader.read();
@@ -193,6 +199,7 @@ export default function PortfolioAiTwin() {
               ) {
                 setIsStreaming(false);
                 setIsTyping(false);
+                setMode(mode);
                 if (accumulatedReply.trim()) {
                   const newMsg: Message = {
                     id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
@@ -213,6 +220,13 @@ export default function PortfolioAiTwin() {
               }
               try {
                 const parsed = JSON.parse(dataStr);
+                // Parse mode meta event: { "mode": "llm" | "grounded" }
+                if (parsed.mode !== undefined) {
+                  mode = parsed.mode;
+                  setMode(mode);
+                  // Continue processing other events but don't treat as delta
+                  continue;
+                }
                 let deltaText = "";
 
                 // OpenAI/Gemini nested delta: { choices: [{ delta: { content: "..." } }] }
@@ -255,6 +269,7 @@ export default function PortfolioAiTwin() {
                 if (isDone) {
                   setIsStreaming(false);
                   setIsTyping(false);
+                  setMode(mode);
                   if (accumulatedReply.trim()) {
                     const newMsg: Message = {
                       id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
@@ -347,9 +362,12 @@ export default function PortfolioAiTwin() {
       return "";
     });
     const isUser = msg.role === "user";
+    // Distinct bubbles: users get emerald tint, assistant gets grounded tint.
+    // rounded-l-lg for user bubbles (left), rounded-r-lg for assistant (right)
+    // so they don't visually merge when stacked.
     const bgClass = isUser
-      ? "bg-emerald-600/20 text-emerald-300 self-end"
-      : "bg-zinc-950/30 text-foreground dark:bg-[var(--background)] self-start";
+      ? "bg-emerald-500/20 text-emerald-300 rounded-l-lg self-end"
+      : "bg-zinc-950/40 rounded-r-lg text-foreground dark:bg-[var(--background)] self-start";
     const alignClass = isUser ? "self-end" : "self-start";
     return (
       <div key={msg.id} className={`p-4 rounded-lg max-w-[chalkboard] ${bgClass} ${alignClass}`}>
@@ -388,10 +406,34 @@ export default function PortfolioAiTwin() {
             </button>
           </div>
 
-          {/* Header: Status badge and Clear button */}
+          {/* Header: Mode badge and Clear button */}
           <div className="px-5 py-2 flex items-center gap-2">
-            <span className="px-2 py-1 text-xs font-medium rounded bg-emerald-100 text-emerald-800">
-              Online • Grounded in Portfolio
+            <span className="px-2 py-1 text-xs font-medium rounded">
+              {mode === "llm" ? (
+                <span className="ai-twin-mode-badge mode-llm">
+                  Live AI
+                  <svg
+                    className="h-2 w-2"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+              ) : (
+                <span className="ai-twin-mode-badge mode-grounded">
+                  Portfolio Index
+                  <svg
+                    className="h-2 w-2"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </span>
+              )}
             </span>
             <div className="ml-auto">
               <button className="text-xs text-emerald-600 hover:underline focus:outline-none" onClick={clearConversation} aria-label="Clear conversation">
@@ -399,6 +441,63 @@ export default function PortfolioAiTwin() {
               </button>
             </div>
           </div>
+
+          <style jsx>{`
+            .ai-twin-mode-badge {
+              display: inline-flex;
+              align-items: center;
+              gap: 4px;
+              padding: 2px 6px;
+              border-radius: 9999px;
+              font-size: 10px;
+              font-weight: 600;
+            }
+            .mode-llm { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+            .mode-grounded { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+          `}</style>
+
+          {/* Error banner: dismissible with Clear/Retry */}
+          {error && (
+            <div
+              className="p-4 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 mb-4 flex items-start gap-3"
+            >
+              <svg
+                className="h-5 w-5 flex-shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path
+                  className="path"
+                  cx="12"
+                  cy="12"
+                  r="3"
+                  fill="currentColor"
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 5 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H2a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.7 5a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H4a1.65 1.65 0 0 0 1 1.51v.09a1.65 1.65 0 0 0 1 1.82l.06.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51H21a2 2 0 0 1 2 2 2 2 0 0 1 2 2h.09a1.65 1.65 0 0 0 .33 1.82z"
+              /></svg>
+              <span>{error}</span>
+              <div className="ml-auto flex gap-2">
+                <button
+                  className="text-red-400 hover:underline text-xs underline-offset-2"
+                  onClick={() => setError(null)}
+                  aria-label="Clear error"
+                >
+                  Clear
+                </button>
+                {showRetry && (
+                  <button
+                    className="text-red-400 hover:underline text-xs underline-offset-2"
+                    onClick={() => sendMessage(messages[messages.length - 1].content)}
+                    aria-label="Retry sending"
+                  >
+                    Retry
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Chat area */}
           <div
@@ -512,6 +611,9 @@ export default function PortfolioAiTwin() {
               maxLength={MAX_CHARS}
               disabled={isStreaming}
             />
+            <span className="text-zinc-500 text-xs ml-2">
+              • Max 10 messages per turn
+            </span>
             <button
               disabled={isStreaming}
               className="flex-shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"

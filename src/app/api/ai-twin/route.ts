@@ -280,12 +280,15 @@ export async function POST(request: Request): Promise<Response> {
       const stream = new ReadableStream<string>({
         async start(controller) {
           try {
-            // Send the reply as SSE events.
+            // Send mode meta event first.
+            const modeData = `{ "mode": "${result.mode}" }`;
+            controller.enqueue(`data: ${modeData}\n\n`);
+            // Send the reply as plain UTF-8 SSE delta events (no base64).
+            // The line text is already a UTF-8 string; send it directly in the
+            // SSE `data:` field without base64 encoding.
             const lines = result.reply.split("\n");
             for (const line of lines) {
-              const data = `{ "delta": "${Buffer.from(encoder.encode(line)).toString(
-                "base64",
-              )}" }`;
+              const data = `{ "delta": "${line}" }`;
               controller.enqueue(`data: ${data}\n\n`);
             }
             controller.enqueue(`data: { "done": true }\n\n`);
@@ -312,7 +315,7 @@ export async function POST(request: Request): Promise<Response> {
       });
     }
 
-    // Non-streaming: return clean JSON.
+    // Non-streaming: return clean JSON with mode.
     const formattedReply = formatWebAiReply(result.reply);
 
     return new Response(
@@ -321,6 +324,7 @@ export async function POST(request: Request): Promise<Response> {
         reply: formattedReply,
         links: result.links,
         versionHash: result.versionHash,
+        mode: result.mode,
       }),
       {
         status: 200,
@@ -335,19 +339,31 @@ export async function POST(request: Request): Promise<Response> {
     console.error("[ai-twin] unexpected error:", err);
     const fallbackReply =
       "I'm sorry, I'm having trouble responding right now. Please try again shortly.";
+    const fallbackMode = "grounded";
 
     if (stream) {
       // Fallback SSE.
       const encoder = new TextEncoder();
       const stream = new ReadableStream<string>({
         async start(controller) {
-          controller.enqueue(
-            `{ "delta": "${Buffer.from(encoder.encode(fallbackReply)).toString(
-              "base64",
-            )}" }\n\n`,
-          );
-          controller.enqueue(`data: { "done": true }\n\n`);
-          controller.close();
+          try {
+            // Send mode meta event.
+            controller.enqueue(`data: { "mode": "${fallbackMode}" }\n\n`);
+            // Send plain UTF-8 delta.
+            // The fallback reply is already a plain string; send it directly
+            // in the SSE `data:` field without base64 encoding.
+            controller.enqueue(
+              `{ "delta": "${fallbackReply}" }\n\n`,
+            );
+            controller.enqueue(`data: { "done": true }\n\n`);
+          } catch (err) {
+            controller.error(new Error("Streaming error"));
+          } finally {
+            controller.close();
+          }
+        },
+        async cancel() {
+          // Client closed the connection.
         },
       });
       return new Response(stream, {
@@ -366,6 +382,7 @@ export async function POST(request: Request): Promise<Response> {
         reply: fallbackReply,
         links: [],
         versionHash: getPortfolioKnowledge().versionHash,
+        mode: fallbackMode,
       }),
       {
         status: 200,
