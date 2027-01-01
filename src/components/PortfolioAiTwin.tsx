@@ -4,6 +4,21 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
+// Base64 decoding for API SSE delta values (API encodes them as base64).
+function maybeBase64Decode(s: string): string {
+  try {
+    // If the string looks like base64 (only base64 chars + padding, length % 4 === 0 or has padding),
+    // try decoding it. Otherwise return as-is.
+    const base64Regex = /^[A-Za-z0-9+/]*={0,2}$/;
+    if (base64Regex.test(s) && s.length % 4 === 0) {
+      return Buffer.from(s, "base64").toString("utf-8");
+    }
+  } catch {
+    // ignore decode errors; fall through
+  }
+  return s;
+}
+
 type Message = { role: "user" | "assistant"; content: string; links?: Array<{ term: string; href: string; kind: string }> };
 type LinkEntry = { term: string; href: string; kind: string };
 
@@ -169,25 +184,24 @@ export default function PortfolioAiTwin() {
                   parsed.choices[0] &&
                   parsed.choices[0].delta
                 ) {
-                  deltaText = String(
-                    parsed.choices[0].delta.content || parsed.choices[0].delta.text || "",
-                  );
+                  const raw = parsed.choices[0].delta.content || parsed.choices[0].delta.text || "";
+                  deltaText = maybeBase64Decode(raw);
                 }
-                // Direct delta field
+                // Direct delta field (API encodes as base64)
                 else if (parsed.delta !== undefined) {
-                  deltaText = String(parsed.delta);
+                  deltaText = maybeBase64Decode(String(parsed.delta));
                 }
                 // text field
                 else if (parsed.text !== undefined) {
-                  deltaText = String(parsed.text);
+                  deltaText = maybeBase64Decode(String(parsed.text));
                 }
                 // token field
                 else if (parsed.token !== undefined) {
-                  deltaText = String(parsed.token);
+                  deltaText = maybeBase64Decode(String(parsed.token));
                 }
                 // content field
                 else if (parsed.content !== undefined) {
-                  deltaText = String(parsed.content);
+                  deltaText = maybeBase64Decode(String(parsed.content));
                 }
 
                 if (deltaText) {
