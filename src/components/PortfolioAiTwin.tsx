@@ -662,13 +662,13 @@ export default function PortfolioAiTwin() {
           >
             {/* Empty / Welcome State */}
             {messages.length === 0 && !isStreaming && (
-              <div className="text-zinc-500 text-sm max-w-md">
+              <div className="p-4 rounded-lg bg-zinc-950/50 border border-zinc-700/30 text-zinc-400 text-sm max-w-md">
                 <p className="mb-3">{INITIAL_GREETING}</p>
                 <div className="flex flex-wrap gap-2 min-h-[120px]">
                   {STARTER_PROMPTS.map((prompt, i) => (
                     <button
                       key={i}
-                      className="px-3 py-1.5 rounded text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
+                      className="px-3 py-2 rounded border border-zinc-700/30 text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
                       onClick={() => handleStarterPrompt(prompt)}
                       aria-label={prompt}
                     >
