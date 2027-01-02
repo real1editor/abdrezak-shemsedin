@@ -685,7 +685,7 @@ export default function PortfolioAiTwin() {
         aria-expanded={open}
       >
         <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-        <span className="ml-2 text-sm font-medium text-emerald-300 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 focus-visible:opacity-100 active:opacity-100 group-hover:translate-x-0 transition-transform duration-200 ease-out whitespace-nowrap">Ask me</span>
+        <span className="text-sm font-medium text-emerald-300 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 focus-visible:opacity-100 active:opacity-100 whitespace-nowrap">Ask me</span>
       </button>
 
       {/* Chat Drawer */}
