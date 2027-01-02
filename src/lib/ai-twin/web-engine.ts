@@ -223,6 +223,7 @@ export function formatWebAiReply(raw: string): string {
   text = text.replace(/\s{2,}/g, " ").trim();
 
   // Upgrade to list mode: brief opening line + bullet lists with bold labels + emojis.
+  // Handles multiple text formats: traditional sentences, key: val lists, and dense paragraphs.
   const openingLines = [
     "Here's what I know about my work and background:",
     "In short, I'm an ECE graduate from Wolaita Sodo University (February 2027), an INSA Cyber Talent alum, and a full-stack engineer building digital services.",
@@ -230,23 +231,53 @@ export function formatWebAiReply(raw: string): string {
   ];
   const opening = openingLines[Math.floor(Math.random() * openingLines.length)];
 
-  // Build bullet items from sentences — bold key terms and add emojis.
+  // Improved bulletization: try sentence splitting first, fall back to paragraph parsing.
   const bulletize = (text: string): string => {
-    // Split on periods, exclamation points, and question marks to get sentences.
-    const sentences = text.split(/[.!?]+/).map((s) => s.trim()).filter((s) => s.length > 20);
+    // Try splitting on sentence boundaries (.!?) followed by space or end-of-string.
+    const sentencePattern = /(?<=[.!?])\s+/;
+    const sentences = text.split(sentencePattern).map((s) => s.trim()).filter((s) => s.length > 10);
+
     const bullets: string[] = [];
     const emojis = ["💼", "💬", "📞", "🌐", "✉️"];
     let emojiIdx = 0;
-    for (const sentence of sentences) {
-      // Extract a bold label — the first capitalized phrase or key noun.
-      const labelMatch = sentence.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,30})\b/);
-      const label = labelMatch ? labelMatch[1] : "Project";
-      const cleanSentence = sentence.replace(labelMatch ? labelMatch[1] : sentence, "").trim();
-      const emoji = emojis[emojiIdx % emojis.length];
-      bullets.push(`• <b>${label}</b> ${emoji} ${cleanSentence}`);
-      emojiIdx += 1;
+
+    if (sentences.length === 0 || sentences.length === 1 && sentences[0].length > 200) {
+      // Dense paragraph or single long sentence: split by semantic breaks (colon, dash, semicolon)
+      const fallbackChunks = text.split(/[;:]\s*/).map((s) => s.trim()).filter((s) => s.length > 10);
+      for (const chunk of fallbackChunks) {
+        const labelMatch = chunk.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,30})\b/);
+        const label = labelMatch ? labelMatch[1] : "Work";
+        const clean = chunk.replace(labelMatch ? labelMatch[1] as string : "", "").trim();
+        const emoji = emojis[emojiIdx % emojis.length];
+        bullets.push(`• <b>${label}</b> ${emoji} ${clean}`);
+        emojiIdx += 1;
+      }
+    } else {
+      // Normal sentence-based formatting
+      for (const sentence of sentences) {
+        // Skip pure URLs or markdown-like tokens that aren't meaningful content
+        if (sentence.match(/^https?:\/\//i) || sentence.match(/^\[.*\]\(.*\)/)) continue;
+
+        const labelMatch = sentence.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,30})\b/);
+        const label = labelMatch ? labelMatch[1] : "Work";
+        const clean = sentence.replace(labelMatch ? labelMatch[1] : sentence, "").trim();
+        // Skip if cleaning removes too much (more than 80% of the sentence)
+        if (clean.length < sentence.length * 0.2) {
+          // Use the whole sentence as a bullet without label
+          const emoji = emojis[emojiIdx % emojis.length];
+          bullets.push(`• ${emoji} ${sentence}`);
+        } else {
+          const emoji = emojis[emojiIdx % emojis.length];
+          bullets.push(`• <b>${label}</b> ${emoji} ${clean}`);
+        }
+        emojiIdx += 1;
+      }
     }
-    if (bullets.length === 0) return text;
+
+    if (bullets.length === 0) {
+      // Last resort: return opening + the original text as a single paragraph
+      return opening + " " + text;
+    }
     return opening + "\n\n" + bullets.join("\n");
   };
 
