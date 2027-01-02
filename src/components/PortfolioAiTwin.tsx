@@ -115,8 +115,8 @@ function renderMessage(
   // User bubble: right-aligned, distinct emerald-tinted glass card.
   // AI Twin bubble: left-aligned frosted-glass card.
   const bgClass = isUser
-    ? "bg-white/[0.05] backdrop-blur-md border border-white/10 ring-1 ring-emerald-400/20 rounded-2xl rounded-tr-sm p-4"
-    : "bg-white/[0.05] backdrop-blur-md border border-white/10 rounded-2xl rounded-tl-sm p-4";
+    ? "bg-zinc-900/[0.92] backdrop-blur-md border border-white/[0.12] ring-1 ring-emerald-400/20 rounded-2xl rounded-tr-sm p-4"
+    : "bg-zinc-900/[0.92] backdrop-blur-md border border-white/[0.12] rounded-2xl rounded-tl-sm p-4";
   const alignClass = isUser ? "self-end" : "self-start";
   // User message: render text directly (no "You" prefix); use dangerouslySetInnerHTML for links.
   const displayContent = isUser
@@ -543,7 +543,7 @@ export default function PortfolioAiTwin() {
     : "hidden";
 
   // Drawer anchor classes with pt-3/pb-4 scroll padding.
-  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-zinc-950/60 backdrop-blur-2xl border border-white/15 shadow-2xl pt-3 pb-4 space-y-3";
+  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-zinc-950/35 backdrop-blur-xl border border-white/15 shadow-2xl pt-3 pb-4 space-y-3";
 
   // Render.
   return (
@@ -574,7 +574,7 @@ export default function PortfolioAiTwin() {
           aria-modal="true"
           aria-labelledby="ai-twin-header"
         >
-          <div className="flex items-center justify-between px-5 py-3 bg-white/[0.04] backdrop-blur-md border-b border-white/10">
+          <div className="flex items-center justify-between px-5 py-3 bg-zinc-950/25 backdrop-blur-md border-b border-white/10">
             <h2 id="ai-twin-header" className="font-semibold text-lg">
               Abdrezak's Twin
             </h2>
@@ -588,7 +588,7 @@ export default function PortfolioAiTwin() {
           </div>
 
           {/* Header: Mode badge and Clear button */}
-          <div className="px-5 py-2 flex items-center gap-2.5 bg-white/[0.04] backdrop-blur-md border-b border-white/10">
+          <div className="px-5 py-2 flex items-center gap-2.5 bg-zinc-950/25 backdrop-blur-md border-b border-white/10">
             <span className="px-2 py-1 text-xs font-medium rounded">
               {mode === "llm" ? (
                 <span className="ai-twin-mode-badge mode-llm">
@@ -643,7 +643,7 @@ export default function PortfolioAiTwin() {
 
           {/* Chat area with role="log" and aria-live="polite" */}
           <div
-            className="flex-1 overflow-y-auto scroll-pt-3 py-3 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0"
+            className="flex-1 overflow-y-auto scroll-pt-3 py-3 scrollbar-thin scrollbar-emerald-600 dark:scrollbar-zinc-700 min-h-0 bg-transparent"
             role="log"
             aria-live="polite"
             ref={(ref) => {
@@ -652,13 +652,13 @@ export default function PortfolioAiTwin() {
           >
             {/* Empty / Welcome State */}
             {messages.length === 0 && !isStreaming && (
-              <div className="rounded-2xl border border-white/10 bg-white/[0.05] backdrop-blur-md px-4 sm:px-5 py-4 space-y-3">
+              <div className="rounded-2xl border border-white/10 bg-transparent px-4 sm:px-5 py-4 space-y-3">
                 <p className="mb-3">{INITIAL_GREETING}</p>
                 <div className="flex flex-wrap gap-2.5 min-h-[120px]">
                   {STARTER_PROMPTS.map((prompt, i) => (
                     <button
                       key={i}
-                      className="flex rounded-xl border border-white/10 bg-zinc-950/45 backdrop-blur-md hover:border-emerald-400/40 px-4 sm:px-5 py-2 text-sm text-emerald-400 transition-colors"
+                      className="flex rounded-xl border border-white/10 bg-zinc-950/25 backdrop-blur-md hover:border-emerald-400/40 px-4 sm:px-5 py-2 text-sm text-emerald-400 transition-colors"
                       onClick={() => handleStarterPrompt(prompt)}
                       aria-label={prompt}
                     >
@@ -677,7 +677,7 @@ export default function PortfolioAiTwin() {
                 {/* Last user message waiting for response (streaming indicator) */}
                 {isStreaming &&
                 messages[messages.length - 1].role === "user" && (
-                  <div className="p-4 rounded-lg bg-white/[0.05] backdrop-blur-md border border-white/10 text-zinc-400 text-sm max-w-[chalkboard]">
+                  <div className="p-4 rounded-lg bg-zinc-900/[0.92] backdrop-blur-md border border-white/[0.12] text-zinc-400 text-sm max-w-[chalkboard]">
                     <p className="mb-2">Thinking…</p>
                     <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -689,7 +689,7 @@ export default function PortfolioAiTwin() {
                 {!isStreaming &&
                 messages.length > 0 &&
                 messages[messages.length - 1].role === "user" && (
-                  <div className="p-4 rounded-lg bg-white/[0.05] backdrop-blur-md border border-white/10 text-zinc-400 text-sm max-w-[chalkboard]">
+                  <div className="p-4 rounded-lg bg-zinc-900/[0.92] backdrop-blur-md border border-white/[0.12] text-zinc-400 text-sm max-w-[chalkboard]">
                     <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-xs">
@@ -767,7 +767,7 @@ export default function PortfolioAiTwin() {
           )}
 
           {/* Footer: Input + Send */}
-          <div className="px-5 py-3 bg-zinc-950/50 backdrop-blur-md border-t border-white/15 flex gap-2.5">
+          <div className="px-5 py-3 bg-zinc-950/35 backdrop-blur-md border-t border-white/15 flex gap-2.5">
             <input
               ref={(ref) => {
                 if (ref) inputRef.current = ref;
@@ -797,7 +797,7 @@ export default function PortfolioAiTwin() {
                 }
               }}
               value={inputValue}
-              className="flex-1 rounded-lg border border-white/15 bg-white/[0.06] backdrop-blur-md px-3 py-2 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
+              className="flex-1 rounded-lg border border-white/15 bg-zinc-950/35 backdrop-blur-md px-3 py-2 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
               placeholder="Type a message…"
               maxLength={MAX_CHARS}
               disabled={isStreaming}
@@ -818,7 +818,7 @@ export default function PortfolioAiTwin() {
             ) : (
               <button
                 disabled={!inputValue.trim()}
-                className="flex-shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
+                className="flex-shrink-0 rounded-lg border border-white/15 bg-zinc-900/60 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800/80 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
                 onClick={() => {
                   const val = inputRef.current?.value.trim();
                   if (val) {
