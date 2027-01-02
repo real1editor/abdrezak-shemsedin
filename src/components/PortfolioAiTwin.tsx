@@ -797,7 +797,7 @@ export default function PortfolioAiTwin() {
                 }
               }}
               value={inputValue}
-              className="flex-1 rounded-lg border border-white/15 bg-zinc-950/35 backdrop-blur-md px-3 py-2 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
+              className="ai-twin-input flex-1 rounded-lg border border-white/[0.08] bg-zinc-950/35 backdrop-blur-md px-3 py-2 text-sm text-white placeholder:text-zinc-400 transition-colors focus:outline-none focus-visible:border-white/20 focus-visible:ring-1 focus-visible:ring-white/15"
               placeholder="Type a message…"
               maxLength={MAX_CHARS}
               disabled={isStreaming}
