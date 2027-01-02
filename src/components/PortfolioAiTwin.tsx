@@ -83,6 +83,8 @@ function escapeRegExp(text: string): string {
 /**
  * Render safe links: only https:, mailto:, tel: are allowed.
  * Disallowed schemes are replaced with plain text.
+ * Links are rendered as clean <a> elements with safe rel/target
+ * and clean labels — no raw "[text](url)" or stray ")-" artifacts.
  */
 function renderLinksSafely(
   text: string,
@@ -106,8 +108,9 @@ function renderLinksSafely(
     if (!isAllowedUrlScheme(link.href)) {
       // Replace disallowed link text with plain term only (no href).
       const safeTerm = escapeHtml(link.term);
+      // Avoid leaving dangling parentheses or ")-" artifacts.
       result = result.replace(
-        new RegExp(`(${escapeRegExp(link.term)})`, "gi"),
+        new RegExp(`(${escapeRegExp(link.term)})(\s*[()])?`, "gi"),
         safeTerm,
       );
       continue;
@@ -120,9 +123,16 @@ function renderLinksSafely(
       + 'rel="noopener noreferrer" '
       + '>' + safeTerm + "</a>";
     // Only replace exact term matches, case-insensitive.
+    // Wrap in parentheses only if the original term had them, to avoid ")-" artifacts.
+    const termWithParens = link.term.match(/^(.+)[)\]][\)]*$/);
+    const replaceStr = termWithParens
+      ? replacement + termWithParens[1].match(/[\]\)]$/)
+        ? ""
+        : "(" + termWithParens[1].replace(/[\]\)]/g, "") + ")"
+      : replacement;
     result = result.replace(
-      new RegExp(`(${escapeRegExp(link.term)})`, "gi"),
-      replacement,
+      new RegExp(`(${escapeRegExp(link.term)})(\s*[()])?`, "gi"),
+      replaceStr,
     );
   }
 

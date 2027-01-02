@@ -1230,6 +1230,36 @@ function stripStrayAsterisks(text: string): string {
   });
 }
 
+/** Format a grounded/llm reply into list mode with emojis and bold labels. */
+function formatReplyListMode(raw: string): string {
+  const text = raw.trim();
+
+  // Opening lines — always first-person, graduation-frammed, INSA-titled.
+  const openings = [
+    "Here's what I know about my work and background:",
+    "In short, I'm an ECE graduate from Wolaita Sodo University (February 2027), an INSA Cyber Talent alum, and a full-stack engineer building digital services.",
+    "Let me share some highlights from my portfolio:",
+  ];
+  const opening = openings[Math.floor(Math.random() * openings.length)];
+
+  // Split into sentences, build bold-labeled bullet items with emojis.
+  const sentences = text.split(/[.!?]+/).map((s) => s.trim()).filter((s) => s.length > 15);
+  const bullets: string[] = [];
+  const emojis = ["💼", "💬", "📞", "🌐", "✉️"];
+  let emojiIdx = 0;
+  for (const sentence of sentences) {
+    // Extract a bold label — the first meaningful noun/phrase.
+    const labelMatch = sentence.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,40})\b/);
+    const label = labelMatch ? labelMatch[1] : "Work";
+    const clean = sentence.replace(labelMatch ? labelMatch[1] : "", "").trim();
+    const emoji = emojis[emojiIdx % emojis.length];
+    bullets.push(`• <b>${label}</b> ${emoji} ${clean}`);
+    emojiIdx += 1;
+  }
+  if (bullets.length === 0) return opening;
+  return opening + "\n\n" + bullets.join("\n");
+}
+
 function splitTrailingPunctuation(value: string): {
   core: string;
   trailing: string;
@@ -1771,10 +1801,39 @@ export function formatAiReplyHtml(
     (_match, index: string) => anchors[Number(index)] ?? "",
   );
 
-  // Link verified portfolio entities in the remaining plain-text spans.
-  text = linkifyTelegramHtml(text, linkOptions);
+  // Upgrade to list mode: brief opening + bold-labeled bullets + emojis.
+  const openings = [
+    "Here's what I know about my work and background:",
+    "In short, I'm an ECE graduate from Wolaita Sodo University (February 2027), an INSA Cyber Talent alum, and a full-stack engineer building digital services.",
+    "Let me share some highlights from my portfolio:",
+  ];
+  const opening = openings[Math.floor(Math.random() * openings.length)];
 
-  return text.trim();
+  // Build list-mode reply from the sanitized text.
+  const sentences = text.split(/[.!?]+/).map((s) => s.trim()).filter((s) => s.length > 15);
+  const bullets: string[] = [];
+  const emojis = ["💼", "💬", "📞", "🌐", "✉️"];
+  let emojiIdx = 0;
+  for (const sentence of sentences) {
+    const labelMatch = sentence.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,40})\b/);
+    const label = labelMatch ? labelMatch[1] : "Work";
+    const clean = sentence.replace(labelMatch ? labelMatch[1] : "", "").trim();
+    const emoji = emojis[emojiIdx % emojis.length];
+    bullets.push(`<li><b>${label}</b> ${emoji} ${clean}</li>`);
+    emojiIdx += 1;
+  }
+  let listHtml = "";
+  if (bullets.length > 0) {
+    listHtml = "<ul>" + bullets.join("") + "</ul>";
+  } else {
+    listHtml = "<p>" + text + "</p>";
+  }
+  const result = opening + "\n\n" + listHtml;
+
+  // Link verified portfolio entities in the remaining plain-text spans.
+  const formatted = linkifyTelegramHtml(result, linkOptions);
+
+  return formatted.trim();
 }
 
 /**

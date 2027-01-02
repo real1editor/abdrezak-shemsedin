@@ -203,9 +203,10 @@ export async function webAiTwinReply({
 // ---------------------------------------------------------------------------
 
 /**
- * Format the AI twin reply for the web channel.  Strips any raw bracketed
- * `[Label](url)` patterns and ensures the reply is safe for direct text
- * display or for running through a separate HTML sanitizer.
+ * Format the AI twin reply for the web channel.
+ * Produces a brief engaging opening line, scannable bullet lists with
+ * bold labels and tasteful emojis, and clear spacing — no dense paragraphs
+ * and no raw markdown leaks.
  */
 export function formatWebAiReply(raw: string): string {
   // Strip any leftover raw Markdown/bracket links that might have escaped
@@ -217,9 +218,39 @@ export function formatWebAiReply(raw: string): string {
     }
     return "";
   });
+
   // Collapse multiple spaces.
   text = text.replace(/\s{2,}/g, " ").trim();
-  return text;
+
+  // Upgrade to list mode: brief opening line + bullet lists with bold labels + emojis.
+  const openingLines = [
+    "Here's what I know about my work and background:",
+    "In short, I'm an ECE graduate from Wolaita Sodo University (February 2027), an INSA Cyber Talent alum, and a full-stack engineer building digital services.",
+    "Let me share some highlights from my portfolio:",
+  ];
+  const opening = openingLines[Math.floor(Math.random() * openingLines.length)];
+
+  // Build bullet items from sentences — bold key terms and add emojis.
+  const bulletize = (text: string): string => {
+    // Split on periods, exclamation points, and question marks to get sentences.
+    const sentences = text.split(/[.!?]+/).map((s) => s.trim()).filter((s) => s.length > 20);
+    const bullets: string[] = [];
+    const emojis = ["💼", "💬", "📞", "🌐", "✉️"];
+    let emojiIdx = 0;
+    for (const sentence of sentences) {
+      // Extract a bold label — the first capitalized phrase or key noun.
+      const labelMatch = sentence.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,30})\b/);
+      const label = labelMatch ? labelMatch[1] : "Project";
+      const cleanSentence = sentence.replace(labelMatch ? labelMatch[1] : sentence, "").trim();
+      const emoji = emojis[emojiIdx % emojis.length];
+      bullets.push(`• <b>${label}</b> ${emoji} ${cleanSentence}`);
+      emojiIdx += 1;
+    }
+    if (bullets.length === 0) return text;
+    return opening + "\n\n" + bullets.join("\n");
+  };
+
+  return bulletize(text);
 }
 
 // ---------------------------------------------------------------------------
