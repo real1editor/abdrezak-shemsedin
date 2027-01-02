@@ -665,7 +665,7 @@ export default function PortfolioAiTwin() {
   // Trigger button: hidden when drawer is open
   const showTrigger = !open;
   const triggerClass = showTrigger
-    ? "fixed bottom-4 right-4 sm:right-6 z-50 flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
+    ? "fixed bottom-4 right-4 sm:right-6 z-50 flex items-center gap-2.5 rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2"
     : "hidden";
 
   // Drawer anchor classes with pt-3/pb-4 scroll padding.
@@ -714,7 +714,7 @@ export default function PortfolioAiTwin() {
           </div>
 
           {/* Header: Mode badge and Clear button */}
-          <div className="px-5 py-2 flex items-center gap-2">
+          <div className="px-5 py-2 flex items-center gap-2.5">
             <span className="px-2 py-1 text-xs font-medium rounded">
               {mode === "llm" ? (
                 <span className="ai-twin-mode-badge mode-llm">
@@ -780,11 +780,11 @@ export default function PortfolioAiTwin() {
             {messages.length === 0 && !isStreaming && (
               <div className="rounded-2xl border border-white/15 bg-zinc-900/90 p-4 sm:px-5 py-4 space-y-3 px-4 sm:px-5">
                 <p className="mb-3">{INITIAL_GREETING}</p>
-                <div className="flex flex-wrap gap-2 min-h-[120px]">
+                <div className="flex flex-wrap gap-2.5 min-h-[120px]">
                   {STARTER_PROMPTS.map((prompt, i) => (
                     <button
                       key={i}
-                      className="flex rounded-xl border border-white/10 bg-zinc-950/70 hover:border-emerald-400/40 px-3 py-1.5 text-sm text-emerald-400 transition-colors"
+                      className="flex rounded-xl border border-white/10 bg-zinc-950/70 hover:border-emerald-400/40 px-4 sm:px-5 py-2 text-sm text-emerald-400 transition-colors"
                       onClick={() => handleStarterPrompt(prompt)}
                       aria-label={prompt}
                     >
@@ -805,7 +805,7 @@ export default function PortfolioAiTwin() {
                 messages[messages.length - 1].role === "user" && (
                   <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
                     <p className="mb-2">Thinking…</p>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     </div>
                   </div>
@@ -816,7 +816,7 @@ export default function PortfolioAiTwin() {
                 messages.length > 0 &&
                 messages[messages.length - 1].role === "user" && (
                   <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-xs">
                         Abdrezak's AI Twin is typing…
@@ -871,7 +871,7 @@ export default function PortfolioAiTwin() {
                   d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 5 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H2a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.7 5a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H4a1.65 1.65 0 0 0 1 1.51v.09a1.65 1.65 0 0 0 1 1.82l.06.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51H21a2 2 0 0 1 2 2 2 2 0 0 1 2 2h.09a1.65 1.65 0 0 0 .33 1.82z"
               /></svg>
               <span>{error}</span>
-              <div className="ml-auto flex gap-2">
+              <div className="ml-auto flex gap-2.5">
                 <button
                   className="text-red-400 hover:underline text-xs underline-offset-2"
                   onClick={() => setError(null)}
@@ -893,7 +893,7 @@ export default function PortfolioAiTwin() {
           )}
 
           {/* Footer: Input + Send */}
-          <div className="px-5 py-3 border-t border-emerald-200 dark:border-zinc-700 flex gap-2">
+          <div className="px-5 py-3 border-t border-emerald-200 dark:border-zinc-700 flex gap-2.5">
             <input
               ref={(ref) => {
                 if (ref) inputRef.current = ref;
