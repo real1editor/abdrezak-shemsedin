@@ -140,7 +140,7 @@ function shouldInjectLinks(message) {
   if (/ (?:website|mini app|mini-app|bot|handle|link|url|@ashakimo)/i.test(message)) {
     return true;
   }
-  if /^(hi|hello|ok|thanks)\b/.test(message.trim().toLowerCase()) {
+  if (/^(hi|hello|ok|thanks)\b/.test(message.trim().toLowerCase())) {
     return false;
   }
   return true;
@@ -271,8 +271,8 @@ function inlineSanitizeAiReply(raw, explicitlyRequested) {
   text = text.replace(/\b(?:he|she)\s+isn['’]t\b/gi, "I'm not");
   text = text.replace(/\b(?:he|she)\s+hasn['’]t\b/gi, "I haven't");
   text = text.replace(/\bhis\b/gi, "my");
-  text = text.replace /\bhim\b/gi, "me";
-  text = text.replace /\b(?:he|she)\b/gi, "I";
+  text = text.replace(/\bhim\b/gi, "me");
+  text = text.replace(/\b(?:he|she)\b/gi, "I");
 
   // Normalize RAG pipelines and CrewAI
   text = text.replace(/\bRAG\s+pipelines\b/gi, "knowledge retrieval");

@@ -579,7 +579,7 @@ export default function PortfolioAiTwin() {
               Abdrezak's Twin
             </h2>
             <button
-              className="p-2 rounded-lg hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              className="rounded-lg p-2 text-zinc-200 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"
               onClick={() => setOpen(false)}
               aria-label="Close chat"
             >
