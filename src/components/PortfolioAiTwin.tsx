@@ -690,7 +690,7 @@ export default function PortfolioAiTwin() {
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 group min-h-11 min-w-11 rounded-full appearance-none bg-transparent border-0 shadow-none transition-transform duration-150 ease-out"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 group min-h-11 min-w-11 appearance-none bg-transparent border-0 shadow-none transition-transform duration-150 ease-out"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
