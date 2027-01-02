@@ -684,7 +684,7 @@ export default function PortfolioAiTwin() {
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
-        <Sparkles className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
+        <Sparkles className="h-6 w-6 shrink-0 text-emerald-400" aria-hidden="true" />
         <span className="ml-2 text-sm font-medium text-emerald-300 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 active:opacity-100 whitespace-nowrap">Ask me</span>
       </button>
 
