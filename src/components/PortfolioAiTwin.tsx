@@ -680,13 +680,13 @@ export default function PortfolioAiTwin() {
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 inline-flex items-center justify-center gap-1 appearance-none bg-transparent border-0 shadow-none transition-none"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 group min-h-11 min-w-11 rounded-full appearance-none bg-transparent border-0 shadow-none transition-none"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
-        <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-        <span className="absolute left-0 right-0 max-w-0 max-h-[] overflow-hidden opacity-0 transition-opacity duration-150 group-hover:max-w-[5.5rem] group-hover:opacity-100 focus-visible:max-w-[5.5rem] focus-visible:opacity-100 whitespace-nowrap">Ask me</span>
+        <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 shrink-0 text-emerald-400" aria-hidden="true" />
+        <span className="inline-flex items-center justify-center pointer-events-none max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover:ml-1.5 group-hover:max-w-[6rem] group-focus-visible:ml-1.5 group-focus-visible:max-w-[6rem] group-focus-visible:opacity-100 whitespace-nowrap">Ask me</span>
       </button>
     )}
 
