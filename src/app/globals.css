@@ -313,6 +313,12 @@ summary:focus-visible {
   border-radius: 6px;
 }
 
+/* AI Twin composer uses its own hairline focus state instead of the global outline. */
+input.ai-twin-input:focus-visible {
+  outline: none;
+  border-radius: inherit;
+}
+
 @keyframes floatBadge {
   0%,
   100% {
