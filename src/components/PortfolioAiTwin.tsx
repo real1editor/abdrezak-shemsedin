@@ -560,7 +560,7 @@ export default function PortfolioAiTwin() {
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
-        <Sparkles className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 shrink-0 text-emerald-400 origin-center scale-100 transition-transform duration-200 hover:scale-125 focus-visible:scale-125 active:scale-95" aria-hidden="true" />
+        <Sparkles className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 lg:h-9 lg:w-9 shrink-0 text-emerald-400 origin-center scale-100 transition-transform duration-200 hover:scale-125 focus-visible:scale-125 active:scale-95" aria-hidden="true" />
       </button>
     )}
 
