@@ -200,7 +200,8 @@ export default function PortfolioAiTwin() {
 
   const STARTER_PROMPTS = [
     "What are your top full-stack & AI projects?",
-    "Tell me about your ECE & INSA Cyber Talent background",
+    "Tell me about your ECE background",
+    "Tell me about your INSA Cyber Talent background",
     "Which projects use Next.js, Supabase, or Kotlin?",
     "How can I hire or contact you?",
   ];
