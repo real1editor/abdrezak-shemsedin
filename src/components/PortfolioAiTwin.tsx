@@ -669,7 +669,7 @@ export default function PortfolioAiTwin() {
     : "hidden";
 
   // Drawer anchor classes with pt-3/pb-4 scroll padding.
-  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-[var(--background)] shadow-2xl pt-3 pb-4";
+  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-zinc-950/65 backdrop-blur-xl border border-white/15 shadow-2xl pt-3 pb-4 space-y-3";
 
   // Render.
   return (
@@ -779,7 +779,7 @@ export default function PortfolioAiTwin() {
           >
             {/* Empty / Welcome State */}
             {messages.length === 0 && !isStreaming && (
-              <div className="rounded-2xl border border-white/15 bg-zinc-900/90 p-4 space-y-2.5 px-4">
+              <div className="rounded-2xl border border-white/15 bg-zinc-900/90 p-4 sm:px-5 py-4 space-y-3 px-4 sm:px-5">
                 <p className="mb-3">{INITIAL_GREETING}</p>
                 <div className="flex flex-wrap gap-2 min-h-[120px]">
                   {STARTER_PROMPTS.map((prompt, i) => (
