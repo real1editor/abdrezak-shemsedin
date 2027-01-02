@@ -679,7 +679,7 @@ export default function PortfolioAiTwin() {
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 inline-flex items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-900/80 backdrop-blur transition-width duration-200 ease-out group h-11 w-11 group-hover:w-24 focus-visible:w-24 active:w-24"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 inline-flex items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-900/80 backdrop-blur transition-width duration-200 ease-out group overflow-hidden h-11 w-11 group-hover:w-24 focus-visible:w-24 active:w-24"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
