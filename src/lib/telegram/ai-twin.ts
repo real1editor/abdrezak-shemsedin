@@ -1769,10 +1769,26 @@ export function formatAiReplyHtml(
   text = text.replace(/`([^`\n]+)`/g, "<code>$1</code>");
 
   // Markdown links (URLs are already HTML-escaped by escapeHtml).
+  // Only allowlisted https:, mailto:, and tel: targets become real anchors.
   text = text.replace(
-    /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2">$1</a>',
+    /\[([^\]\n]+)\]\(((?:https:\/\/|mailto:|tel:)[^)\s]+)\)/g,
+    (_match, label: string, href: string) => {
+      const index = anchors.length;
+      anchors.push(`<a href="${href}">${label}</a>`);
+      return `\u0000AI_TWIN_HTML_ANCHOR_${index}\u0000`;
+    },
   );
+  // Drop any remaining (disallowed) Markdown links to plain labels — never
+  // leak raw [label](url) text.
+  text = text.replace(/\[([^\]\n]+)\]\([^)\n]*\)/g, "$1");
+
+  // Remove duplicate parenthetical URLs and stray ")-" artifacts.
+  text = text.replace(
+    /\s*\(\s*(?:https:\/\/|mailto:|tel:)[^()\s]*\s*\)/gi,
+    "",
+  );
+  text = text.replace(/\)\s*-\s*/g, ") ");
+  text = text.replace(/\(\s*\)/g, "");
 
   // Bold + headings.
   text = text.replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>");
@@ -1796,30 +1812,31 @@ export function formatAiReplyHtml(
     (_match, index: string) => codeSegments[Number(index)] ?? "",
   );
 
-  text = text.replace(
-    /\u0000AI_TWIN_HTML_ANCHOR_(\d+)\u0000/g,
-    (_match, index: string) => anchors[Number(index)] ?? "",
-  );
-
   // Upgrade to list mode: brief opening + bold-labeled bullets + emojis.
-  const openings = [
-    "Here's what I know about my work and background:",
-    "In short, I'm an ECE graduate from Wolaita Sodo University (February 2027), an INSA Cyber Talent alum, and a full-stack engineer building digital services.",
-    "Let me share some highlights from my portfolio:",
-  ];
-  const opening = openings[Math.floor(Math.random() * openings.length)];
+  // Keep HTML anchor placeholders protected until AFTER sentence splitting so
+  // URLs/attributes are never split on punctuation.
+  const opening =
+    "Here's what I know about my work and background — I'm an ECE graduate from Wolaita Sodo University with graduation in February 2027, and an INSA Cyber Talent alum building digital services.";
 
   // Build list-mode reply from the sanitized text.
-  const sentences = text.split(/[.!?]+/).map((s) => s.trim()).filter((s) => s.length > 15);
+  const sentences = text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
   const bullets: string[] = [];
   const emojis = ["💼", "💬", "📞", "🌐", "✉️"];
   let emojiIdx = 0;
   for (const sentence of sentences) {
-    const labelMatch = sentence.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,40})\b/);
-    const label = labelMatch ? labelMatch[1] : "Work";
-    const clean = sentence.replace(labelMatch ? labelMatch[1] : "", "").trim();
+    if (/^[\s\-—–•*:;,./|]+$/.test(sentence)) continue;
+    const labelMatch = sentence.match(/^([A-Z][a-zA-Z0-9&'’()\- ]{2,28}?)\s*(?::|\s+—|\s+–|\s+-\s+)\s*(.+)$/);
     const emoji = emojis[emojiIdx % emojis.length];
-    bullets.push(`<li><b>${label}</b> ${emoji} ${clean}</li>`);
+    if (labelMatch && labelMatch[2]) {
+      bullets.push(
+        `<li><b>${labelMatch[1].trim()}</b> ${emoji} ${labelMatch[2].trim()}</li>`,
+      );
+    } else {
+      bullets.push(`<li>${emoji} ${sentence}</li>`);
+    }
     emojiIdx += 1;
   }
   let listHtml = "";
@@ -1830,8 +1847,14 @@ export function formatAiReplyHtml(
   }
   const result = opening + "\n\n" + listHtml;
 
+  // Restore trusted anchors after list building.
+  const withAnchors = result.replace(
+    /\u0000AI_TWIN_HTML_ANCHOR_(\d+)\u0000/g,
+    (_match, index: string) => anchors[Number(index)] ?? "",
+  );
+
   // Link verified portfolio entities in the remaining plain-text spans.
-  const formatted = linkifyTelegramHtml(result, linkOptions);
+  const formatted = linkifyTelegramHtml(withAnchors, linkOptions);
 
   return formatted.trim();
 }

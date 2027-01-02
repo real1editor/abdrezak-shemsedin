@@ -155,18 +155,18 @@ function validatePayload(body: unknown): {
 // ---------------------------------------------------------------------------
 
 function stripRawBracketLinks(text: string): string {
-  return text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, target) => {
-    // Only keep trusted portfolio URLs; otherwise drop the link.
-    if (
-      target.startsWith("https://abdrezak-shemsedin.vercel.app") ||
-      target.startsWith("https://t.me/ashakimoBot") ||
-      target.startsWith("mailto:") ||
-      target.startsWith("tel:")
-    ) {
-      return `[${label}](${target})`;
-    }
-    return label; // drop raw URL, keep just the label
+  let out = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string) => {
+    // Never return raw Markdown "[label](url)"; keep only the clean label.
+    return label.replace(/[\]\)]+$/, "").trim();
   });
+  // Remove duplicate parenthetical URLs left behind after link conversion.
+  out = out.replace(
+    /\s*\(\s*(?:https?:\/\/|mailto:|tel:)[^()\s]*\s*\)/gi,
+    "",
+  );
+  // Avoid ")-" artifacts.
+  out = out.replace(/\)\s*-\s*/g, ") ");
+  return out.replace(/[ \t]{2,}/g, " ").trim();
 }
 
 // ---------------------------------------------------------------------------
@@ -251,51 +251,64 @@ export async function POST(request: Request): Promise<Response> {
 
   // 4. Run the AI twin reply.
   const { messages, locale, stream } = validation;
-  // validation.valid=true guarantees messages is a non-empty array.
-
-  // Build the message string from the latest user message + history.
-  // We concatenate in reverse order (latest first) for the twin.
-  let conversationText = "";
-  for (let i = messages!.length - 1; i >= 0; i -= 1) {
-    const m = messages![i];
-    const prefix = m.role === "user" ? "User" : "AI Twin";
-    conversationText += `${prefix}: ${m.content}\n`;
+  // validation.valid=true guarantees messages is an array; use the latest
+  // user turn as the prompt and pass only earlier turns as history so the
+  // model never receives the current user turn twice.
+  if (!messages || messages.length === 0) {
+    return new Response(
+      JSON.stringify({ ok: false, error: "No messages provided." }),
+      {
+        status: 400,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        },
+      },
+    );
   }
-  conversationText += `User: ${messages![messages!.length - 1].content}\n`;
+
+  const latestMessage = messages[messages.length - 1];
+  const historyMessages = messages.slice(0, -1);
 
   try {
     const result = await webAiTwinReply({
-      message: conversationText,
+      message: latestMessage.content,
       locale,
-      history: messages!.map((m) => ({
+      history: historyMessages.map((m) => ({
         role: m.role,
         content: m.content,
       })),
       explicitlyRequested: false, // web default: no unrequested CTAs
     });
 
+    // Single formatting pass shared by BOTH streaming and finalized replies.
+    // This is the critical fix: previously only the JSON branch called
+    // formatWebAiReply(), so SSE deltas streamed raw Markdown/links/text.
+    const formattedReply = formatWebAiReply(result.reply);
+
     if (stream) {
       // Support SSE / chunked text streaming.
       const encoder = new TextEncoder();
-      const stream = new ReadableStream<string>({
+      const eventStream = new ReadableStream<Uint8Array>({
         async start(controller) {
+          const send = (payload: string) => {
+            controller.enqueue(encoder.encode(payload));
+          };
           try {
-            // Send mode meta event first.
-            const modeData = `{ "mode": "${result.mode}" }`;
-            controller.enqueue(`data: ${modeData}\n\n`);
-            // Send the reply as plain UTF-8 SSE delta events (no base64).
-            // The line text is already a UTF-8 string; send it directly in the
-            // SSE `data:` field without base64 encoding.
-            const lines = result.reply.split("\n");
-            for (const line of lines) {
-              const data = `{ "delta": "${line}" }`;
-              controller.enqueue(`data: ${data}\n\n`);
+            // Send mode meta event first (valid JSON so any client can parse).
+            send(`data: ${JSON.stringify({ mode: result.mode })}\n\n`);
+            // Send the formatted reply as properly JSON-escaped SSE deltas.
+            // Each line keeps its newline so multi-line lists never collapse
+            // into one paragraph on the client.
+            const lines = formattedReply.split("\n");
+            for (let index = 0; index < lines.length; index += 1) {
+              const delta =
+                index < lines.length - 1 ? `${lines[index]}\n` : lines[index];
+              send(`data: ${JSON.stringify({ delta })}\n\n`);
             }
-            controller.enqueue(`data: { "done": true }\n\n`);
-          } catch (err) {
-            controller.error(
-              new Error("Streaming error"),
-            );
+            send(`data: ${JSON.stringify({ done: true })}\n\n`);
+          } catch {
+            controller.error(new Error("Streaming error"));
           } finally {
             controller.close();
           }
@@ -305,7 +318,7 @@ export async function POST(request: Request): Promise<Response> {
         },
       });
 
-      return new Response(stream, {
+      return new Response(eventStream, {
         status: 200,
         headers: {
           "Content-Type": "text/event-stream",
@@ -316,8 +329,6 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // Non-streaming: return clean JSON with mode.
-    const formattedReply = formatWebAiReply(result.reply);
-
     return new Response(
       JSON.stringify({
         ok: true,
@@ -344,19 +355,18 @@ export async function POST(request: Request): Promise<Response> {
     if (stream) {
       // Fallback SSE.
       const encoder = new TextEncoder();
-      const stream = new ReadableStream<string>({
+      const eventStream = new ReadableStream<Uint8Array>({
         async start(controller) {
+          const send = (payload: string) => {
+            controller.enqueue(encoder.encode(payload));
+          };
           try {
             // Send mode meta event.
-            controller.enqueue(`data: { "mode": "${fallbackMode}" }\n\n`);
-            // Send plain UTF-8 delta.
-            // The fallback reply is already a plain string; send it directly
-            // in the SSE `data:` field without base64 encoding.
-            controller.enqueue(
-              `{ "delta": "${fallbackReply}" }\n\n`,
-            );
-            controller.enqueue(`data: { "done": true }\n\n`);
-          } catch (err) {
+            send(`data: ${JSON.stringify({ mode: fallbackMode })}\n\n`);
+            // Send plain UTF-8 delta as valid SSE + valid JSON.
+            send(`data: ${JSON.stringify({ delta: fallbackReply })}\n\n`);
+            send(`data: ${JSON.stringify({ done: true })}\n\n`);
+          } catch {
             controller.error(new Error("Streaming error"));
           } finally {
             controller.close();
@@ -366,7 +376,7 @@ export async function POST(request: Request): Promise<Response> {
           // Client closed the connection.
         },
       });
-      return new Response(stream, {
+      return new Response(eventStream, {
         status: 200,
         headers: {
           "Content-Type": "text/event-stream",

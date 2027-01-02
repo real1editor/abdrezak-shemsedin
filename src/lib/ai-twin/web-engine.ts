@@ -15,6 +15,9 @@ import { getPortfolioKnowledge } from "@/lib/telegram/portfolio-knowledge";
 import { buildSystemPrompt } from "@/lib/telegram/ai-twin";
 import { sanitizeAiReply } from "@/lib/telegram/ai-twin";
 import { buildPortfolioLinkRegistry } from "@/lib/telegram/linkifier";
+import { formatWebAiReply } from "@/lib/ai-twin/format";
+
+export { formatWebAiReply } from "@/lib/ai-twin/format";
 
 // ---------------------------------------------------------------------------
 // Web persona configuration
@@ -151,15 +154,31 @@ export async function webAiTwinReply({
 
   if (!hasLlm || mode !== "llm") {
     // Grounded fallback: use portfolio knowledge only, no LLM call.
-    // Build a reply using the portfolio knowledge snapshot.
     const knowledge = getPortfolioKnowledge();
-    const portfolioText = Object.entries(knowledge)
-      .filter(([key]) => typeof knowledge[key as keyof typeof knowledge] === "string")
-      .map(([key, val]) => `${key}: ${val}`)
-      .join("\n");
+    const identity = knowledge.identity;
+    const featuredProjects = knowledge.projects
+      .filter((project) => project.featured)
+      .slice(0, 3)
+      .map((project) => project.title);
+    const pillarTitles = knowledge.pillars
+      .slice(0, 3)
+      .map((pillar) => pillar.title);
 
-    // Construct a simple grounded reply using available portfolio facts.
-    rawReply = portfolioText || "I'm the AI twin of Abdrezak Shemsedin — ask about my projects, education, or services.";
+    const facts = [
+      `I'm the official AI twin of ${identity.fullName}.`,
+      identity.education?.summary
+        ? `I'm an ECE graduate from ${identity.education.institution} with graduation in ${identity.education.expectedGraduation}.`
+        : "I'm an ECE graduate from Wolaita Sodo University with graduation in February 2027.",
+      "I'm also an INSA Cyber Talent Summer Camp 2026 graduate (Development & Emerging Technologies track).",
+      featuredProjects.length > 0
+        ? `My featured projects include ${featuredProjects.join(", ")}.`
+        : "",
+      pillarTitles.length > 0
+        ? `I build digital services across ${pillarTitles.join(", ")}.`
+        : "",
+    ].filter(Boolean);
+
+    rawReply = facts.join(" ");
     mode = "grounded";
   }
 
@@ -167,6 +186,10 @@ export async function webAiTwinReply({
   // When explicitlyRequested is false (default for web), sanitizeAiReply will
   // strip unverified website/Mini App/bot mentions unless the visitor asked.
   const sanitized = sanitizeAiReply(rawReply, explicitlyRequested);
+  // Apply the shared web formatter here as well so every consumer (route,
+  // tests, future channels) gets allowlisted links + list mode. Formatting is
+  // idempotent, so the API route can safely format again for SSE/JSON.
+  const formatted = formatWebAiReply(sanitized);
 
   // Extract link references from the sanitized reply using the portfolio
   // link registry.  We walk the registry entries and check which ones appear
@@ -191,101 +214,15 @@ export async function webAiTwinReply({
   );
 
   return {
-    reply: sanitized,
+    reply: formatted,
     links: uniqueLinks,
     versionHash: getPortfolioKnowledge().versionHash,
     mode,
   };
 }
 
-// ---------------------------------------------------------------------------
-// Convenience: formatted reply for web (plain text, no HTML anchors leaked)
-// ---------------------------------------------------------------------------
-
-/**
- * Format the AI twin reply for the web channel.
- * Produces a brief engaging opening line, scannable bullet lists with
- * bold labels and tasteful emojis, and clear spacing — no dense paragraphs
- * and no raw markdown leaks.
- */
-export function formatWebAiReply(raw: string): string {
-  // Strip any leftover raw Markdown/bracket links that might have escaped
-  // the sanitizer — we only want verified portfolio anchors.
-  let text = raw.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, target) => {
-    // Only keep verified portfolio links; drop everything else.
-    if (target.startsWith("https://abdrezak-shemsedin.vercel.app") || target.startsWith("https://t.me/ashakimoBot")) {
-      return `[${label}](${target})`;
-    }
-    return "";
-  });
-
-  // Collapse multiple spaces.
-  text = text.replace(/\s{2,}/g, " ").trim();
-
-  // Upgrade to list mode: brief opening line + bullet lists with bold labels + emojis.
-  // Handles multiple text formats: traditional sentences, key: val lists, and dense paragraphs.
-  const openingLines = [
-    "Here's what I know about my work and background:",
-    "In short, I'm an ECE graduate from Wolaita Sodo University (February 2027), an INSA Cyber Talent alum, and a full-stack engineer building digital services.",
-    "Let me share some highlights from my portfolio:",
-  ];
-  const opening = openingLines[Math.floor(Math.random() * openingLines.length)];
-
-  // Improved bulletization: try sentence splitting first, fall back to paragraph parsing.
-  const bulletize = (text: string): string => {
-    // Try splitting on sentence boundaries (.!?) followed by space or end-of-string.
-    const sentencePattern = /(?<=[.!?])\s+/;
-    const sentences = text.split(sentencePattern).map((s) => s.trim()).filter((s) => s.length > 10);
-
-    const bullets: string[] = [];
-    const emojis = ["💼", "💬", "📞", "🌐", "✉️"];
-    let emojiIdx = 0;
-
-    if (sentences.length === 0 || sentences.length === 1 && sentences[0].length > 200) {
-      // Dense paragraph or single long sentence: split by semantic breaks (colon, dash, semicolon)
-      const fallbackChunks = text.split(/[;:]\s*/).map((s) => s.trim()).filter((s) => s.length > 10);
-      for (const chunk of fallbackChunks) {
-        const labelMatch = chunk.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,30})\b/);
-        const label = labelMatch ? labelMatch[1] : "Work";
-        const clean = chunk.replace(labelMatch ? labelMatch[1] as string : "", "").trim();
-        const emoji = emojis[emojiIdx % emojis.length];
-        bullets.push(`• <b>${label}</b> ${emoji} ${clean}`);
-        emojiIdx += 1;
-      }
-    } else {
-      // Normal sentence-based formatting
-      for (const sentence of sentences) {
-        // Skip pure URLs or markdown-like tokens that aren't meaningful content
-        if (sentence.match(/^https?:\/\//i) || sentence.match(/^\[.*\]\(.*\)/)) continue;
-
-        const labelMatch = sentence.match(/\b([A-Z][a-zA-Z0-9&'\-\s]{3,30})\b/);
-        const label = labelMatch ? labelMatch[1] : "Work";
-        const clean = sentence.replace(labelMatch ? labelMatch[1] : sentence, "").trim();
-        // Skip if cleaning removes too much (more than 80% of the sentence)
-        if (clean.length < sentence.length * 0.2) {
-          // Use the whole sentence as a bullet without label
-          const emoji = emojis[emojiIdx % emojis.length];
-          bullets.push(`• ${emoji} ${sentence}`);
-        } else {
-          const emoji = emojis[emojiIdx % emojis.length];
-          bullets.push(`• <b>${label}</b> ${emoji} ${clean}`);
-        }
-        emojiIdx += 1;
-      }
-    }
-
-    if (bullets.length === 0) {
-      // Last resort: return opening + the original text as a single paragraph
-      return opening + " " + text;
-    }
-    return opening + "\n\n" + bullets.join("\n");
-  };
-
-  return bulletize(text);
-}
-
-// ---------------------------------------------------------------------------
-// Export the persona and helper for use by the API route
-// ---------------------------------------------------------------------------
+// formatWebAiReply is re-exported from the client-safe format module above so
+// the API route, web engine, and browser component all share the exact same
+// link-allowlist and list-mode formatting rules.
 
 export { WEB_PERSONA, WEB_SYSTEM_PROMPT, isCasualGreeting, shouldInjectLinks };

@@ -12,6 +12,12 @@ type Message = {
   links?: Array<{ term: string; href: string; kind: string }>;
 };
 
+// Client-safe shared formatter/link sanitizer (no server/node imports).
+import {
+  formatWebAiReply,
+  renderSafeWebHtml,
+} from "@/lib/ai-twin/format";
+
 // ---------- SessionStorage v3 schema ----------
 type SessionV3 = {
   messages: Array<Message>;
@@ -24,122 +30,33 @@ const SESSION_STORAGE_KEY = "ashakimo_web_ai_twin_v3";
 const MAX_MESSAGES_PER_TURN = 10;
 const MAX_CHARS = 1200;
 
-// ---------- Safe link allowlist ----------
-/**
- * Allow URL schemes: https:, mailto:, tel:.
- * Reject: javascript:, data:, chrome:, chrome-extension:, etc.
- */
-function isAllowedUrlScheme(href: string): boolean {
-  try {
-    const url = new URL(href);
-    const scheme = url.protocol.toLowerCase(); // includes the colon, e.g. "https:"
-    return scheme === "https:" || scheme === "mailto:" || scheme === "tel:";
-  } catch {
-    // Malformed URL — reject.
-    return false;
-  }
-}
-
-/**
- * Normalize glued/punctuation spacing in a message:
- * - "text:- more"   → "text: more"
- * - "text.- more"   → "text. more"
- * - "text- more"    → "text more" (glued hyphen treated as dash)
- * Ensure sentences end with proper spacing after . , ! ?.
- */
-function normalizeMessageSpacing(text: string): string {
-  // Fix glued ":-" and ".-" patterns (space after colon/dash that got lost).
-  let result = text.replace(/:\s*-/g, ": ").replace(/\.\s*-/g, ". ");
-  // Fix truly glued "-word" at start (but preserve internal hyphens in words).
-  result = result.replace(/\s+\-\s*/g, " ");
-  // Insert space after . , ! ? only when directly followed by an uppercase letter
-  // (prevents "Next. js" or "Vercel.app" from getting spaced; normal sentences
-  // starting with a capital letter still get proper spacing).
-  result = result.replace(/([.!,?])([A-Z])/g, "$1 $2");
-  // Collapse multiple spaces.
-  result = result.replace(/\s{2,}/g, " ");
-  return result.trim();
-}
-
-/**
- * Escape HTML special characters.
- */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#x27;");
-}
-
-/**
- * Escape a regex string.
- */
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * Render safe links: only https:, mailto:, tel: are allowed.
- * Disallowed schemes are replaced with plain text.
- * Links are rendered as clean <a> elements with safe rel/target
- * and clean labels — no raw "[text](url)" or stray ")-" artifacts.
- */
-function renderLinksSafely(
-  text: string,
-  links: Array<{ term: string; href: string; kind: string }>,
-): string {
-  if (!links || links.length === 0) return text;
-
-  let result = text;
-  const seenHrefs = new Set<string>();
-
-  const sorted = [...links].sort(
-    (a, b) => b.term.length - a.term.length,
-  );
-
-  for (const link of sorted) {
-    // Per-message link deduplication by href.
-    if (seenHrefs.has(link.href)) continue;
-    seenHrefs.add(link.href);
-
-    // Allowlist check: only render if scheme is https:, mailto:, or tel:.
-    if (!isAllowedUrlScheme(link.href)) {
-      // Replace disallowed link text with plain term only (no href).
-      const safeTerm = escapeHtml(link.term);
-      // Avoid leaving dangling parentheses or ")-" artifacts.
-      result = result.replace(
-        new RegExp(`(${escapeRegExp(link.term)})(\s*[()])?`, "gi"),
-        safeTerm,
-      );
-      continue;
-    }
-
-    const safeTerm = escapeHtml(link.term);
-    const replacement = '<a href="' + link.href + '" '
-      + 'class="underline underline-offset-2 underline-emerald-400 '
-      + 'hover:opacity-90 transition-opacity" target="_blank" '
-      + 'rel="noopener noreferrer" '
-      + '>' + safeTerm + "</a>";
-    // Only replace exact term matches, case-insensitive.
-    // Wrap in parentheses only if the original term had them, to avoid ")-" artifacts.
-    const termWithParens = link.term.match(/^(.+)[)\]][\)]*$/);
-    const replaceStr = termWithParens
-      ? replacement + termWithParens[1].match(/[\]\)]$/)
-        ? ""
-        : "(" + termWithParens[1].replace(/[\]\)]/g, "") + ")"
-      : replacement;
-    result = result.replace(
-      new RegExp(`(${escapeRegExp(link.term)})(\s*[()])?`, "gi"),
-      replaceStr,
-    );
-  }
-
-  return result;
-}
-
 // ---------- Message rendering ----------
+/**
+ * Normalize glued/punctuation spacing in text nodes only (never inside HTML
+ * tags/attributes) and preserve newlines so list-mode replies stay scannable.
+ */
+function normalizeSpacingChunk(chunk: string): string {
+  return chunk
+    .replace(/:[ \t]*-/g, ": ")
+    .replace(/\.[ \t]*-/g, ". ")
+    .replace(/[ \t]+-[ \t]*/g, " ")
+    .replace(/([.!,?])([A-Z])/g, "$1 $2")
+    .replace(/[ \t]{2,}/g, " ");
+}
+
+function normalizeMessageSpacing(text: string): string {
+  const parts = text.split(/(<[^>]+>)/g);
+  return parts
+    .map((part) =>
+      part.startsWith("<") && part.endsWith(">")
+        ? part
+        : normalizeSpacingChunk(part),
+    )
+    .join("")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
 /**
  * Convert markdown bullet markers (- or *) at line starts to a filled bullet (• ),
  * preserve single/double newlines, and ensure the rendered content uses
@@ -177,9 +94,10 @@ function renderMessage(
   // Never filter out user messages ("You" cards); only skip truly empty assistant messages.
   if (msg.content.trim() === "" && msg.role !== "user") return null;
   const links = msg.links || [];
-  let processed = renderLinksSafely(msg.content, links);
+  let processed = msg.content;
 
-  // Normalize spacing after text processing.
+  // Normalize spacing before injecting anchors so link URLs/attributes stay
+  // byte-for-byte intact.
   processed = normalizeMessageSpacing(processed);
 
   // Strip trailing route fragments and dangling punctuation from replies.
@@ -189,12 +107,16 @@ function renderMessage(
   // so project/reply lists don't merge into a wall of text.
   processed = formatProjectListings(processed);
 
+  // Final client-side safety net: allowlisted links as real <a> elements,
+  // raw markdown/duplicate parenthetical URLs/" )-" artifacts removed.
+  processed = renderSafeWebHtml(processed, links);
+
   const isUser = msg.role === "user";
-  // User bubble: right-aligned, distinct emerald-tinted card with "You" label.
-  // AI Twin bubble: left-aligned, contained card with "AI Twin" + mode label.
+  // User bubble: right-aligned, distinct emerald-tinted glass card.
+  // AI Twin bubble: left-aligned frosted-glass card.
   const bgClass = isUser
-    ? "bg-emerald-950/60 border-emerald-500/30 rounded-2xl rounded-tr-sm p-4"
-    : "bg-zinc-900/90 border border-white/10 rounded-2xl rounded-tl-sm p-4";
+    ? "bg-white/[0.05] backdrop-blur-md border border-white/10 ring-1 ring-emerald-400/20 rounded-2xl rounded-tr-sm p-4"
+    : "bg-white/[0.05] backdrop-blur-md border border-white/10 rounded-2xl rounded-tl-sm p-4";
   const alignClass = isUser ? "self-end" : "self-start";
   // User message: render text directly (no "You" prefix); use dangerouslySetInnerHTML for links.
   const displayContent = isUser
@@ -363,169 +285,111 @@ export default function PortfolioAiTwin() {
 
         let accumulatedReply = "";
         let parsedMode: "llm" | "grounded" = "grounded";
+        let finished = false;
+        let sseBuffer = "";
 
-        while (true) {
+        const commitReply = () => {
+          if (finished) return;
+          finished = true;
+          setIsStreaming(false);
+          setIsTyping(false);
+          setMode(parsedMode);
+          const finalText = accumulatedReply.trim();
+          // Final client-side formatting pass (idempotent if the server
+          // already formatted the SSE deltas).
+          const content = finalText
+            ? formatWebAiReply(finalText)
+            : "I'm sorry, I don't have a response for that right now.";
+          accumulatedReply = "";
+          const newMsg: Message = {
+            id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
+            role: "assistant",
+            content,
+          };
+          setMessages((prev) =>
+            [...prev.slice(-MAX_MESSAGES_PER_TURN - 1), newMsg].slice(
+              -MAX_MESSAGES_PER_TURN,
+            ),
+          );
+        };
+
+        const handleSseLine = (rawLine: string): boolean => {
+          const trimmedLine = rawLine.trim();
+          if (!trimmedLine || trimmedLine === ":") return false;
+          if (!trimmedLine.startsWith("data:")) return false;
+          const dataStr = trimmedLine.slice(5).trim();
+          if (!dataStr) return false;
+          if (dataStr === "[DONE]") return true;
+
+          let parsed: Record<string, unknown> | null = null;
+          try {
+            parsed = JSON.parse(dataStr) as Record<string, unknown>;
+          } catch {
+            // Ignore malformed/SSE metadata lines instead of leaking them.
+            return false;
+          }
+          if (!parsed || typeof parsed !== "object") return false;
+
+          if (parsed.mode === "llm" || parsed.mode === "grounded") {
+            parsedMode = parsed.mode;
+            setMode(parsedMode);
+          }
+
+          const choices = parsed.choices as
+            | Array<{ delta?: { content?: unknown; text?: unknown; done?: unknown } }>
+            | undefined;
+          const choiceDelta = choices?.[0]?.delta;
+          const isDone =
+            parsed.done === true ||
+            parsed.finished === true ||
+            choiceDelta?.done === true;
+          if (isDone) return true;
+
+          let deltaText = "";
+          if (choiceDelta) {
+            deltaText = String(choiceDelta.content ?? choiceDelta.text ?? "");
+          } else if (parsed.delta !== undefined) {
+            deltaText = String(parsed.delta);
+          } else if (parsed.text !== undefined) {
+            deltaText = String(parsed.text);
+          } else if (parsed.token !== undefined) {
+            deltaText = String(parsed.token);
+          } else if (parsed.content !== undefined) {
+            deltaText = String(parsed.content);
+          }
+          if (deltaText) accumulatedReply += deltaText;
+          return false;
+        };
+
+        let streamFinished = false;
+        while (!streamFinished) {
           const { done, value } = await reader.read();
           if (done) break;
-          const text = decoder.decode(value, { stream: true });
-          for (const line of text.split("\n")) {
-            const trimmedLine = line.trim();
-            if (!trimmedLine || trimmedLine === ":") continue;
-            if (trimmedLine.startsWith("data: ")) {
-              const dataStr = trimmedLine.slice(6);
-              // Mode meta event: { "mode": "llm" | "grounded" }
-              if (
-                dataStr === "{ \"mode\": \"llm\" }" ||
-                dataStr === "{ \"mode\": \"grounded\" }" ||
-                dataStr === "{mode:\"llm\"}" ||
-                dataStr === "{mode:\"grounded\"}"
-              ) {
-                parsedMode = dataStr.includes("llm") ? "llm" : "grounded";
-                setMode(parsedMode);
-                continue; // don't treat as delta
-              }
-              // [DONE] marker
-              if (
-                dataStr === "[DONE]" ||
-                dataStr === "{ \"done\": true }" ||
-                dataStr === "{done:true}"
-              ) {
-                setIsStreaming(false);
-                setIsTyping(false);
-                setMode(parsedMode);
-                if (accumulatedReply.trim()) {
-                  const newMsg: Message = {
-                    id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-                    role: "assistant",
-                    content: accumulatedReply.trim(),
-                  };
-                  setMessages((prev) => [
-                    ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
-                    newMsg,
-                  ].slice(-MAX_MESSAGES_PER_TURN));
-                } else {
-                  const newMsg: Message = {
-                    id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-                    role: "assistant",
-                    content:
-                      "I'm sorry, I don't have a response for that right now.",
-                  };
-                  setMessages((prev) => [
-                    ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
-                    newMsg,
-                  ].slice(-MAX_MESSAGES_PER_TURN));
-                }
-                accumulatedReply = "";
-                return;
-              }
-              try {
-                const parsed = JSON.parse(dataStr);
-                let deltaText = "";
+          sseBuffer += decoder.decode(value, { stream: true });
+          let newlineIndex = sseBuffer.indexOf("\n");
+          while (newlineIndex >= 0) {
+            const line = sseBuffer.slice(0, newlineIndex);
+            sseBuffer = sseBuffer.slice(newlineIndex + 1);
+            if (handleSseLine(line)) {
+              streamFinished = true;
+              break;
+            }
+            newlineIndex = sseBuffer.indexOf("\n");
+          }
+        }
 
-                // OpenAI/Gemini nested delta: { choices: [{ delta: { content: "..." } }] }
-                if (
-                  parsed.choices &&
-                  Array.isArray(parsed.choices) &&
-                  parsed.choices[0] &&
-                  parsed.choices[0].delta
-                ) {
-                  const raw =
-                    parsed.choices[0].delta.content ||
-                    parsed.choices[0].delta.text ||
-                    "";
-                  // Plain UTF-8 delta — API now sends UTF-8 directly, no base64.
-                  deltaText = raw;
-                }
-                // Direct delta field (already plain UTF-8 from API)
-                else if (parsed.delta !== undefined) {
-                  deltaText = String(parsed.delta);
-                }
-                // text field
-                else if (parsed.text !== undefined) {
-                  deltaText = String(parsed.text);
-                }
-                // token field
-                else if (parsed.token !== undefined) {
-                  deltaText = String(parsed.token);
-                }
-                // content field
-                else if (parsed.content !== undefined) {
-                  deltaText = String(parsed.content);
-                }
-
-                if (deltaText) {
-                  accumulatedReply += deltaText;
-                }
-
-                // Check for done flag in various positions.
-                const isDone =
-                  parsed.done === true ||
-                  (parsed.choices?.[0]?.delta?.done === true) ||
-                  parsed.finished === true;
-
-                if (isDone) {
-                  setIsStreaming(false);
-                  setIsTyping(false);
-                  setMode(parsedMode);
-                  if (accumulatedReply.trim()) {
-                    const newMsg: Message = {
-                      id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-                      role: "assistant",
-                      content: accumulatedReply.trim(),
-                    };
-                    setMessages([
-                      ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
-                      newMsg,
-                    ].slice(-MAX_MESSAGES_PER_TURN));
-                  } else {
-                    const newMsg: Message = {
-                      id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-                      role: "assistant",
-                      content:
-                        "I'm sorry, I don't have a response for that right now.",
-                    };
-                    setMessages([
-                      ...messages.slice(-MAX_MESSAGES_PER_TURN - 1),
-                      newMsg,
-                    ].slice(-MAX_MESSAGES_PER_TURN));
-                  }
-                  accumulatedReply = "";
-                  return;
-                }
-              } catch {
-                // ignore non-JSON lines (SSE metadata)
-              }
+        // Flush decoder + any final buffered SSE line without a trailing newline.
+        sseBuffer += decoder.decode();
+        if (!streamFinished && sseBuffer.trim()) {
+          for (const line of sseBuffer.split("\n")) {
+            if (handleSseLine(line)) {
+              streamFinished = true;
+              break;
             }
           }
         }
 
-        // Stream ended without an explicit "done" — treat as complete.
-        setIsStreaming(false);
-        setIsTyping(false);
-        setMode(parsedMode);
-        if (accumulatedReply.trim()) {
-          const newMsg: Message = {
-            id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-            role: "assistant",
-            content: accumulatedReply.trim(),
-          };
-          setMessages((prev) => [
-            ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
-            newMsg,
-          ].slice(-MAX_MESSAGES_PER_TURN));
-        } else {
-          const newMsg: Message = {
-            id: crypto.randomUUID?.() ?? Math.random().toString(36).slice(2),
-            role: "assistant",
-            content:
-              "I'm sorry, I don't have a response for that right now.",
-          };
-          setMessages((prev) => [
-            ...prev.slice(-MAX_MESSAGES_PER_TURN - 1),
-            newMsg,
-          ].slice(-MAX_MESSAGES_PER_TURN));
-        }
-        accumulatedReply = "";
+        commitReply();
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
           console.error("[ai-twin] request timed out or was aborted");
@@ -679,7 +543,7 @@ export default function PortfolioAiTwin() {
     : "hidden";
 
   // Drawer anchor classes with pt-3/pb-4 scroll padding.
-  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-zinc-950/65 backdrop-blur-xl border border-white/15 shadow-2xl pt-3 pb-4 space-y-3";
+  const drawerClass = "fixed bottom-20 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[420px] max-h-[min(76vh,640px)] flex flex-col overflow-hidden rounded-2xl bg-zinc-950/60 backdrop-blur-2xl border border-white/15 shadow-2xl pt-3 pb-4 space-y-3";
 
   // Render.
   return (
@@ -710,7 +574,7 @@ export default function PortfolioAiTwin() {
           aria-modal="true"
           aria-labelledby="ai-twin-header"
         >
-          <div className="flex items-center justify-between px-5 py-3 border-b border-emerald-200 dark:border-zinc-700">
+          <div className="flex items-center justify-between px-5 py-3 bg-white/[0.04] backdrop-blur-md border-b border-white/10">
             <h2 id="ai-twin-header" className="font-semibold text-lg">
               Abdrezak's Twin
             </h2>
@@ -724,7 +588,7 @@ export default function PortfolioAiTwin() {
           </div>
 
           {/* Header: Mode badge and Clear button */}
-          <div className="px-5 py-2 flex items-center gap-2.5">
+          <div className="px-5 py-2 flex items-center gap-2.5 bg-white/[0.04] backdrop-blur-md border-b border-white/10">
             <span className="px-2 py-1 text-xs font-medium rounded">
               {mode === "llm" ? (
                 <span className="ai-twin-mode-badge mode-llm">
@@ -788,13 +652,13 @@ export default function PortfolioAiTwin() {
           >
             {/* Empty / Welcome State */}
             {messages.length === 0 && !isStreaming && (
-              <div className="rounded-2xl border border-white/15 bg-zinc-900/90 p-4 sm:px-5 py-4 space-y-3 px-4 sm:px-5">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.05] backdrop-blur-md px-4 sm:px-5 py-4 space-y-3">
                 <p className="mb-3">{INITIAL_GREETING}</p>
                 <div className="flex flex-wrap gap-2.5 min-h-[120px]">
                   {STARTER_PROMPTS.map((prompt, i) => (
                     <button
                       key={i}
-                      className="flex rounded-xl border border-white/10 bg-zinc-950/70 hover:border-emerald-400/40 px-4 sm:px-5 py-2 text-sm text-emerald-400 transition-colors"
+                      className="flex rounded-xl border border-white/10 bg-zinc-950/45 backdrop-blur-md hover:border-emerald-400/40 px-4 sm:px-5 py-2 text-sm text-emerald-400 transition-colors"
                       onClick={() => handleStarterPrompt(prompt)}
                       aria-label={prompt}
                     >
@@ -813,7 +677,7 @@ export default function PortfolioAiTwin() {
                 {/* Last user message waiting for response (streaming indicator) */}
                 {isStreaming &&
                 messages[messages.length - 1].role === "user" && (
-                  <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
+                  <div className="p-4 rounded-lg bg-white/[0.05] backdrop-blur-md border border-white/10 text-zinc-400 text-sm max-w-[chalkboard]">
                     <p className="mb-2">Thinking…</p>
                     <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -825,7 +689,7 @@ export default function PortfolioAiTwin() {
                 {!isStreaming &&
                 messages.length > 0 &&
                 messages[messages.length - 1].role === "user" && (
-                  <div className="p-4 rounded-lg bg-zinc-900/50 text-zinc-400 text-sm max-w-[chalkboard]">
+                  <div className="p-4 rounded-lg bg-white/[0.05] backdrop-blur-md border border-white/10 text-zinc-400 text-sm max-w-[chalkboard]">
                     <div className="flex items-center gap-2.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-xs">
@@ -862,7 +726,7 @@ export default function PortfolioAiTwin() {
           {/* Dismissible error banner: outside the message thread */}
           {error && (
             <div
-              className="p-4 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 mb-4 flex items-start gap-3"
+              className="p-4 rounded-lg bg-red-500/10 backdrop-blur-md text-red-400 border border-red-500/20 mb-4 flex items-start gap-3"
             >
               <svg
                 className="h-5 w-5 flex-shrink-0"
@@ -903,7 +767,7 @@ export default function PortfolioAiTwin() {
           )}
 
           {/* Footer: Input + Send */}
-          <div className="px-5 py-3 border-t border-emerald-200 dark:border-zinc-700 flex gap-2.5">
+          <div className="px-5 py-3 bg-zinc-950/50 backdrop-blur-md border-t border-white/15 flex gap-2.5">
             <input
               ref={(ref) => {
                 if (ref) inputRef.current = ref;
@@ -933,7 +797,7 @@ export default function PortfolioAiTwin() {
                 }
               }}
               value={inputValue}
-              className="flex-1 rounded-lg border border-zinc-400 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
+              className="flex-1 rounded-lg border border-white/15 bg-white/[0.06] backdrop-blur-md px-3 py-2 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-400 transition-colors"
               placeholder="Type a message…"
               maxLength={MAX_CHARS}
               disabled={isStreaming}
