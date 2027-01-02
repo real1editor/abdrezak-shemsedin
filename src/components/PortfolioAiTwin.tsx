@@ -679,13 +679,13 @@ export default function PortfolioAiTwin() {
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 inline-flex items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-900/80 backdrop-blur transition-width duration-200 ease-out group w-11 group-hover:w-24 focus-visible:w-24 active:w-24"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 inline-flex items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-900/80 backdrop-blur transition-width duration-200 ease-out group h-11 w-11 group-hover:w-24 focus-visible:w-24 active:w-24"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
       >
-        <Sparkles className="h-6 w-6 shrink-0 text-emerald-400" aria-hidden="true" />
-        <span className="ml-2 text-sm font-medium text-emerald-300 opacity-0 transition-opacity duration-150 group-hover:opacity-100 focus-visible:opacity-100 active:opacity-100 whitespace-nowrap">Ask me</span>
+        <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+        <span className="ml-2 text-sm font-medium text-emerald-300 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 focus-visible:opacity-100 active:opacity-100 group-hover:translate-x-0 transition-transform duration-200 ease-out whitespace-nowrap">Ask me</span>
       </button>
 
       {/* Chat Drawer */}
