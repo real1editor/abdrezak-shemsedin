@@ -506,6 +506,17 @@ summary:active {
   animation: clickFocus 0.4s ease-out;
 }
 
+/* AI Twin launcher: frameless at rest and on active/focus — no box or glow flash. */
+button.ai-twin-launcher:active,
+button.ai-twin-launcher:focus,
+button.ai-twin-launcher:focus-visible {
+  background: transparent !important;
+  border-color: transparent !important;
+  outline: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+
 @keyframes clickGlow {
   0% {
     box-shadow: inset 0 0 0 2px rgba(197, 168, 128, 0.3),
