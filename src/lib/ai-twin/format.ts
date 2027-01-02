@@ -23,7 +23,7 @@ export type WebLinkRef = {
 const ALLOWED_PROTOCOLS = new Set(["https:", "mailto:", "tel:"]);
 
 const SAFE_LINK_CLASS =
-  "underline underline-offset-2 underline-emerald-400 hover:opacity-90 transition-opacity";
+  "text-amber-200/90 underline decoration-amber-300/35 underline-offset-2 hover:text-amber-100 transition-colors";
 
 const ALLOWED_INLINE_TAG = /<(\/?)(b|strong|em|code)>/gi;
 
