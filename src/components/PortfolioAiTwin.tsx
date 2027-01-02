@@ -675,11 +675,12 @@ export default function PortfolioAiTwin() {
   return (
     <div>
       {/* Floating Trigger Button */}
+{!open && (
       <button
         ref={(ref) => {
           if (ref) launcherRef.current = ref;
         }}
-        className="fixed bottom-4 right-4 sm:right-6 z-40 inline-flex items-center justify-center rounded-full border border-emerald-400/40 bg-zinc-900/80 backdrop-blur transition-width duration-200 ease-out group h-11 w-11 group-hover:w-24 focus-visible:w-24 active:w-24"
+        className="fixed bottom-4 right-4 sm:right-6 z-40 inline-flex items-center justify-center gap-1 transition-width duration-200 ease-out w-8 group-hover:w-24 focus-visible:w-24 active:w-24 shadow-sm shadow-zinc-400/10"
         onClick={() => setOpen(!open)}
         aria-label="Ask Abdrezak's AI Twin"
         aria-expanded={open}
@@ -687,6 +688,7 @@ export default function PortfolioAiTwin() {
         <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
         <span className="text-sm font-medium text-emerald-300 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100 focus-visible:opacity-100 active:opacity-100 whitespace-nowrap">Ask me</span>
       </button>
+    )}
 
       {/* Chat Drawer */}
       {open && (
